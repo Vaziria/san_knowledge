@@ -11,7 +11,7 @@ import type { ErrorCode } from './i18n/id'
 import { fullPhone, localPhone } from './phone'
 import type { GetMyStoreResponse, Product } from './gen/haitukang/v1/store_pb'
 import { roleName } from './roles'
-import { PhotoBox, PriceLine } from './Shop'
+import { PhotoBox, PriceLine } from './ProductParts'
 import { PointRow } from './Standing'
 import { whatsappLink } from './whatsapp'
 

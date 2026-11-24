@@ -1,0 +1,215 @@
+syntax = "proto3";
+
+package haitukang.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// OrderService is buying materials from a partner store (acceptance
+// HT-016). Customers and repairmen order (forbidden otherwise) one store's
+// products, for pickup or the store's delivery, at the prices listed when
+// ordering; payment is between them, outside the app. The store answers
+// within 24 hours or the order expires. Every change is pushed to the other
+// side. A call on an order in a state that does not allow it is
+// order_changed; someone else's order is not_found.
+service OrderService {
+  // PlaceOrder: invalid_order_lines (1 to 50 products), invalid_quantity
+  // (1 to 9999), store_unavailable (suspended, or no store),
+  // product_unavailable (sold out, hidden, or not this store's),
+  // handover_unavailable, invalid_delivery_address (5 to 300 characters),
+  // invalid_order_note (at most 200).
+  rpc PlaceOrder(PlaceOrderRequest) returns (PlaceOrderResponse);
+  // ListMyOrders is the buyer's orders, newest first, at most 50.
+  rpc ListMyOrders(ListMyOrdersRequest) returns (ListMyOrdersResponse);
+  // ListStoreOrders is the store's orders: to answer, to do, waiting for
+  // the buyer, then finished; at most 100.
+  rpc ListStoreOrders(ListStoreOrdersRequest) returns (ListStoreOrdersResponse);
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  // AcceptOrder (the store, a placed order): with sold_out_line_ids, the
+  // order waits for the buyer to confirm the new total (ORDER_STATUS_CHANGED);
+  // all_sold_out when every line is (reject it instead); invalid_order_line.
+  rpc AcceptOrder(AcceptOrderRequest) returns (AcceptOrderResponse);
+  // RejectOrder (the store, a placed order).
+  rpc RejectOrder(RejectOrderRequest) returns (RejectOrderResponse);
+  // ConfirmOrderChange (the buyer, a changed order).
+  rpc ConfirmOrderChange(ConfirmOrderChangeRequest) returns (ConfirmOrderChangeResponse);
+  // CancelOrder: the buyer before it is ready; the store until it is
+  // handed over.
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+  // MarkOrderReady (the store, an accepted order): ready for pickup, or
+  // out for delivery.
+  rpc MarkOrderReady(MarkOrderReadyRequest) returns (MarkOrderReadyResponse);
+  // MarkOrderHandedOver (the store, a ready order): picked up or delivered.
+  // Unless the buyer confirms first, it counts as received 7 days later.
+  rpc MarkOrderHandedOver(MarkOrderHandedOverRequest) returns (MarkOrderHandedOverResponse);
+  // ConfirmOrderReceived (the buyer, a ready or handed-over order).
+  rpc ConfirmOrderReceived(ConfirmOrderReceivedRequest) returns (ConfirmOrderReceivedResponse);
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  // PLACED waits for the store.
+  ORDER_STATUS_PLACED = 1;
+  // CHANGED: lines marked sold out; waits for the buyer.
+  ORDER_STATUS_CHANGED = 2;
+  ORDER_STATUS_ACCEPTED = 3;
+  // READY: ready for pickup, or out for delivery.
+  ORDER_STATUS_READY = 4;
+  ORDER_STATUS_HANDED_OVER = 5;
+  ORDER_STATUS_RECEIVED = 6;
+  ORDER_STATUS_REJECTED = 7;
+  ORDER_STATUS_CANCELLED = 8;
+  // EXPIRED: not answered within 24 hours.
+  ORDER_STATUS_EXPIRED = 9;
+}
+
+enum Handover {
+  HANDOVER_UNSPECIFIED = 0;
+  HANDOVER_PICKUP = 1;
+  HANDOVER_DELIVERY = 2;
+}
+
+enum OrderParty {
+  ORDER_PARTY_UNSPECIFIED = 0;
+  ORDER_PARTY_BUYER = 1;
+  ORDER_PARTY_STORE = 2;
+}
+
+message OrderLineInput {
+  int64 product_id = 1;
+  int32 quantity = 2;
+}
+
+message OrderLine {
+  int64 id = 1;
+  // product_id is 0 once the store deleted the product.
+  int64 product_id = 2;
+  // name, unit and price as listed when ordered.
+  string name = 3;
+  string unit = 4;
+  int64 price = 5;
+  int32 quantity = 6;
+  bool sold_out = 7;
+  // photo_url: the product's first photo now; empty without one.
+  string photo_url = 8;
+}
+
+message Order {
+  int64 id = 1;
+  // code is shown at the store when picking up.
+  string code = 2;
+  int64 store_id = 3;
+  string store_name = 4;
+  string store_phone = 5;
+  string store_area = 6;
+  string store_address = 7;
+  // The buyer's name and phone; the store sees them, to hand over.
+  int64 buyer_id = 8;
+  string buyer_name = 9;
+  string buyer_phone = 10;
+  Handover handover = 11;
+  string address = 12;
+  string note = 13;
+  int64 delivery_fee = 14;
+  OrderStatus status = 15;
+  OrderParty cancelled_by = 16;
+  repeated OrderLine lines = 17;
+  // subtotal leaves sold-out lines out; total adds a delivery's fee.
+  int64 subtotal = 18;
+  int64 total = 19;
+  google.protobuf.Timestamp created_at = 20;
+  google.protobuf.Timestamp updated_at = 21;
+  // answer_by: when a placed or changed order expires.
+  google.protobuf.Timestamp answer_by = 22;
+  google.protobuf.Timestamp ready_at = 23;
+  google.protobuf.Timestamp handed_over_at = 24;
+  google.protobuf.Timestamp received_at = 25;
+}
+
+message PlaceOrderRequest {
+  int64 store_id = 1;
+  repeated OrderLineInput lines = 2;
+  Handover handover = 3;
+  string address = 4;
+  string note = 5;
+}
+
+message PlaceOrderResponse {
+  Order order = 1;
+}
+
+message ListMyOrdersRequest {}
+
+message ListMyOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message ListStoreOrdersRequest {}
+
+message ListStoreOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message GetOrderRequest {
+  int64 order_id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message AcceptOrderRequest {
+  int64 order_id = 1;
+  repeated int64 sold_out_line_ids = 2;
+}
+
+message AcceptOrderResponse {
+  Order order = 1;
+}
+
+message RejectOrderRequest {
+  int64 order_id = 1;
+}
+
+message RejectOrderResponse {
+  Order order = 1;
+}
+
+message ConfirmOrderChangeRequest {
+  int64 order_id = 1;
+}
+
+message ConfirmOrderChangeResponse {
+  Order order = 1;
+}
+
+message CancelOrderRequest {
+  int64 order_id = 1;
+}
+
+message CancelOrderResponse {
+  Order order = 1;
+}
+
+message MarkOrderReadyRequest {
+  int64 order_id = 1;
+}
+
+message MarkOrderReadyResponse {
+  Order order = 1;
+}
+
+message MarkOrderHandedOverRequest {
+  int64 order_id = 1;
+}
+
+message MarkOrderHandedOverResponse {
+  Order order = 1;
+}
+
+message ConfirmOrderReceivedRequest {
+  int64 order_id = 1;
+}
+
+message ConfirmOrderReceivedResponse {
+  Order order = 1;
+}

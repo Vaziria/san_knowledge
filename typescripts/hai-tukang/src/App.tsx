@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { accounts, errorCode, signedOutEvent, termsEvent } from './api'
 import { AdminHome } from './AdminHome'
 import { AuthScreen } from './AuthScreen'
+import { forgetShopping } from './cart'
 import { ErrorAlert } from './components'
 import { CustomerHome } from './CustomerHome'
 import { Role, type Account, type Profile } from './gen/haitukang/v1/account_pb'
@@ -48,7 +49,10 @@ export default function App() {
     return () => i18n.off('languageChanged', changed)
   }, [i18n, session.state])
   useEffect(() => {
-    const signedOut = () => setSession({ state: 'signedOut' })
+    const signedOut = () => {
+      forgetShopping()
+      setSession({ state: 'signedOut' })
+    }
     window.addEventListener(signedOutEvent, signedOut)
     return () => window.removeEventListener(signedOutEvent, signedOut)
   }, [])
@@ -88,6 +92,7 @@ export default function App() {
   const needsTerms = session.state === 'signedIn' && !session.account.termsAccepted
 
   const signOut = async () => {
+    forgetShopping()
     await forgetPush()
     await accounts.logout({}).catch(() => undefined)
     setSession({ state: 'signedOut' })
@@ -113,8 +118,7 @@ export default function App() {
         )}
         {needsTerms && <TermsGate onAgreed={() => void load()} />}
         {session.state === 'signedIn' && !needsTerms && session.account.role !== Role.ADMIN && <Standing role={session.account.role} />}
-        {/* Notifications are about visits, which stores do not have (yet). */}
-        {session.state === 'signedIn' && !needsTerms && (session.account.role === Role.CUSTOMER || session.account.role === Role.REPAIRMAN) && <PushPrompt />}
+        {session.state === 'signedIn' && !needsTerms && session.account.role !== Role.ADMIN && <PushPrompt />}
         {session.state === 'signedIn' && !needsTerms && session.account.role === Role.ADMIN && <AdminHome />}
         {session.state === 'signedIn' &&
           !needsTerms &&

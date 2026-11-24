@@ -58,7 +58,7 @@ const (
 // customers, repairmen and stores must agree to (acceptance HT-014). It is the
 // frontend's too (typescripts/hai-tukang/src/terms/version.ts); a new
 // version makes everyone agree again.
-const TermsVersion = "2026-11-11"
+const TermsVersion = "2026-11-12"
 
 // TermsAccepted is whether the account agreed to the current terms. Admins
 // are staff and are not asked.

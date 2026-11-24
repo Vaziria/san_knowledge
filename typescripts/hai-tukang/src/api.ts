@@ -5,6 +5,7 @@ import { ErrorDetailSchema } from './gen/haitukang/v1/error_pb'
 import { NotificationService } from './gen/haitukang/v1/notification_pb'
 import { PenaltyService } from './gen/haitukang/v1/penalty_pb'
 import { AdminService } from './gen/haitukang/v1/admin_pb'
+import { OrderService } from './gen/haitukang/v1/order_pb'
 import { RepairRequestService } from './gen/haitukang/v1/repair_request_pb'
 import { StoreService } from './gen/haitukang/v1/store_pb'
 import { VisitService } from './gen/haitukang/v1/visit_pb'
@@ -23,6 +24,7 @@ export const notifications = createClient(NotificationService, transport)
 export const penaltyClient = createClient(PenaltyService, transport)
 export const adminClient = createClient(AdminService, transport)
 export const storeClient = createClient(StoreService, transport)
+export const orderClient = createClient(OrderService, transport)
 
 // changedEvent fires after the reader changed a visit; the standing reloads.
 export const changedEvent = 'hai-tukang:changed'

@@ -93,6 +93,7 @@ type Deps struct {
 	Stores        Stores
 	// Photos keeps the pictures served at /photos/.
 	Photos photos.Storage
+	Orders Orders
 	// SecureCookies marks the session cookie Secure: on whenever the site is
 	// served over HTTPS, including behind a proxy that ends TLS.
 	SecureCookies bool
@@ -116,6 +117,7 @@ func New(deps Deps) http.Handler {
 	// A photo is at most photos.MaxUpload bytes; as JSON, a third more.
 	mux.Handle(haitukangv1connect.NewStoreServiceHandler(&storeServer{deps: deps, sessions: sessions},
 		connect.WithReadMaxBytes(photos.MaxUpload*3/2)))
+	mux.Handle(haitukangv1connect.NewOrderServiceHandler(&orderServer{deps: deps, sessions: sessions}))
 	mux.Handle("GET /photos/{key}", photos.Handler(deps.Photos))
 	return mux
 }

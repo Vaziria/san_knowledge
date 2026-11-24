@@ -24,7 +24,7 @@ i18next with react-i18next. **Bahasa Indonesia is the default** and the fallback
 
 ## API client
 
-`src/api.ts` makes typed Connect clients (`accounts`, `repairRequests`) from the code Buf generates into `src/gen/` from `golang/apps/hai-tukang/protos/`. Do not edit `src/gen/`; change the `.proto` and run `npm run gen`. The sign-in is an HttpOnly cookie the browser sends itself; when a call finds it gone, the app goes back to the sign-in screen.
+`src/api.ts` makes typed Connect clients (`accounts`, `repairRequests`, `visitClient`, `storeClient`, `orderClient`, …) from the code Buf generates into `src/gen/` from `golang/apps/hai-tukang/protos/`. Do not edit `src/gen/`; change the `.proto` and run `npm run gen`. The sign-in is an HttpOnly cookie the browser sends itself; when a call finds it gone, the app goes back to the sign-in screen.
 
 ## Screens
 
@@ -34,11 +34,14 @@ i18next with react-i18next. **Bahasa Indonesia is the default** and the fallback
 - Sign in: an admin gets a WhatsApp code after the password and enters it, every time; customers and repairmen do not.
 - Visits (`Visits.tsx`): on each response the customer can schedule a visit; proposals are answered (accept, another time, cancel) on the request card and the repairman's Jadwal tab. The customer sees the 4-digit arrival code; the repairman enters it on arrival. From 30 minutes after the window, the customer can report a no-show (HT-005 to HT-007).
 - Penalty points (`Standing.tsx`): the reader's own points and suspension, as a banner (warning at 4 points, suspension) and a list on request. Reports and disputes are on the visit (`Visits.tsx`): the repairman reports a customer not at home, the reported side disputes within 24 hours, and cancelling less than 12 hours before a visit asks first (it costs a point) (HT-008, HT-010).
-- Notifications (`PushPrompt.tsx`, `push.ts`, `public/sw.js`): signed-in customers and repairmen can turn on browser push for the device. A push shows a notification and makes open pages reload their visits. Signing out takes the device off the account. On iPhone, push works only once Hai Tukang is added to the Home Screen (`public/manifest.webmanifest`).
+- Notifications (`PushPrompt.tsx`, `push.ts`, `public/sw.js`): signed-in customers, repairmen and stores can turn on browser push for the device. A push shows a notification and makes open pages reload their visits and orders. Signing out takes the device off the account. On iPhone, push works only once Hai Tukang is added to the Home Screen (`public/manifest.webmanifest`).
 - Admin (`AdminHome.tsx`), four tabs: disputed reports (the points stand, or are removed), closed accounts (reopen, or keep closed), find an account by phone to suspend it or lift a suspension, and the log of decisions. Every decision asks for a written reason (HT-011, HT-012).
 - A customer's request card shows its newest visit, and below it the reports of earlier visits (`EarlierReports`), so a report can still be disputed and its outcome seen after a new visit is arranged.
 - Customer (`CustomerHome.tsx`): find repairmen by kind of work and area and contact them on WhatsApp (HT-003); post a request and see who responded, with WhatsApp (HT-004).
-- Repairman (`RepairmanHome.tsx`): profile (starts here until it is filled in), and incoming requests to respond to; after responding, the customer's WhatsApp (HT-003, HT-004).
+- Repairman (`RepairmanHome.tsx`): profile (starts here until it is filled in), and incoming requests to respond to; after responding, the customer's WhatsApp (HT-003, HT-004). A fourth tab, "Belanja", is the shop (HT-016).
+- Shop (`Shop.tsx`, `ProductParts.tsx`): customers ("Belanja bahan") and repairmen search partner stores' products by words, kind of work and area, see a product's photos and store, and ask the store on WhatsApp (HT-015).
+- Cart and orders (`cart.ts`, `CartView.tsx`, `Orders.tsx`): a product is added to the cart with a quantity; the cart holds one store's products and is kept in localStorage until the buyer orders (another store's product asks to empty it first). Checkout picks pickup or the store's delivery (address and note, filled in from last time). The buyer's "Pesanan saya" and the store's "Pesanan" tab share `OrderList`/`OrderDetail`, with the buttons each side may press. Signing out empties the cart and the saved address (HT-016).
+- Store (`StoreHome.tsx`): tabs Pesanan (orders), Produk (products, with up to 5 photos each, shrunk on the phone by `photo.ts` before upload) and Profil toko (starts here until it is filled in) (HT-015, HT-016).
 
 ## Theme
 

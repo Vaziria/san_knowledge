@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	"github.com/antchfx/htmlquery"
+	"github.com/wargasipil/san_btree"
 )
 
 type SiteEnpoint string
@@ -108,6 +109,14 @@ func main() {
 	const endpoint SiteEnpoint = "YXZ0dWIuY3g="
 
 	GetSitemapPosts(endpoint)
+
+	idx, err := san_btree.NewIndex[int, string]("D:/tmp/kw")
+	if err != nil {
+		panic(err)
+	}
+	defer idx.Close()
+
+	idx.Put()
 
 	// gen := NewGuestPageIterator()
 	// gen.Iterate(ctx, func(page int) error {

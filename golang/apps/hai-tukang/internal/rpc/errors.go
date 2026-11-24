@@ -9,6 +9,7 @@ import (
 	"github.com/wargasipil/hai-tukang/internal/accounts"
 	"github.com/wargasipil/hai-tukang/internal/admin"
 	"github.com/wargasipil/hai-tukang/internal/catalog"
+	"github.com/wargasipil/hai-tukang/internal/orders"
 	"github.com/wargasipil/hai-tukang/internal/penalties"
 	"github.com/wargasipil/hai-tukang/internal/photos"
 	"github.com/wargasipil/hai-tukang/internal/push"
@@ -94,6 +95,19 @@ var knownErrors = []struct {
 	{stores.ErrInvalidProductDescription, connect.CodeInvalidArgument, "invalid_product_description"},
 	{photos.ErrInvalid, connect.CodeInvalidArgument, "invalid_photo"},
 	{photos.ErrTooLarge, connect.CodeInvalidArgument, "photo_too_large"},
+	{orders.ErrNotBuyer, connect.CodePermissionDenied, "forbidden"},
+	{orders.ErrNotStore, connect.CodePermissionDenied, "forbidden"},
+	{orders.ErrNotFound, connect.CodeNotFound, "not_found"},
+	{orders.ErrInvalidLines, connect.CodeInvalidArgument, "invalid_order_lines"},
+	{orders.ErrInvalidQuantity, connect.CodeInvalidArgument, "invalid_quantity"},
+	{orders.ErrInvalidLine, connect.CodeInvalidArgument, "invalid_order_line"},
+	{orders.ErrStoreUnavailable, connect.CodeFailedPrecondition, "store_unavailable"},
+	{orders.ErrProductUnavailable, connect.CodeFailedPrecondition, "product_unavailable"},
+	{orders.ErrHandoverUnavailable, connect.CodeInvalidArgument, "handover_unavailable"},
+	{orders.ErrInvalidAddress, connect.CodeInvalidArgument, "invalid_delivery_address"},
+	{orders.ErrInvalidNote, connect.CodeInvalidArgument, "invalid_order_note"},
+	{orders.ErrAllSoldOut, connect.CodeFailedPrecondition, "all_sold_out"},
+	{orders.ErrOrderChanged, connect.CodeFailedPrecondition, "order_changed"},
 }
 
 // rpcError turns a domain error into a Connect error with an ErrorDetail.

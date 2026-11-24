@@ -21,6 +21,7 @@ import (
 	"github.com/wargasipil/hai-tukang/internal/accounts"
 	"github.com/wargasipil/hai-tukang/internal/admin"
 	"github.com/wargasipil/hai-tukang/internal/db"
+	"github.com/wargasipil/hai-tukang/internal/orders"
 	"github.com/wargasipil/hai-tukang/internal/penalties"
 	"github.com/wargasipil/hai-tukang/internal/photos"
 	"github.com/wargasipil/hai-tukang/internal/push"
@@ -34,7 +35,7 @@ import (
 )
 
 // TestAcceptance walks the business acceptance scenarios in
-// docs/acceptances/hai-tukang.md (HT-001 to HT-015) through the generated
+// docs/acceptances/hai-tukang.md (HT-001 to HT-016) through the generated
 // Connect clients, against the real services and a real PostgreSQL. Each
 // run uses its own phone numbers and area, so it never depends on, or
 // clears, what earlier runs left.
@@ -66,12 +67,15 @@ func TestAcceptance(t *testing.T) {
 	visitService := visits.NewServiceWithClock(visits.NewPostgresStore(pool), clock.now).WithNotifier(told).WithStanding(penaltyService)
 	pushService := push.NewService(push.NewPostgresStore(pool), nil)
 	photoDisk := photos.Disk{Dir: t.TempDir()}
+	orderTold := &orderBook{}
+	orderService := orders.NewService(orders.NewPostgresStore(pool)).WithClock(clock.now).WithNotifier(orderTold)
 	srv := httptest.NewServer(rpc.New(rpc.Deps{
 		Accounts: accountService, Requests: requestService, Visits: visitService,
 		Push: pushService, PushPublicKey: "test-public-key", Penalties: penaltyService,
 		Admin:  admin.NewServiceWithClock(admin.NewPostgresStore(pool), penaltyService, clock.now),
 		Stores: stores.NewService(stores.NewPostgresStore(pool), photoDisk).WithClock(clock.now),
 		Photos: photoDisk,
+		Orders: orderService,
 
 		GoogleClientID: "test-client-id",
 	}))
@@ -919,12 +923,184 @@ func TestAcceptance(t *testing.T) {
 	_, err = toko.requests.CreateRepairRequest(ctx, connect.NewRequest(&v1.CreateRepairRequestRequest{Service: "pipa", Area: area, Description: "Toko tidak boleh membuat permintaan."}))
 	wantReason(t, err, connect.CodePermissionDenied, "forbidden")
 
+	// HT-016: customers and repairmen order one store's products, for
+	// pickup or delivery, at the prices listed; the store accepts, rejects,
+	// or marks lines sold out (the buyer confirms the new total); unanswered
+	// for 24 hours an order expires; handed over for 7 days, it is received.
+	// Each change is told to the other side.
+	sinar := newUser(t, srv, book)
+	sinarID := sinar.register(v1.Role_ROLE_STORE, "Toko Sinar "+run, "0825"+run).GetId()
+	must(sinar.stores.SaveStoreProfile(ctx, connect.NewRequest(&v1.SaveStoreProfileRequest{Profile: &v1.StoreProfile{
+		Name: "Toko Sinar " + run, Area: area, Address: "Jl. Kenanga 3", Pickup: true, Delivers: true, DeliveryFee: 12000,
+	}})))
+	product := func(name, service string, price int64, unit string, available bool) int64 {
+		t.Helper()
+		return must(sinar.stores.SaveProduct(ctx, connect.NewRequest(&v1.SaveProductRequest{Details: &v1.ProductDetails{
+			Name: name, Service: service, Price: price, Unit: unit, Available: available,
+		}}))).Msg.GetProduct().GetId()
+	}
+	semen, paku, cat := product("Semen 50 kg", "bangunan", 60000, "sak", true), product("Paku 5 cm", "bangunan", 25000, "kg", true), product("Cat tembok", "cat", 85000, "kaleng", false)
+	rina, joni := newUser(t, srv, book), newUser(t, srv, book)
+	rina.register(v1.Role_ROLE_CUSTOMER, "Rina "+run, "0826"+run)
+	joni.register(v1.Role_ROLE_REPAIRMAN, "Pak Joni "+run, "0827"+run)
+	delivery := func(lines ...*v1.OrderLineInput) *v1.PlaceOrderRequest {
+		return &v1.PlaceOrderRequest{StoreId: sinarID, Lines: lines, Handover: v1.Handover_HANDOVER_DELIVERY, Address: "Jl. Mawar 9 RT 02", Note: "pagar hijau"}
+	}
+	line := func(id int64, quantity int32) *v1.OrderLineInput {
+		return &v1.OrderLineInput{ProductId: id, Quantity: quantity}
+	}
+	_, err = sinar.orders.PlaceOrder(ctx, connect.NewRequest(delivery(line(semen, 1))))
+	wantReason(t, err, connect.CodePermissionDenied, "forbidden")
+	_, err = rina.orders.PlaceOrder(ctx, connect.NewRequest(delivery(line(semen, 1), line(cat, 1))))
+	wantReason(t, err, connect.CodeFailedPrecondition, "product_unavailable")
+	noAddress := delivery(line(semen, 1))
+	noAddress.Address = "Jl"
+	_, err = rina.orders.PlaceOrder(ctx, connect.NewRequest(noAddress))
+	wantReason(t, err, connect.CodeInvalidArgument, "invalid_delivery_address")
+	_, err = rina.orders.PlaceOrder(ctx, connect.NewRequest(delivery(line(semen, 0))))
+	wantReason(t, err, connect.CodeInvalidArgument, "invalid_quantity")
+
+	placedAt := clock.now()
+	placed := must(rina.orders.PlaceOrder(ctx, connect.NewRequest(delivery(line(semen, 2), line(paku, 3))))).Msg.GetOrder()
+	if placed.GetStatus() != v1.OrderStatus_ORDER_STATUS_PLACED || placed.GetSubtotal() != 195000 || placed.GetTotal() != 207000 || len(placed.GetCode()) != 6 ||
+		placed.GetStoreName() != "Toko Sinar "+run || placed.GetStorePhone() != "+62825"+run || len(placed.GetLines()) != 2 ||
+		!placed.GetAnswerBy().AsTime().Equal(placedAt.Add(24*time.Hour).Truncate(time.Microsecond)) {
+		t.Fatalf("placed order = %v", placed)
+	}
+	// The store sees it, with the buyer's phone and address; nobody else does.
+	if mine := must(sinar.orders.ListStoreOrders(ctx, connect.NewRequest(&v1.ListStoreOrdersRequest{}))).Msg.GetOrders(); len(mine) != 1 ||
+		mine[0].GetId() != placed.GetId() || mine[0].GetBuyerName() != "Rina "+run || mine[0].GetBuyerPhone() != "+62826"+run || mine[0].GetAddress() != "Jl. Mawar 9 RT 02" {
+		t.Fatalf("the store's orders = %v", mine)
+	}
+	for _, other := range []*user{joni, toko} {
+		_, err = other.orders.GetOrder(ctx, connect.NewRequest(&v1.GetOrderRequest{OrderId: placed.GetId()}))
+		wantReason(t, err, connect.CodeNotFound, "not_found")
+	}
+	_, err = toko.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: placed.GetId()}))
+	wantReason(t, err, connect.CodeNotFound, "not_found")
+	// The nails are sold out: Rina sees the new total and agrees.
+	nails := placed.GetLines()[1].GetId()
+	_, err = sinar.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: placed.GetId(), SoldOutLineIds: []int64{placed.GetLines()[0].GetId(), nails}}))
+	wantReason(t, err, connect.CodeFailedPrecondition, "all_sold_out")
+	changed := must(sinar.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: placed.GetId(), SoldOutLineIds: []int64{nails}}))).Msg.GetOrder()
+	if changed.GetStatus() != v1.OrderStatus_ORDER_STATUS_CHANGED || changed.GetTotal() != 132000 || !changed.GetLines()[1].GetSoldOut() {
+		t.Fatalf("changed = %v", changed)
+	}
+	_, err = sinar.orders.MarkOrderReady(ctx, connect.NewRequest(&v1.MarkOrderReadyRequest{OrderId: placed.GetId()}))
+	wantReason(t, err, connect.CodeFailedPrecondition, "order_changed")
+	step := func(name string, call func(*v1.OrderStatus) error, want v1.OrderStatus) {
+		t.Helper()
+		var got v1.OrderStatus
+		if err := call(&got); err != nil || got != want {
+			t.Fatalf("%s: %v, %v; want %v", name, got, err, want)
+		}
+	}
+	id := placed.GetId()
+	step("Rina agrees", func(s *v1.OrderStatus) error {
+		res, err := rina.orders.ConfirmOrderChange(ctx, connect.NewRequest(&v1.ConfirmOrderChangeRequest{OrderId: id}))
+		if err == nil {
+			*s = res.Msg.GetOrder().GetStatus()
+		}
+		return err
+	}, v1.OrderStatus_ORDER_STATUS_ACCEPTED)
+	step("out for delivery", func(s *v1.OrderStatus) error {
+		res, err := sinar.orders.MarkOrderReady(ctx, connect.NewRequest(&v1.MarkOrderReadyRequest{OrderId: id}))
+		if err == nil {
+			*s = res.Msg.GetOrder().GetStatus()
+		}
+		return err
+	}, v1.OrderStatus_ORDER_STATUS_READY)
+	_, err = rina.orders.CancelOrder(ctx, connect.NewRequest(&v1.CancelOrderRequest{OrderId: id}))
+	wantReason(t, err, connect.CodeFailedPrecondition, "order_changed")
+	step("delivered", func(s *v1.OrderStatus) error {
+		res, err := sinar.orders.MarkOrderHandedOver(ctx, connect.NewRequest(&v1.MarkOrderHandedOverRequest{OrderId: id}))
+		if err == nil {
+			*s = res.Msg.GetOrder().GetStatus()
+		}
+		return err
+	}, v1.OrderStatus_ORDER_STATUS_HANDED_OVER)
+	step("Rina has it", func(s *v1.OrderStatus) error {
+		res, err := rina.orders.ConfirmOrderReceived(ctx, connect.NewRequest(&v1.ConfirmOrderReceivedRequest{OrderId: id}))
+		if err == nil {
+			*s = res.Msg.GetOrder().GetStatus()
+		}
+		return err
+	}, v1.OrderStatus_ORDER_STATUS_RECEIVED)
+	if got := orderTold.of(id); fmt.Sprint(got) != "[placed changed change_confirmed ready handed_over received]" {
+		t.Fatalf("told %v", got)
+	}
+	if mine := must(rina.orders.ListMyOrders(ctx, connect.NewRequest(&v1.ListMyOrdersRequest{}))).Msg.GetOrders(); len(mine) != 1 || mine[0].GetId() != id ||
+		mine[0].GetStatus() != v1.OrderStatus_ORDER_STATUS_RECEIVED || mine[0].GetReceivedAt() == nil {
+		t.Fatalf("Rina's orders = %v", mine)
+	}
+	// Pak Joni, a repairman, orders for pickup (no fee); the store does not
+	// answer, and after 24 hours the order expires.
+	pickup := must(joni.orders.PlaceOrder(ctx, connect.NewRequest(&v1.PlaceOrderRequest{StoreId: sinarID, Lines: []*v1.OrderLineInput{line(semen, 1)}, Handover: v1.Handover_HANDOVER_PICKUP}))).Msg.GetOrder()
+	if pickup.GetTotal() != 60000 || pickup.GetAddress() != "" {
+		t.Fatalf("pickup order = %v", pickup)
+	}
+	clock.set(clock.now().Add(24 * time.Hour))
+	if err := orderService.ProcessDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := must(joni.orders.GetOrder(ctx, connect.NewRequest(&v1.GetOrderRequest{OrderId: pickup.GetId()}))).Msg.GetOrder(); got.GetStatus() != v1.OrderStatus_ORDER_STATUS_EXPIRED {
+		t.Fatalf("unanswered for 24 hours = %v, want expired", got.GetStatus())
+	}
+	_, err = sinar.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: pickup.GetId()}))
+	wantReason(t, err, connect.CodeFailedPrecondition, "order_changed")
+	if got := orderTold.of(pickup.GetId()); fmt.Sprint(got) != "[placed expired]" {
+		t.Fatalf("told %v", got)
+	}
+	// Handed over and never confirmed, an order is received 7 days later.
+	handedOrder := must(joni.orders.PlaceOrder(ctx, connect.NewRequest(&v1.PlaceOrderRequest{StoreId: sinarID, Lines: []*v1.OrderLineInput{line(paku, 2)}, Handover: v1.Handover_HANDOVER_PICKUP}))).Msg.GetOrder()
+	must(sinar.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: handedOrder.GetId()})))
+	must(sinar.orders.MarkOrderReady(ctx, connect.NewRequest(&v1.MarkOrderReadyRequest{OrderId: handedOrder.GetId()})))
+	must(sinar.orders.MarkOrderHandedOver(ctx, connect.NewRequest(&v1.MarkOrderHandedOverRequest{OrderId: handedOrder.GetId()})))
+	clock.set(clock.now().Add(7 * 24 * time.Hour))
+	if err := orderService.ProcessDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := must(joni.orders.GetOrder(ctx, connect.NewRequest(&v1.GetOrderRequest{OrderId: handedOrder.GetId()}))).Msg.GetOrder(); got.GetStatus() != v1.OrderStatus_ORDER_STATUS_RECEIVED {
+		t.Fatalf("handed over 7 days ago = %v, want received", got.GetStatus())
+	}
+	// The store cancels an order it cannot fill once accepted; the buyer is told.
+	storeCancels := must(rina.orders.PlaceOrder(ctx, connect.NewRequest(delivery(line(semen, 1))))).Msg.GetOrder()
+	must(sinar.orders.AcceptOrder(ctx, connect.NewRequest(&v1.AcceptOrderRequest{OrderId: storeCancels.GetId()})))
+	if got := must(sinar.orders.CancelOrder(ctx, connect.NewRequest(&v1.CancelOrderRequest{OrderId: storeCancels.GetId()}))).Msg.GetOrder(); got.GetStatus() != v1.OrderStatus_ORDER_STATUS_CANCELLED ||
+		got.GetCancelledBy() != v1.OrderParty_ORDER_PARTY_STORE {
+		t.Fatalf("store's cancel = %v", got)
+	}
+	if got := orderTold.of(storeCancels.GetId()); fmt.Sprint(got) != "[placed accepted cancelled]" {
+		t.Fatalf("told %v", got)
+	}
+
 	// Another customer sees none of it.
 	other := newUser(t, srv, book)
 	other.register(v1.Role_ROLE_CUSTOMER, "Budi", "0815"+run)
 	if list := must(other.requests.ListMyRepairRequests(ctx, connect.NewRequest(&v1.ListMyRepairRequestsRequest{}))).Msg.GetRequests(); len(list) != 0 {
 		t.Fatalf("other customer's requests = %v, want none", list)
 	}
+}
+
+// orderBook records the order events told, by order.
+type orderBook struct {
+	mu     sync.Mutex
+	events map[int64][]string
+}
+
+func (b *orderBook) Notify(_ context.Context, o orders.Order, e orders.Event) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.events == nil {
+		b.events = map[int64][]string{}
+	}
+	b.events[o.ID] = append(b.events[o.ID], string(e))
+}
+
+func (b *orderBook) of(id int64) []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]string{}, b.events[id]...)
 }
 
 // googleBook stands in for Google: the Google account behind each ID token.
@@ -1023,6 +1199,7 @@ type user struct {
 	penalties     haitukangv1connect.PenaltyServiceClient
 	admin         haitukangv1connect.AdminServiceClient
 	stores        haitukangv1connect.StoreServiceClient
+	orders        haitukangv1connect.OrderServiceClient
 }
 
 func newUser(t *testing.T, srv *httptest.Server, book *codeBook) *user {
@@ -1042,6 +1219,7 @@ func newUser(t *testing.T, srv *httptest.Server, book *codeBook) *user {
 		penalties:     haitukangv1connect.NewPenaltyServiceClient(client, srv.URL),
 		admin:         haitukangv1connect.NewAdminServiceClient(client, srv.URL),
 		stores:        haitukangv1connect.NewStoreServiceClient(client, srv.URL),
+		orders:        haitukangv1connect.NewOrderServiceClient(client, srv.URL),
 	}
 }
 

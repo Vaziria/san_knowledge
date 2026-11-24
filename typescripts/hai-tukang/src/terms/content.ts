@@ -13,7 +13,7 @@ export type TermsText = { title: string; updated: string; draft: string; intro: 
 export const terms: Record<Language, TermsText> = {
   id: {
     title: 'Syarat dan Kebijakan',
-    updated: 'Versi 11 November 2026',
+    updated: 'Versi 12 November 2026',
     draft: 'Draf untuk masa uji coba. Teks ini akan ditinjau, termasuk secara hukum, sebelum Hai Tukang diluncurkan.',
     intro:
       'Halaman ini menjelaskan aturan memakai Hai Tukang dan bagaimana data Anda digunakan. Bacalah sebelum mendaftar: akun hanya dibuat jika Anda menyetujuinya.',
@@ -68,6 +68,13 @@ export const terms: Record<Language, TermsText> = {
             'Pembayaran bahan langsung kepada toko (misalnya tunai, transfer, atau QRIS toko). Hai Tukang tidak menerima atau menyimpan pembayaran.',
             'Admin dapat menyembunyikan produk yang melanggar aturan ini, atau menangguhkan toko. Selama ditangguhkan, produk toko tidak tampil di pencarian.',
           ],
+          'Memesan bahan:',
+          [
+            'Pelanggan dan tukang dapat memesan. Satu pesanan berisi barang dari satu toko, dengan harga yang tertera saat memesan.',
+            'Toko menerima, menolak, atau menandai sebagian barang habis; jika ada yang habis, pembeli menyetujui total barunya atau membatalkan.',
+            'Pesanan yang tidak dijawab dalam 24 jam batal otomatis, begitu pula total baru yang tidak disetujui dalam 24 jam.',
+            'Pembeli dapat membatalkan sebelum pesanan siap; toko sampai pesanan diserahkan. Pesanan yang sudah diserahkan dianggap diterima 7 hari kemudian jika pembeli tidak mengonfirmasinya.',
+          ],
         ],
       },
       {
@@ -101,12 +108,14 @@ export const terms: Record<Language, TermsText> = {
             'Profil tukang: jenis pekerjaan, wilayah, dan keterangan tentang dirinya.',
             'Profil toko (nama, wilayah, alamat, cara barang diterima pembeli) dan produknya, termasuk foto. Foto disimpan ulang tanpa data lain dari berkasnya, seperti lokasi pengambilan foto.',
             'Permintaan perbaikan, tanggapan, kunjungan, laporan, bantahan, poin, dan keputusan admin.',
+            'Pesanan bahan: barangnya, jumlah, harga, cara menerima, serta alamat dan catatan pengiriman. Alamat dan catatan terakhir juga disimpan di HP Anda untuk pesanan berikutnya, dan dihapus saat Anda keluar.',
             'Untuk notifikasi, alamat langganan push dari browser Anda; untuk tetap masuk, cookie sesi.',
           ],
           'Siapa melihat apa:',
           [
             'Nama, nomor HP, dan profil tukang dapat dilihat pengguna yang sudah masuk.',
             'Profil toko, nomor HP, dan produknya dapat dilihat pengguna yang sudah masuk. Foto produk dapat dibuka oleh siapa pun yang punya tautannya.',
+            'Toko melihat nama, nomor HP, alamat, dan catatan pembeli pada pesanan untuknya, agar dapat menyerahkan barangnya.',
             'Permintaan pelanggan (jenis pekerjaan, wilayah, dan keterangan) dapat dilihat tukang. Nomor HP pelanggan hanya dilihat tukang yang sudah menanggapi permintaannya.',
             'Alamat email Google tidak ditampilkan kepada pengguna lain.',
             'Admin Hai Tukang dapat melihat data akun untuk meninjau laporan, bantahan, dan penangguhan.',
@@ -125,7 +134,7 @@ export const terms: Record<Language, TermsText> = {
   },
   en: {
     title: 'Terms and Policies',
-    updated: 'Version of 11 November 2026',
+    updated: 'Version of 12 November 2026',
     draft: 'Draft for the pilot. This text will be reviewed, legally too, before Hai Tukang launches.',
     intro:
       'This page sets out the rules for using Hai Tukang and how your data is used. Read it before you sign up: an account is only made if you agree to it.',
@@ -180,6 +189,13 @@ export const terms: Record<Language, TermsText> = {
             'Materials are paid for directly to the store (for example in cash, by transfer, or with the store’s QRIS). Hai Tukang does not take or hold payments.',
             'Admins can hide a product that breaks these rules, or suspend a store. While a store is suspended, its products are not shown in search.',
           ],
+          'Ordering materials:',
+          [
+            'Customers and repairmen can order. An order is one store’s goods, at the prices listed when ordering.',
+            'The store accepts, rejects, or marks some items sold out; if some are, the buyer agrees to the new total or cancels.',
+            'An order not answered within 24 hours is cancelled automatically, as is a new total not agreed to within 24 hours.',
+            'The buyer can cancel until the order is ready; the store until it is handed over. A handed-over order counts as received 7 days later if the buyer does not confirm it.',
+          ],
         ],
       },
       {
@@ -213,12 +229,14 @@ export const terms: Record<Language, TermsText> = {
             'A repairman’s profile: kinds of work, area, and what he writes about himself.',
             'A store’s profile (name, area, address, how buyers get their items) and its products, with their photos. Photos are saved again without anything else from the file, such as where the photo was taken.',
             'Repair requests, responses, visits, reports, disputes, points, and admin decisions.',
+            'Material orders: the goods, quantities, prices, how you get them, and the delivery address and note. The last address and note are also kept on your phone for your next order, and removed when you sign out.',
             'For notifications, your browser’s push subscription address; to keep you signed in, a session cookie.',
           ],
           'Who sees what:',
           [
             'A repairman’s name, phone number and profile can be seen by signed-in users.',
             'A store’s profile, phone number and products can be seen by signed-in users. A product photo can be opened by anyone who has its link.',
+            'A store sees the buyer’s name, phone number, address and note on orders placed with it, to hand the goods over.',
             'A customer’s request (kind of work, area and description) can be seen by repairmen. The customer’s phone number is only seen by repairmen who responded to the request.',
             'Your Google email address is not shown to other users.',
             'Hai Tukang’s admins can see account details to review reports, disputes and suspensions.',

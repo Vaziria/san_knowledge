@@ -6,13 +6,15 @@ import { ErrorAlert, ServiceSelect, SuccessAlert } from './components'
 import type { GetMyStoreResponse, Product, StoreProfile } from './gen/haitukang/v1/store_pb'
 import type { ErrorCode } from './i18n/id'
 import { rupiahInput, useFormatRupiah } from './money'
+import { OrderList } from './Orders'
 import { shrinkPhoto } from './photo'
-import { PhotoBox, PriceLine } from './Shop'
+import { PhotoBox, PriceLine } from './ProductParts'
 
 const maxPhotos = 5
 
-// StoreHome: a partner store keeps its profile and products, with up to 5
-// photos each (acceptance HT-015). Without a profile it starts on it.
+// StoreHome: a partner store answers its orders (acceptance HT-016) and
+// keeps its profile and products, with up to 5 photos each (HT-015).
+// Without a profile it starts on it.
 export function StoreHome() {
   const { t } = useTranslation()
   const [mine, setMine] = useState<GetMyStoreResponse | null>(null)
@@ -23,7 +25,7 @@ export function StoreHome() {
       const res = await storeClient.getMyStore({})
       setMine(res)
       setError(null)
-      setTab((tab) => tab ?? (res.profile ? 'products' : 'profile'))
+      setTab((tab) => tab ?? (res.profile ? 'orders' : 'profile'))
     } catch (err) {
       setError(errorCode(err))
     }
@@ -40,11 +42,15 @@ export function StoreHome() {
         </Alert.Root>
       )}
       <ErrorAlert code={error} />
-      <Tabs.Root value={tab ?? 'products'} onValueChange={(e) => setTab(e.value)} fitted colorPalette="ink" lazyMount>
+      <Tabs.Root value={tab ?? 'orders'} onValueChange={(e) => setTab(e.value)} fitted colorPalette="ink" lazyMount>
         <Tabs.List mb="5">
-          <Tabs.Trigger value="products">{t('store.tabProducts')}</Tabs.Trigger>
-          <Tabs.Trigger value="profile">{t('store.tabProfile')}</Tabs.Trigger>
+          <Tabs.Trigger value="orders" px="1">{t('store.tabOrders')}</Tabs.Trigger>
+          <Tabs.Trigger value="products" px="1">{t('store.tabProducts')}</Tabs.Trigger>
+          <Tabs.Trigger value="profile" px="1">{t('store.tabProfile')}</Tabs.Trigger>
         </Tabs.List>
+        <Tabs.Content value="orders">
+          <OrderList viewer="store" />
+        </Tabs.Content>
         <Tabs.Content value="products">
           <Products mine={mine} onChange={() => void load()} />
         </Tabs.Content>

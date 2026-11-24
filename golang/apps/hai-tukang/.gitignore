@@ -1,3 +1,6 @@
-hai-tukang
+# The binary `go build ./cmd/hai-tukang` writes here; anchored, so the
+# cmd/hai-tukang/ sources are not ignored with it.
+/hai-tukang
+/hai-tukang.exe
 # Product photos kept by serve and dev run (--photos-dir).
 /data/

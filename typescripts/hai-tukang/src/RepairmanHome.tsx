@@ -7,10 +7,11 @@ import { ErrorAlert, ServiceSelect, SuccessAlert, useFormatDate, WhatsAppButton 
 import type { Account, Profile } from './gen/haitukang/v1/account_pb'
 import type { RepairRequest } from './gen/haitukang/v1/repair_request_pb'
 import type { ErrorCode } from './i18n/id'
+import { Shop } from './Shop'
 import { RepairmanVisits } from './Visits'
 
-// RepairmanHome: describe his work so customers find him (HT-003), and
-// respond to requests (HT-004). Without a profile he starts on it.
+// RepairmanHome: describe his work so customers find him (HT-003),
+// respond to requests (HT-004), and buy materials (HT-016). Without a profile he starts on it.
 export function RepairmanHome({
   account,
   profile,
@@ -32,15 +33,19 @@ export function RepairmanHome({
       )}
       <Tabs.Root value={tab} onValueChange={(e) => setTab(e.value)} fitted colorPalette="ink" lazyMount>
         <Tabs.List mb="5">
-          <Tabs.Trigger value="requests">{t('repairman.tabRequests')}</Tabs.Trigger>
-          <Tabs.Trigger value="visits">{t('visits.tab')}</Tabs.Trigger>
-          <Tabs.Trigger value="profile">{t('repairman.tabProfile')}</Tabs.Trigger>
+          <Tabs.Trigger value="requests" px="1">{t('repairman.tabRequests')}</Tabs.Trigger>
+          <Tabs.Trigger value="visits" px="1">{t('visits.tab')}</Tabs.Trigger>
+          <Tabs.Trigger value="shop" px="1">{t('repairman.tabShop')}</Tabs.Trigger>
+          <Tabs.Trigger value="profile" px="1">{t('repairman.tabProfile')}</Tabs.Trigger>
         </Tabs.List>
         <Tabs.Content value="requests">
           <OpenRequests account={account} defaultService={profile?.services.length === 1 ? profile.services[0] : ''} />
         </Tabs.Content>
         <Tabs.Content value="visits">
           <RepairmanVisits />
+        </Tabs.Content>
+        <Tabs.Content value="shop">
+          <Shop />
         </Tabs.Content>
         <Tabs.Content value="profile">
           <ProfileForm profile={profile} onSaved={onProfileSaved} />

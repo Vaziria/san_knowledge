@@ -38,3 +38,6 @@ Thumbs.db
 *.exe.stackdump
 shared_data
 sandbox/
+
+# Local agent credentials
+.env.agent

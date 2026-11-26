@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 
-	"github.com/antchfx/htmlquery"
+	"github.com/wargasipil/san_avtub"
 	"github.com/wargasipil/san_btree"
 )
 
@@ -36,7 +39,13 @@ func (s SiteEnpoint) Post(id int, perma string) string {
 	)
 }
 
-func GetSitemapPosts(end SiteEnpoint) error {
+type SitemapPost struct {
+	ID        uint
+	Link      string
+	Permalink string
+}
+
+func GetSitemapPosts(ctx context.Context, end SiteEnpoint, handler func(link SitemapPost) error) error {
 	link := end.Sitemap()
 
 	res, err := http.Get(link)
@@ -50,13 +59,44 @@ func GetSitemapPosts(end SiteEnpoint) error {
 		return err
 	}
 
-	for _, link := range urlSet.URLs {
-		dd, err := GetSource(link.Loc)
+	extract := func(path string) (uint, string, error) {
+		paths := strings.Split(path, "/")
+		if len(path) < 3 {
+			return 0, "", fmt.Errorf("path %s cannot extract", path)
+		}
+
+		id, err := strconv.ParseUint(paths[1], 10, 64)
 		if err != nil {
-			slog.Info("asdasd", "err", err)
+			return 0, "", err
+		}
+
+		return uint(id), paths[2], nil
+	}
+
+Parent:
+	for _, link := range urlSet.URLs {
+		uri, _ := url.Parse(link.Loc)
+
+		id, perma, err := extract(uri.Path)
+		if err != nil {
+			slog.Error(err.Error())
 			continue
 		}
-		slog.Info("asdasd", "link", dd)
+
+		select {
+		case <-ctx.Done():
+			break Parent
+		default:
+			err = handler(SitemapPost{
+				ID:        id,
+				Link:      link.Loc,
+				Permalink: perma,
+			})
+			if err != nil {
+				return err
+			}
+		}
+
 	}
 
 	return err
@@ -76,47 +116,37 @@ func (it *GuestPageIterator) Iterate(ctx context.Context, handler func(page int)
 
 }
 
-func GetSource(link string) (string, error) {
-
-	var source string
-	res, err := http.Get(link)
-	if err != nil {
-		return source, err
-	}
-
-	doc, err := htmlquery.Parse(res.Body)
-	if err != nil {
-		return source, err
-	}
-
-	nodes := htmlquery.Find(doc, "//iframe")
-
-	for _, node := range nodes {
-		source = htmlquery.SelectAttr(node, "src")
-
-	}
-
-	if source == "" {
-		return source, fmt.Errorf("%s dont contain source iframe", link)
-	}
-
-	return source, nil
-}
-
 func main() {
-	// ctx := context.Background()
+	ctx := context.Background()
 
 	const endpoint SiteEnpoint = "YXZ0dWIuY3g="
-
-	GetSitemapPosts(endpoint)
-
-	idx, err := san_btree.NewIndex[int, string]("D:/tmp/kw")
+	db, err := san_btree.NewIndex[int, string]("D:/tmp/avtub")
 	if err != nil {
 		panic(err)
 	}
-	defer idx.Close()
+	defer db.Close()
 
-	idx.Put()
+	slog.Info("compacting index")
+	err = db.Compact()
+	if err != nil {
+		slog.Error("compact error", "err", err)
+		return
+	}
+
+	slog.Info("Iterating sitemap")
+	err = GetSitemapPosts(ctx, endpoint,
+		func(post SitemapPost) error {
+			var err error
+
+			res, err := san_avtub.GetResource(post.Link)
+			slog.Info("resource", "res", res)
+			return err
+		},
+	)
+
+	if err != nil {
+		panic(err)
+	}
 
 	// gen := NewGuestPageIterator()
 	// gen.Iterate(ctx, func(page int) error {

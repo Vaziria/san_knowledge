@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/wargasipil/san_remote/hls"
 )
 
 func TestCode(t *testing.T) {
@@ -178,11 +180,11 @@ func TestPlaylists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(segs.URIs) != 2 || segs.URIs[1] != "https://sfaqn01.virelios.live/hls2/KZ4JLnq7XNR2f/seg_1280x720_001.css" || segs.Init != "" {
+	if len(segs.Segments) != 2 || segs.Segments[1] != "https://sfaqn01.virelios.live/hls2/KZ4JLnq7XNR2f/seg_1280x720_001.css" || segs.Init != "" {
 		t.Errorf("media: %+v", segs)
 	}
 	fmp4, err := parseMedia(base, "#EXTM3U\n#EXT-X-MAP:URI=\"init.mp4\"\n#EXT-X-KEY:METHOD=NONE\n#EXTINF:4,\na.m4s\n")
-	if err != nil || fmp4.Init != "https://sfaqn01.virelios.live/hls2/KZ4JLnq7XNR2f/init.mp4" || len(fmp4.URIs) != 1 {
+	if err != nil || fmp4.Init != "https://sfaqn01.virelios.live/hls2/KZ4JLnq7XNR2f/init.mp4" || len(fmp4.Segments) != 1 {
 		t.Errorf("fragmented MP4: %+v, %v", fmp4, err)
 	}
 	if _, err := parseMedia(base, "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:4,\na.ts\n"); err == nil {
@@ -191,7 +193,7 @@ func TestPlaylists(t *testing.T) {
 }
 
 func TestAttrs(t *testing.T) {
-	a := attrs(`BANDWIDTH=3000000,CODECS="avc1.640020,mp4a.40.2",RESOLUTION=1280x720`)
+	a := hls.Attrs(`BANDWIDTH=3000000,CODECS="avc1.640020,mp4a.40.2",RESOLUTION=1280x720`)
 	if a["BANDWIDTH"] != "3000000" || a["CODECS"] != "avc1.640020,mp4a.40.2" || a["RESOLUTION"] != "1280x720" {
 		t.Errorf("%v", a)
 	}

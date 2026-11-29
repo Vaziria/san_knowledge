@@ -12,7 +12,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -301,119 +300,8 @@ func metadataJSON(t *testing.T, s *v1.StepRun) string {
 	return string(b)
 }
 
-// The link, the player's iframe code or the bare code; Vidara's other
-// domains; another player's link is no Vidara video, other text a mistake.
-func TestVidaraVideo(t *testing.T) {
-	for _, c := range []struct{ in, code, page, err string }{
-		{sampleCode, sampleCode, "", ""},
-		{" https://vidara.to/v/" + sampleCode + " ", sampleCode, "https://vidara.to/v/" + sampleCode, ""},
-		{"https://vidara.to/e/" + sampleCode + "/?autoplay=1#t", sampleCode, "https://vidara.to/e/" + sampleCode, ""},
-		{"https://vidara.so/v/" + sampleCode, sampleCode, "https://vidara.so/v/" + sampleCode, ""},
-		{"http://as9u7bgh9.com/d/" + sampleCode, sampleCode, "http://as9u7bgh9.com/d/" + sampleCode, ""},
-		{`<iframe src="https://vidara.to/e/` + sampleCode + `" width="640" height="360" frameborder="0" allowfullscreen></iframe>`, sampleCode, "https://vidara.to/e/" + sampleCode, ""},
-		{`<IFRAME width=640 SRC='//vidara.so/e/` + sampleCode + `?a=1&amp;b=2'></IFRAME>`, sampleCode, "https://vidara.so/e/" + sampleCode, ""},
-		{"https://www.youtube.com/watch?v=dQw4w9WgXcQ", "", "", "is not a Vidara video's link"},
-		{`<iframe src="https://player.example/embed/1"></iframe>`, "", "", "is not a Vidara video's link"},
-		{"https://vidara.to/v/", "", "", "is not a Vidara video's link"},
-		{"https://vidara.to/v/abc", "", "", "is not a Vidara video's link"},
-		{"hello world", "", "", `Link "hello world": give a Vidara video's link`},
-		{"abc", "", "", `Link "abc": give`},
-		{"<iframe width=640></iframe>", "", "", "the <iframe> code has no src link"},
-	} {
-		code, page, err := vidaraVideo(c.in)
-		if code != c.code || page != c.page || (err == nil) != (c.err == "") || (err != nil && !strings.Contains(err.Error(), c.err)) {
-			t.Errorf("%q: %q %q %v, want %q %q %q", c.in, code, page, err, c.code, c.page, c.err)
-		}
-		if strings.Contains(c.err, "not a Vidara") != errors.Is(err, errNotVidara) {
-			t.Errorf("%q: errNotVidara is %v", c.in, errors.Is(err, errNotVidara))
-		}
-	}
-}
-
-func TestPageMeta(t *testing.T) {
-	for _, c := range []struct{ html, image, title string }{
-		{`<title>Watch test</title><meta property="og:image" content="https://i.example/a.jpg">`, "https://i.example/a.jpg", "Watch test"},
-		{`<META CONTENT='/t/a.jpg?x=1&amp;y=2' PROPERTY='og:image' /><meta property="og:title" content=" Night  Train "><title>x</title>`, "/t/a.jpg?x=1&y=2", "Night Train"},
-		{`<meta name="twitter:image" content="https://i.example/b.png"><meta property="og:image" content="">`, "https://i.example/b.png", ""},
-		{`<title>Tom &amp; Jerry</title>`, "", "Tom & Jerry"},
-	} {
-		image, title := pageMeta([]byte(c.html))
-		if image != c.image || title != c.title {
-			t.Errorf("%s: %q %q, want %q %q", c.html, image, title, c.image, c.title)
-		}
-	}
-}
-
-// The player's hosts a page names: the /v/ page's <iframe> of this
-// video's /e/, the /e/ page's MIRROR, the player's page itself.
-func TestPagePlayers(t *testing.T) {
-	for _, c := range []struct{ page, html, want string }{
-		{"https://vidara.to/v/" + sampleCode, `<iframe src="https://as9u7bgh9.com/e/` + sampleCode + `" width="640"></iframe>`, "https://as9u7bgh9.com"},
-		{"https://vidara.to/v/" + sampleCode, `<iframe src='//x9.example/e/` + sampleCode + `?a=1'></iframe><iframe src="https://ads.example/e/` + sampleCode + `x"></iframe>`, "https://x9.example"},
-		{"https://vidara.to/v/" + sampleCode, `<iframe src="https://as9u7bgh9.com/v/` + sampleCode + `"></iframe><iframe src="https://other.example/embed/1"></iframe>`, ""},
-		{"https://vidara.to/e/" + sampleCode, `<script>var MIRROR = 'https://as9u7bgh9.com/e/` + sampleCode + `';
-			var MIRROR_ORIGIN = 'https://as9u7bgh9.com'; fetch("/api/stream")</script>`, "https://as9u7bgh9.com https://vidara.to"},
-		{"https://as9u7bgh9.com/e/" + sampleCode, `<script>apiURL="/api/stream"</script>`, "https://as9u7bgh9.com"},
-		{"https://vidara.to/v/" + sampleCode, `<h1>test</h1>`, ""},
-	} {
-		u, _ := url.Parse(c.page)
-		if got := strings.Join(pagePlayers([]byte(c.html), u, sampleCode), " "); got != c.want {
-			t.Errorf("%s: %q, want %q", c.html, got, c.want)
-		}
-	}
-}
-
-// The best stream first (the most pixels, then the most bits a second);
-// a relative link, or one on the master's host without a query, gets the
-// master's query (the token); one on another host or with its own query
-// keeps its own.
-func TestHLSStreams(t *testing.T) {
-	base, _ := url.Parse("https://s8.example/hls/abc/master.m3u8?token=t1")
-	text := strings.Join([]string{"#EXTM3U",
-		`#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=854x352,CODECS="avc1.64001e,mp4a.40.2"`, "index_854x352.m3u8",
-		`#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1280x528`, "https://s8.example/hls/abc/hi_bitrate_720.m3u8",
-		`#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=100000,URI="iframes.m3u8"`,
-		`#EXT-X-STREAM-INF:BANDWIDTH=3000000,AVERAGE-BANDWIDTH=2800000,CODECS="avc1.640028,mp4a.40.2",RESOLUTION=1920x792,FRAME-RATE=23.976`, "\r",
-		"/hls/abc/index_1920x792.m3u8",
-		`#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=1280x528`, "https://cdn2.example/x/720.m3u8",
-		`#EXT-X-STREAM-INF:BANDWIDTH=200000,RESOLUTION=426x176`, "low.m3u8?sig=own",
-	}, "\r\n")
-	var got []string
-	for _, s := range hlsStreams(base, text) {
-		got = append(got, fmt.Sprintf("%dx%d %d %d %v %q %s", s.width, s.height, s.bandwidth, s.average, s.frameRate, s.codecs, s.uri))
-	}
-	want := []string{
-		`1920x792 3000000 2800000 23.976 "avc1.640028,mp4a.40.2" https://s8.example/hls/abc/index_1920x792.m3u8?token=t1`,
-		`1280x528 5000000 0 0 "" https://s8.example/hls/abc/hi_bitrate_720.m3u8?token=t1`,
-		`1280x528 1500000 0 0 "" https://cdn2.example/x/720.m3u8`,
-		`854x352 900000 0 0 "avc1.64001e,mp4a.40.2" https://s8.example/hls/abc/index_854x352.m3u8?token=t1`,
-		`426x176 200000 0 0 "" https://s8.example/hls/abc/low.m3u8?sig=own`,
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("streams:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
-	if s := hlsStreams(base, strings.Join(hlsMedia([]float64{4}, false), "\n")); len(s) != 0 {
-		t.Errorf("a media playlist has streams: %v", s)
-	}
-}
-
-func TestHLSDuration(t *testing.T) {
-	for _, c := range []struct {
-		lines []string
-		sec   string
-		whole bool
-	}{
-		{hlsMedia(sampleSegments, false), "224.84", true},
-		{hlsMedia([]float64{10, 10, 4.5}, true), "24.5", false},
-		{[]string{"#EXTM3U", "#EXTINF:6.006,Intro", "a.ts", "#EXTINF:bad,", "b.ts", "#EXTINF:3.5", "c.ts", "#EXT-X-ENDLIST"}, "9.506", true},
-		{[]string{"#EXTM3U", "#EXT-X-ENDLIST"}, "0", true},
-	} {
-		sec, whole := hlsDuration(strings.Join(c.lines, "\r\n"))
-		if numberText(sec) != c.sec || whole != c.whole {
-			t.Errorf("%v: %v %v, want %s %v", c.lines, sec, whole, c.sec, c.whole)
-		}
-	}
-}
+// Reading the link, the pages and the HLS playlists is tested in
+// san_vidara and san_remote/hls, where that code is.
 
 // Duration Minutes as MovieMov takes it (rounded, at least 1), Duration
 // Text as a player shows it, numbers without trailing zeros.

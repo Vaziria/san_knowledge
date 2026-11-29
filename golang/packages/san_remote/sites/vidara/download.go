@@ -5,14 +5,14 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/wargasipil/san_remote/hls"
 )
 
 // Downloaded is a video Download saved.
@@ -111,11 +111,11 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 	if err != nil {
 		return nil, err
 	}
-	if len(segs.URIs) == 0 {
+	if len(segs.Segments) == 0 {
 		return nil, fmt.Errorf("%w: the stream %s has no segments", ErrPage, media)
 	}
 
-	t.Log(fmt.Sprintf("saving %d segments of %s", len(segs.URIs), d.Stream))
+	t.Log(fmt.Sprintf("saving %d segments of %s", len(segs.Segments), d.Stream))
 	part := path + ".part"
 	f, err := os.Create(part)
 	if err != nil {
@@ -131,14 +131,14 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 		d.Bytes += n
 	}
 	logged := 0
-	for i, u := range segs.URIs {
+	for i, u := range segs.Segments {
 		n, err := t.segment(ctx, f, strconv.Itoa(i), u)
 		if err != nil {
 			f.Close()
-			return nil, fmt.Errorf("segment %d of %d: %w", i+1, len(segs.URIs), err)
+			return nil, fmt.Errorf("segment %d of %d: %w", i+1, len(segs.Segments), err)
 		}
 		d.Bytes += n
-		if pct := (i + 1) * 100 / len(segs.URIs); pct >= logged+10 && i+1 < len(segs.URIs) {
+		if pct := (i + 1) * 100 / len(segs.Segments); pct >= logged+10 && i+1 < len(segs.Segments) {
 			logged = pct / 10 * 10
 			t.Log(fmt.Sprintf("saved %d%% (%s)", pct, size(d.Bytes)))
 		}
@@ -237,111 +237,20 @@ func finish(ctx context.Context, part, path string, mp4 bool) (string, error) {
 	return path, nil
 }
 
-// stream is one stream of an HLS master playlist.
-type stream struct {
-	URI        string
-	Bandwidth  int
-	Resolution string
-}
-
-func (s stream) String() string {
-	out := s.Resolution
-	if s.Bandwidth > 0 {
-		if out != "" {
-			out += ", "
-		}
-		out += fmt.Sprintf("%.1f Mbps", float64(s.Bandwidth)/1e6)
-	}
-	return out
-}
-
-// parseMaster reads the streams of an HLS master playlist, the best first.
-// A media playlist has none.
-func parseMaster(base, text string) []stream {
-	var out []stream
-	var next *stream
-	for _, l := range lines(text) {
-		switch {
-		case strings.HasPrefix(l, "#EXT-X-STREAM-INF:"):
-			a := attrs(strings.TrimPrefix(l, "#EXT-X-STREAM-INF:"))
-			bw, _ := strconv.Atoi(a["BANDWIDTH"])
-			next = &stream{Bandwidth: bw, Resolution: a["RESOLUTION"]}
-		case strings.HasPrefix(l, "#"):
-		case next != nil:
-			next.URI = resolve(base, l)
-			out = append(out, *next)
-			next = nil
-		}
-	}
-	slices.SortStableFunc(out, func(a, b stream) int { return b.Bandwidth - a.Bandwidth })
-	return out
-}
-
-// segments is an HLS media playlist: its segments, and the init segment of a
-// fragmented-MP4 stream.
-type segments struct {
-	URIs []string
-	Init string
+// parseMaster reads the streams of an HLS master playlist (the shared
+// parser, package hls), the best first: the most bits a second, as the
+// download has always picked.
+func parseMaster(base, text string) []hls.Stream {
+	s := hls.ParseMaster(base, text)
+	hls.SortByBandwidth(s)
+	return s
 }
 
 // parseMedia reads an HLS media playlist. An encrypted stream is refused.
-func parseMedia(base, text string) (segments, error) {
-	var s segments
-	for _, l := range lines(text) {
-		switch {
-		case strings.HasPrefix(l, "#EXT-X-KEY:"):
-			if m := attrs(strings.TrimPrefix(l, "#EXT-X-KEY:"))["METHOD"]; m != "" && m != "NONE" {
-				return s, fmt.Errorf("vidara: the stream is encrypted (%s), which the tool does not save", m)
-			}
-		case strings.HasPrefix(l, "#EXT-X-MAP:"):
-			s.Init = resolve(base, attrs(strings.TrimPrefix(l, "#EXT-X-MAP:"))["URI"])
-		case strings.HasPrefix(l, "#"):
-		default:
-			s.URIs = append(s.URIs, resolve(base, l))
-		}
+func parseMedia(base, text string) (hls.Media, error) {
+	m := hls.ParseMedia(base, text)
+	if m.Encryption != "" {
+		return m, fmt.Errorf("vidara: the stream is encrypted (%s), which the tool does not save", m.Encryption)
 	}
-	return s, nil
-}
-
-func lines(text string) []string {
-	var out []string
-	for l := range strings.SplitSeq(strings.ReplaceAll(text, "\r", ""), "\n") {
-		if l = strings.TrimSpace(l); l != "" {
-			out = append(out, l)
-		}
-	}
-	return out
-}
-
-// attrs reads an HLS attribute list: BANDWIDTH=3000000,CODECS="avc1.640020,mp4a.40.2".
-func attrs(s string) map[string]string {
-	m := map[string]string{}
-	for s != "" {
-		k, rest, ok := strings.Cut(s, "=")
-		if !ok {
-			break
-		}
-		var v string
-		if strings.HasPrefix(rest, `"`) {
-			v, rest, _ = strings.Cut(rest[1:], `"`)
-			_, rest, _ = strings.Cut(rest, ",")
-		} else {
-			v, rest, _ = strings.Cut(rest, ",")
-		}
-		m[strings.TrimSpace(k)] = v
-		s = rest
-	}
-	return m
-}
-
-func resolve(base, ref string) string {
-	b, err := url.Parse(base)
-	if err != nil {
-		return ref
-	}
-	r, err := url.Parse(ref)
-	if err != nil {
-		return ref
-	}
-	return b.ResolveReference(r).String()
+	return m, nil
 }

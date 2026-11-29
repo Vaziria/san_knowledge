@@ -12,6 +12,7 @@ require (
 	github.com/wargasipil/san_backtest v0.0.0
 	github.com/wargasipil/san_exness v0.0.0
 	github.com/wargasipil/san_message v0.0.0
+	github.com/wargasipil/san_moviemov v0.0.0
 	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_research v0.0.0
 	github.com/yuin/goldmark v1.8.6
@@ -75,6 +76,8 @@ require (
 )
 
 replace github.com/wargasipil/san_exness => ../../packages/san_exness
+
+replace github.com/wargasipil/san_moviemov => ../../packages/san_moviemov
 
 replace github.com/wargasipil/san_backtest => ../../packages/san_backtest
 

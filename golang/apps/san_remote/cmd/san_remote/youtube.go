@@ -12,8 +12,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/youtube"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/youtube"
 )
 
 // youtubeService runs the YouTube steps in this process, through the

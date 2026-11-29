@@ -23,24 +23,24 @@ import (
 	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
 	v1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/v1/remotev1connect"
-	"github.com/wargasipil/san_remote/internal/chatgpt"
-	"github.com/wargasipil/san_remote/internal/claude"
-	"github.com/wargasipil/san_remote/internal/facebook"
-	"github.com/wargasipil/san_remote/internal/gemini"
-	"github.com/wargasipil/san_remote/internal/gmaps"
-	"github.com/wargasipil/san_remote/internal/trends"
-	"github.com/wargasipil/san_remote/internal/grok"
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/instagram"
-	"github.com/wargasipil/san_remote/internal/linkedin"
-	"github.com/wargasipil/san_remote/internal/medium"
-	"github.com/wargasipil/san_remote/internal/shopee"
-	"github.com/wargasipil/san_remote/internal/telegram"
-	"github.com/wargasipil/san_remote/internal/threads"
-	"github.com/wargasipil/san_remote/internal/tiktok"
-	"github.com/wargasipil/san_remote/internal/vidara"
-	"github.com/wargasipil/san_remote/internal/x"
-	"github.com/wargasipil/san_remote/internal/youtube"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/sites/chatgpt"
+	"github.com/wargasipil/san_remote/sites/claude"
+	"github.com/wargasipil/san_remote/sites/facebook"
+	"github.com/wargasipil/san_remote/sites/gemini"
+	"github.com/wargasipil/san_remote/sites/gmaps"
+	"github.com/wargasipil/san_remote/sites/grok"
+	"github.com/wargasipil/san_remote/sites/instagram"
+	"github.com/wargasipil/san_remote/sites/linkedin"
+	"github.com/wargasipil/san_remote/sites/medium"
+	"github.com/wargasipil/san_remote/sites/shopee"
+	"github.com/wargasipil/san_remote/sites/telegram"
+	"github.com/wargasipil/san_remote/sites/threads"
+	"github.com/wargasipil/san_remote/sites/tiktok"
+	"github.com/wargasipil/san_remote/sites/trends"
+	"github.com/wargasipil/san_remote/sites/vidara"
+	"github.com/wargasipil/san_remote/sites/x"
+	"github.com/wargasipil/san_remote/sites/youtube"
 )
 
 type Server struct {
@@ -67,11 +67,11 @@ type Server struct {
 	GoogleMaps *gmaps.Service
 	// Trends runs trends_related and trends_pickers in this process, through
 	// Client.
-	Trends     *trends.Service
-	ChatGPT    *chatgpt.Service
-	Gemini     *gemini.Service
-	Grok       *grok.Service
-	Claude     *claude.Service
+	Trends  *trends.Service
+	ChatGPT *chatgpt.Service
+	Gemini  *gemini.Service
+	Grok    *grok.Service
+	Claude  *claude.Service
 	// Server is the URL Client talks to, for error messages.
 	Server  string
 	Version string

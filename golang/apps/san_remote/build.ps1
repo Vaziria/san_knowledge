@@ -7,11 +7,21 @@ Push-Location $root
 try {
     $version = Get-Date -Format "yyyy.MM.dd-HHmm"
 
+    # The service is the golang/packages/san_remote module this app is built
+    # on: vet and test it too, as before it moved out of this app.
+    $pkg = Join-Path $root "../../packages/san_remote"
+
     Write-Host "vet..."
+    Push-Location $pkg
+    try { go vet ./... } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "go vet failed (golang/packages/san_remote)" }
     go vet ./...
     if ($LASTEXITCODE -ne 0) { throw "go vet failed" }
 
     Write-Host "test..."
+    Push-Location $pkg
+    try { go test ./... } finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "go test failed (golang/packages/san_remote)" }
     go test ./...
     if ($LASTEXITCODE -ne 0) { throw "go test failed" }
 

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/hubtest"
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/threads"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/hubtest"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/threads"
 )
 
 func TestServe(t *testing.T) {

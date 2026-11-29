@@ -1763,7 +1763,7 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
   as your own Telegram account, in Telegram Web in your browser, through
   the San Remote connection their Connection setting names
   (`san.remote.telegram.v1.TelegramService`, `engine/telegramweb.go`; the
-  steps themselves are San Remote's `internal/telegram`). Each brings
+  steps themselves are San Remote's `sites/telegram`). Each brings
   Chrome to the front with a tab of its own for a minute or so: Telegram
   Web does not start in a hidden tab. All in Messengers › Telegram:
   - Telegram Create Bot asks @BotFather for a new bot with Name and

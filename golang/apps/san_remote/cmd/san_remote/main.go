@@ -1,5 +1,5 @@
 // Command san_remote drives the user's own browser. `san_remote serve` is the
-// server the San Remote extension (typescripts/san_remote_extension) attaches
+// server the San Remote extension (golang/packages/san_remote/extension) attaches
 // to; the other commands, and `san_remote mcp` for Claude, send it JavaScript
 // to run in a tab and tab commands.
 //
@@ -36,8 +36,8 @@ import (
 
 	v1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/v1/remotev1connect"
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/mcp"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote_app/internal/mcp"
 )
 
 // version is stamped at build time.

@@ -7,8 +7,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/gemini"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/gemini"
 )
 
 // geminiService runs the Gemini steps in this process, through the server's

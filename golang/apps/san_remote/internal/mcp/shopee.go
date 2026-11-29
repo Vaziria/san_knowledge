@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wargasipil/san_remote/internal/shopee"
+	"github.com/wargasipil/san_remote/sites/shopee"
 )
 
 // The shopee_* tools (2026-11-03).

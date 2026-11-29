@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/wargasipil/san_remote/internal/trends"
+	"github.com/wargasipil/san_remote/sites/trends"
 )
 
 // TestTrendsRelated reads one keyword's related queries from Google Trends'

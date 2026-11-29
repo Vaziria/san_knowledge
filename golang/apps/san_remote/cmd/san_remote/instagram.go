@@ -12,8 +12,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/instagram"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/instagram"
 )
 
 // instagramService runs the Instagram steps in this process, through the

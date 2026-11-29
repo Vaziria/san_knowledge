@@ -7,8 +7,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/grok"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/grok"
 )
 
 // grokService runs the Grok steps in this process, through the server's

@@ -11,8 +11,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/tiktok"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/tiktok"
 )
 
 // tiktokService runs the TikTok steps in this process, through the server's

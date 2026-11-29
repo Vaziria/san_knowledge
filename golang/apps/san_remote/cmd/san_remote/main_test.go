@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/wargasipil/san_remote/internal/hubtest"
+	"github.com/wargasipil/san_remote/hubtest"
 )
 
 func runCLI(t *testing.T, stdin string, args ...string) (string, error) {

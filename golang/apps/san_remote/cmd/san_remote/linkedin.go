@@ -10,8 +10,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/linkedin"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/linkedin"
 )
 
 // linkedinService runs the LinkedIn steps in this process, through the

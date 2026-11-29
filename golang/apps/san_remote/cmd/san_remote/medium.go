@@ -12,8 +12,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/medium"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/medium"
 )
 
 // mediumService runs the Medium steps in this process, through the server's

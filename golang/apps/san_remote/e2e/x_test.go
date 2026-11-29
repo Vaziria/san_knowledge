@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/x"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/x"
 )
 
 // TestXSchedule goes through a scheduled thread's whole life on the real X

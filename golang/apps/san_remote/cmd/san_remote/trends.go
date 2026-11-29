@@ -9,8 +9,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/trends"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/trends"
 )
 
 // trendsService runs the Google Trends steps in this process, through the

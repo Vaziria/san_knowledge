@@ -1,7 +1,7 @@
 # Release San Tower and the San Remote extension when a version tag (v1.0.0)
 # is pushed: the tower's build.ps1 builds the UI, vets and tests the tower and
 # builds its Windows and Linux binaries, stamped with the tag; the extension
-# is built from typescripts/san_remote_extension. A GitHub release of the tag
+# is built from golang/packages/san_remote/extension. A GitHub release of the tag
 # then gets a Windows bundle (the tower, start.bat, the extension, README), a
 # Linux bundle and the extension alone.
 name: Release San Tower
@@ -21,7 +21,7 @@ jobs:
           go-version-file: golang/apps/san_tower/go.mod
           cache-dependency-path: |
             golang/apps/san_tower/go.sum
-            golang/apps/san_remote/go.sum
+            golang/packages/san_remote/go.sum
             golang/packages/san_message/go.sum
       - uses: actions/setup-node@v4
         with:
@@ -29,14 +29,14 @@ jobs:
           cache: npm
           cache-dependency-path: |
             typescripts/san_tower_frontend/package-lock.json
-            typescripts/san_remote_extension/package-lock.json
+            golang/packages/san_remote/extension/package-lock.json
       - name: Build the tower (UI, vet, test, binaries)
         shell: pwsh
         env:
           SAN_TOWER_VERSION: ${{ github.ref_name }}
         run: ./golang/apps/san_tower/build.ps1
       - name: Build the extension
-        working-directory: typescripts/san_remote_extension
+        working-directory: golang/packages/san_remote/extension
         run: |
           npm ci --no-audit --no-fund
           npm run build
@@ -44,11 +44,13 @@ jobs:
         with:
           name: build
           if-no-files-found: error
+          # The artifact's root is the paths' common folder (golang/), so the
+          # release job finds them under build/apps and build/packages.
           path: |
             golang/apps/san_tower/bin/san_tower.exe
             golang/apps/san_tower/bin/san_tower
             golang/apps/san_tower/bin/san_tower-linux-arm64
-            typescripts/san_remote_extension/dist/
+            golang/packages/san_remote/extension/dist/
 
   release:
     # Linux, so the Linux binary keeps its executable bit in the tarball.
@@ -67,8 +69,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          tower=build/golang/apps/san_tower/bin
-          ext=build/typescripts/san_remote_extension/dist
+          tower=build/apps/san_tower/bin
+          ext=build/packages/san_remote/extension/dist
           files=golang/apps/san_tower/release
           # Chrome takes up to four numbers: v1.2.3-rc1 is 1.2.3.
           num="${TAG#v}"; num="${num%%-*}"

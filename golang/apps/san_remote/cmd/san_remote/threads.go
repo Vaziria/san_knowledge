@@ -14,8 +14,8 @@ import (
 	"github.com/urfave/cli/v3"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/threads"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/threads"
 )
 
 // threadsService runs the Threads steps in this process, through the

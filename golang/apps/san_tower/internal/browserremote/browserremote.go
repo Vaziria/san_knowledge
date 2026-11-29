@@ -1,5 +1,5 @@
 // Package browserremote is the San Remote server the tower can run
-// (golang/apps/san_remote, through its server package): the hub the San
+// (golang/packages/san_remote, through its server package): the hub the San
 // Remote browser extension attaches to, and the Threads, X, Facebook and
 // Vidara services a San Remote connection calls, at the addresses
 // `san_remote serve` and `san_remote api` use. It is for when nothing else

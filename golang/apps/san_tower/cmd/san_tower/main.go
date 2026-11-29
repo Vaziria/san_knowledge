@@ -6,7 +6,7 @@
 // into the binary), where the Message Broker page manages the broker's
 // topics and subscribers and the Workflow pages edit and run the workflows.
 // The Browser Remote Server page switches on the San Remote server
-// (golang/apps/san_remote) inside the tower, on san_remote's own addresses.
+// (golang/packages/san_remote) inside the tower, on san_remote's own addresses.
 // `san_tower dev` runs the tower with the UI's Vite dev server instead, for
 // hot reload; with --watch it also rebuilds and restarts the tower when its
 // Go source changes (devwatch.go). `san_tower update` installs the newest

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/wargasipil/san_remote/internal/gmaps"
+	"github.com/wargasipil/san_remote/sites/gmaps"
 )
 
 // The gmaps_* tool (2026-11-06).

@@ -28,6 +28,9 @@ your Go code ──sdk (Connect)──▶ site services (api, :7478) ──▶ h
 - **`extension/`**: the Chrome/Edge extension (TypeScript, Vite). Its own
   empty `go.mod` keeps Go tooling out of its `node_modules`.
 - **`hubtest/`, `pagetest/`**: fake browsers and pages for tests.
+- **`hls/`**: an HLS playlist parser (master streams, media segments,
+  duration), standard library only: the one Vidara's download here and
+  the san_vidara package both use.
 
 The CLI and the MCP server (`san_remote serve`, `api`, `threads post`, ...)
 are the app [golang/apps/san_remote](../../apps/san_remote/README.md), built

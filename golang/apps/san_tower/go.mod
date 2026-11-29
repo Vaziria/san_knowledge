@@ -15,6 +15,7 @@ require (
 	github.com/wargasipil/san_moviemov v0.0.0
 	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_research v0.0.0
+	github.com/wargasipil/san_vidara v0.0.0
 	github.com/yuin/goldmark v1.8.6
 	go.etcd.io/bbolt v1.4.0
 	google.golang.org/protobuf v1.36.12
@@ -86,5 +87,7 @@ replace github.com/wargasipil/san_research => ../../packages/san_research
 replace github.com/wargasipil/san_message => ../../packages/san_message
 
 replace github.com/wargasipil/san_remote => ../../packages/san_remote
+
+replace github.com/wargasipil/san_vidara => ../../packages/san_vidara
 
 replace san_knowledge => ../../packages/san_knowledge

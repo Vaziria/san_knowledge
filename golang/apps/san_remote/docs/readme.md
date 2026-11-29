@@ -2,7 +2,7 @@
 
 Runs JavaScript in your own browser, the one you use every day and are
 signed in to. The San Remote extension
-([typescripts/san_remote_extension](../../../../typescripts/san_remote_extension))
+([golang/packages/san_remote/extension](../../../packages/san_remote/extension))
 sits in Chrome or Edge and attaches to `san_remote serve` on this computer.
 The CLI and the MCP server send the server JavaScript to run in a tab, plus
 tab commands, and the extension runs them and sends back the result.
@@ -34,14 +34,15 @@ You need:
   regenerate code from the proto
 
 1. Build the server: `pwsh build.ps1` (or `bash build.sh`) in
-   `golang/apps/san_remote`. It vets, tests, and writes `bin/san_remote.exe`
-   and `bin/san_remote`.
-2. Build the extension: in `typescripts/san_remote_extension`, run
+   `golang/apps/san_remote`. It vets and tests this app and the
+   `golang/packages/san_remote` package it is built on, and writes
+   `bin/san_remote.exe` and `bin/san_remote`.
+2. Build the extension: in `golang/packages/san_remote/extension`, run
    `npm install`, then `npm run build`. It writes `dist/`.
 3. Load it:
    1. Open `chrome://extensions` (Edge: `edge://extensions`).
    2. Turn on **Developer mode**.
-   3. Choose **Load unpacked** and pick `typescripts/san_remote_extension/dist`.
+   3. Choose **Load unpacked** and pick `golang/packages/san_remote/extension/dist`.
 4. On the San Remote card, open **Details** and turn on **Allow User
    Scripts**. Without it the extension attaches but cannot run JavaScript,
    and its popup says so.
@@ -1169,7 +1170,7 @@ tab. A failed step stops with a screenshot: `san_remote-instagram-150405.png`.
 `san_remote telegram` works in Telegram Web (web.telegram.org/k) in your
 browser, as your own account, the way you would there (2026-10-27: the
 tower's Telegram nodes for bots and groups go through San Remote, not a
-Telegram API). The steps are in Go (`internal/telegram/service.go`) and the
+Telegram API). The steps are in Go (`sites/telegram/service.go`) and the
 page knowledge in `telegram.js`, found in your signed-in Telegram Web and in
 the client's source ([tweb](https://github.com/morethanwords/tweb)):
 - **create-bot** opens the chat with @BotFather (from the chat list, or the
@@ -1253,7 +1254,7 @@ A failed step stops with a screenshot: `san_remote-telegram-150405.png`.
 `san_remote shopee` works in Shopee Seller Centre (seller.shopee.co.id) in
 your browser, as your shop, the way you would there (2026-11-03: the
 tower's Shopee nodes go through San Remote, not the Shopee Open Platform
-API). The steps are in Go (`internal/shopee/service.go`, `create.go`) and
+API). The steps are in Go (`sites/shopee/service.go`, `create.go`) and
 the page knowledge in `shopee.js`, found in your signed-in Seller Centre:
 - **status** says which shop is signed in (`/api/selleraccount/shop_info/`).
 - **products** lists Produk Saya: one of its tabs (`--filter all`, `live`,
@@ -1451,7 +1452,7 @@ A failed step stops with a screenshot: `san_remote-shopee-150405.png`.
 `san_remote gmaps` reads Google Maps (www.google.com/maps) in your browser,
 the way you would there (2026-11-06: the tower's Google Maps Places node goes
 through San Remote, with no Places API key). It only reads. The steps are in
-Go (`internal/gmaps/service.go`) and the page knowledge in `gmaps.js`, found
+Go (`sites/gmaps/service.go`) and the page knowledge in `gmaps.js`, found
 on Maps in English (every page is opened with `hl=en`):
 
 ```powershell
@@ -1504,7 +1505,7 @@ no open API, and the page's own calls carry a reCAPTCHA token only the page
 makes, so the page makes them: san_remote hooks the page's fetch (in its
 main world) and reads the reply of its own `batchexecute` call (rpc
 `fXqlme`), the related queries. It only reads. The steps are in Go
-(`internal/trends/service.go`, the reply parsed in `trends.go`), the page
+(`sites/trends/service.go`, the reply parsed in `trends.go`), the page
 knowledge in `trends.js` and the hook in `hook.js`.
 
 ```powershell
@@ -1694,7 +1695,7 @@ bin\san_remote.exe claude ask --chat https://claude.ai/chat/... "Lanjutkan"
 
 `--image` on `chatgpt ask`, `gemini ask`, `grok ask` and `claude ask`
 (`files` in the API's AskRequest, `images` in the MCP tools;
-`internal/attach`) attaches images before the prompt is written, the way a
+`san_remote/attach`) attaches images before the prompt is written, the way a
 person picks them in the composer:
 - Each must be a png, jpg/jpeg, webp or gif whose bytes are that type, at
   most 20 MB, at most 10 per ask; the API and MCP take absolute paths (the
@@ -1855,13 +1856,25 @@ need a token and TLS first.
 
 ## Development
 
+This app is the CLI (`cmd/san_remote`), the MCP server (`internal/mcp`), the
+build scripts and the e2e tests. The service itself lives in the Go module
+`github.com/wargasipil/san_remote` at
+[golang/packages/san_remote](../../../packages/san_remote/README.md): the
+hub, every site service with its injected script (`sites/<site>`), the API,
+the `server` package the tower embeds, the protos and the generated code,
+the typed client SDK and the extension (`extension/`). This app's module is
+`github.com/wargasipil/san_remote_app` and points at it with a `replace`.
+
 ```powershell
-pwsh build.ps1                                  # vet, test, build both binaries
-cd ../../../typescripts/san_remote_extension
+pwsh build.ps1                                  # vet, test (package + app), build both binaries
+cd ../../packages/san_remote/extension
 npm run build                                   # typecheck + build dist/
 npm run dev                                     # rebuild on change; reload the extension
-npm run gen                                     # buf generate: Go in gen/, TS in src/gen/
+npm run gen                                     # buf generate in golang/packages/san_remote: Go in gen/, TS in extension/src/gen/
 ```
+
+A new RPC also needs `go generate` in `golang/packages/san_remote`, which
+rewrites the client SDK's wrappers (`sites_gen.go`).
 
 After a proto change, run `npm run gen`, rebuild both sides, and reload the
 extension. The extension talks binary protobuf, which skips fields it
@@ -1870,7 +1883,7 @@ not been reloaded yet.
 
 **Tests.**
 - `go test ./...` runs the hub, the CLI, the MCP server and the API
-  against fake browsers (`internal/hubtest`) that attach over Connect as the
+  against fake browsers (`san_remote/hubtest`) that attach over Connect as the
   extension does. The API's tests check the pass-through and that what a
   site would refuse never reaches a browser.
 - `e2e/` drives your real browser through a running `serve`. It is skipped
@@ -2018,7 +2031,9 @@ The layout of the code is in the design doc.
 
 - [docs/external_repo/san_remote.md](../../../../docs/external_repo/san_remote.md):
   the design and the reasons for it
-- [typescripts/san_remote_extension/README.md](../../../../typescripts/san_remote_extension/README.md):
+- [golang/packages/san_remote/README.md](../../../packages/san_remote/README.md):
+  the package: embedding the service and the client SDK
+- [golang/packages/san_remote/extension/README.md](../../../packages/san_remote/extension/README.md):
   the extension's files
 - [docs/external_repo/san_gpt.md](../../../../docs/external_repo/san_gpt.md):
   the CDP approach this is the alternative to

@@ -7,15 +7,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wargasipil/san_remote/internal/chatgpt"
-	"github.com/wargasipil/san_remote/internal/claude"
-	"github.com/wargasipil/san_remote/internal/gemini"
-	"github.com/wargasipil/san_remote/internal/grok"
-	"github.com/wargasipil/san_remote/internal/instagram"
-	"github.com/wargasipil/san_remote/internal/linkedin"
-	"github.com/wargasipil/san_remote/internal/medium"
-	"github.com/wargasipil/san_remote/internal/tiktok"
-	"github.com/wargasipil/san_remote/internal/youtube"
+	"github.com/wargasipil/san_remote/sites/chatgpt"
+	"github.com/wargasipil/san_remote/sites/claude"
+	"github.com/wargasipil/san_remote/sites/gemini"
+	"github.com/wargasipil/san_remote/sites/grok"
+	"github.com/wargasipil/san_remote/sites/instagram"
+	"github.com/wargasipil/san_remote/sites/linkedin"
+	"github.com/wargasipil/san_remote/sites/medium"
+	"github.com/wargasipil/san_remote/sites/tiktok"
+	"github.com/wargasipil/san_remote/sites/youtube"
 )
 
 // The tools of the sites added on 2026-10-25: medium_*, linkedin_*, tiktok_*,

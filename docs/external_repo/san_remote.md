@@ -15,14 +15,21 @@ How to install and use it is in
 This document is the design and the reasons behind it.
 
 ## General.
-1. The server and the CLI are written in Go: package
-   `github.com/wargasipil/san_remote`, Go 1.26, in
-   `./golang/apps/san_remote`, an ordinary folder (not a submodule).
-2. The extension lives in `./typescripts/san_remote_extension`:
+1. The server is written in Go: the module `github.com/wargasipil/san_remote`,
+   Go 1.26, in `./golang/packages/san_remote`, a reusable package with the
+   service and a typed client SDK (the user, 2026-11-29: "the responsibility
+   San remote in packages is provide reusable service and SDK client that
+   can use in other golang code"). The CLI and MCP server are the app
+   `github.com/wargasipil/san_remote_app` in `./golang/apps/san_remote`, on
+   top of it. Ordinary folders, not submodules. Until 2026-11-29 all of it
+   was the app, with the site services under `internal/` (the history below
+   names those old paths: `internal/threads` is now `sites/threads`,
+   `internal/page` is `page`).
+2. The extension lives in `./golang/packages/san_remote/extension`:
    TypeScript, React + Chakra UI for its popup, built by Vite, Manifest V3,
    Chrome or Edge 135+.
 3. The extension and the server talk Connect RPC (connect-go, connect-es
-   v2) with buf. The proto is in `golang/apps/san_remote/protos`, and one
+   v2) with buf. The proto is in `golang/packages/san_remote/protos`, and one
    `buf generate` writes both the Go code and the TypeScript client.
 4. JavaScript runs through `chrome.userScripts.execute`.
 5. Commands come from the CLI and from an MCP server (`san_remote mcp`,
@@ -59,61 +66,64 @@ This document is the design and the reasons behind it.
 ## Layout.
 
 ```
-golang/apps/san_remote/
+golang/packages/san_remote/           the service as a Go module (github.com/wargasipil/san_remote)
+  client.go, errors.go, sites_gen.go  the typed client SDK: NewClient, one accessor per service
+  server/          server.go          serve + api in one process: what the tower embeds
   protos/san/remote/v1/remote.proto   BrowserService (extension) + RemoteService (CLI, MCP)
   protos/san/remote/threads/v1/       the Threads service's data (messages only, no RPCs)
   gen/                                buf output (protoc-gen-go, protoc-gen-connect-go)
-  internal/hub/    hub.go             browsers, pending commands, Attach loop, the guard
+  hub/             hub.go             browsers, pending commands, Attach loop, the guard
                    service.go         the generated handlers, pass-through to the hub
                    client.go          RemoteService client, "not running" error
-  internal/hubtest/                   fake browsers that attach over Connect, for tests
-  internal/pagetest/                  a fake page that keeps the files a service stages, for each
+  hubtest/                            fake browsers that attach over Connect, for tests
+  pagetest/                           a fake page that keeps the files a service stages, for each
                                       site's TestStageWholeFile (a file over several pieces arrives whole)
-  internal/page/   page.go            a site service's tab: call into the site's script, waits,
+  page/            page.go            a site service's tab: call into the site's script, waits,
                                       pace, front, screenshot; the browser through RemoteService
-  internal/plaintext/ plaintext.go    markdown written as a post's plain text (goldmark), for the
+  plaintext/          plaintext.go    markdown written as a post's plain text (goldmark), for the
                                       Threads, X, Facebook and TikTok post files
-  internal/threads/ thread.go         the thread markdown, its checks, the request
+  sites/threads/    thread.go         the thread markdown, its checks, the request
                    threads.js         what is known of Threads' pages (isolated world)
                    session.go         Threads' page state, its waits, the home page
                    service.go         status, post, scheduled, reschedule, unschedule, posts
-  internal/vidara/ vidara.go          the upload's checks, links and codes, the types
+  sites/vidara/    vidara.go          the upload's checks, links and codes, the types
                    vidara.js          what is known of Vidara's pages and its player (isolated world)
                    service.go         status, upload, videos, delete
                    download.go        download: the player's HLS stream, saved and remuxed
-  internal/facebook/ facebook.go      the post markdown, its checks, Facebook's date and time labels
+  sites/facebook/    facebook.go      the post markdown, its checks, Facebook's date and time labels
                    facebook.js        what is known of Facebook's and Business Suite's pages (isolated world)
                    service.go         status, post (profile, Page, group), posts, delete
-  internal/x/      x.go               the thread markdown, X's weighted length, its checks
+  sites/x/         x.go               the thread markdown, X's weighted length, its checks
                    x.js               what is known of X's home page, composer and profiles (isolated world)
                    service.go         status, post (now or scheduled), scheduled, reschedule,
                                       unschedule, posts, delete
-  internal/medium/ article.go, html.go the article markdown, cut as Medium's editor takes it (from san_medium)
+  sites/medium/    article.go, html.go the article markdown, cut as Medium's editor takes it (from san_medium)
                    medium.go          ids, Medium's time formats, the schedule's checks
                    medium.js          the editor, the publish page, the stories page (isolated world)
                    service.go         status, draft, schedule, scheduled, unschedule, drafts, get, delete
-  internal/linkedin/ article.go, html.go the article markdown, with a cover (from san_linkedin)
+  sites/linkedin/    article.go, html.go the article markdown, with a cover (from san_linkedin)
                    linkedin.go        ids, LinkedIn's time formats, the schedule's checks
                    linkedin.js        the feed, the editor and its dialogs, the share box, Articles
                    service.go         status, draft, schedule, scheduled, unschedule, drafts, get, delete
-  internal/tiktok/ tiktok.go          the post file, its checks, Studio's list rows
+  sites/tiktok/    tiktok.go          the post file, its checks, Studio's list rows
                    tiktok.js          tiktok.com's menu, Studio's upload page and Posts list
                    service.go         status, post (scheduled, or now for Only you), posts, delete
-  internal/chatgpt/ chatgpt.go        the ask's checks, chat links
+  sites/chatgpt/    chatgpt.go        the ask's checks, chat links
                    chatgpt.js         the composer, Temporary chat, the turns (isolated world)
                    copy.js            the answer's Copy button, caught in the page's own world
                    service.go         status, ask
-  internal/gemini/ gemini.go          the ask's checks
+  sites/gemini/    gemini.go          the ask's checks
                    gemini.js          the prompt box, Temporary chat, the answers (isolated world)
                    copy.js            the answer's Copy button, caught in the page's own world
                    service.go         status, ask (in a tab brought to the front)
-  internal/claude/ claude.go          the ask's checks
+  sites/claude/    claude.go          the ask's checks
                    claude.js          the prompt box, incognito, the answers (isolated world)
                    copy.js            the answer's Copy button, caught in the page's own world
                    service.go         status, ask
-  internal/api/    api.go, sites.go,  `san_remote api`: the site services over Connect
+  api/             api.go, sites.go,  `san_remote api`: the site services over Connect
                    gemini.go,
                    claude.go
+golang/apps/san_remote/               the CLI and MCP app on it (github.com/wargasipil/san_remote_app)
   internal/mcp/                       MCP server: remote_*, threads_*, vidara_*, facebook_*, x_*,
                                       medium_*, linkedin_*, tiktok_*, chatgpt_*, gemini_* and
                                       claude_* tools
@@ -123,7 +133,7 @@ golang/apps/san_remote/
   e2e/                                tests against the real browser (SAN_REMOTE_E2E=1)
   build.sh / build.ps1                vet, test, build both binaries
 
-typescripts/san_remote_extension/
+golang/packages/san_remote/extension/  (an empty go.mod keeps Go tooling out of node_modules)
   public/manifest.json                MV3; `key` pins the extension id
   src/background/  index.ts           service worker: Attach loop, keepalive, reattach, logging
                    commands.ts        tabs through chrome.tabs, code through userScripts

@@ -7,10 +7,14 @@ cd "$(dirname "$0")"
 version="$(date +%Y.%m.%d-%H%M)"
 ldflags="-X main.version=${version}"
 
+# The service is the golang/packages/san_remote module this app is built on:
+# vet and test it too, as before it moved out of this app.
 echo "vet..."
+(cd ../../packages/san_remote && go vet ./...)
 go vet ./...
 
 echo "test..."
+(cd ../../packages/san_remote && go test ./...)
 go test ./...
 
 mkdir -p bin

@@ -11,8 +11,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/api"
-	"github.com/wargasipil/san_remote/internal/hub"
+	"github.com/wargasipil/san_remote/api"
+	"github.com/wargasipil/san_remote/hub"
 )
 
 // ------------------------------------------------------------------ api ---

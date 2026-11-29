@@ -17,7 +17,7 @@ import (
 
 	v1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/v1/remotev1connect"
-	"github.com/wargasipil/san_remote/internal/hub"
+	"github.com/wargasipil/san_remote/hub"
 )
 
 func client(t *testing.T) (remotev1connect.RemoteServiceClient, string) {

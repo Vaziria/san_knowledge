@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/wargasipil/san_remote/internal/trends"
+	"github.com/wargasipil/san_remote/sites/trends"
 )
 
 // The trends_* tools (2026-11-11).

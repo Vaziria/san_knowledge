@@ -9,8 +9,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/vidara"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/vidara"
 )
 
 // vidaraService runs the Vidara steps in this process, through the server's

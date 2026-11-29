@@ -2,7 +2,7 @@
 
 **Removed on 2026-10-27** (the user: "Remove san_gpt, we already have in
 san_remote"). ChatGPT is asked through the user's own browser by
-[san_remote](san_remote.md) (`san_remote chatgpt`, `internal/chatgpt`), the
+[san_remote](san_remote.md) (`san_remote chatgpt`, `sites/chatgpt` in golang/packages/san_remote), the
 extension way weighed in
 [Alternative: a Chrome extension](#alternative-a-chrome-extension). The
 `golang/packages/san_gpt` package is gone; this page stays for the design

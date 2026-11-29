@@ -11,8 +11,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/shopee"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/shopee"
 )
 
 // shopeeService runs the Shopee steps in this process, through the server's

@@ -8,8 +8,8 @@ import (
 
 	"github.com/urfave/cli/v3"
 
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/telegram"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/telegram"
 )
 
 // telegramService runs the Telegram steps in this process, through the

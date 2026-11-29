@@ -11,15 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wargasipil/san_remote/internal/chatgpt"
-	"github.com/wargasipil/san_remote/internal/claude"
-	"github.com/wargasipil/san_remote/internal/gemini"
-	"github.com/wargasipil/san_remote/internal/grok"
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/linkedin"
-	"github.com/wargasipil/san_remote/internal/medium"
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/tiktok"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/chatgpt"
+	"github.com/wargasipil/san_remote/sites/claude"
+	"github.com/wargasipil/san_remote/sites/gemini"
+	"github.com/wargasipil/san_remote/sites/grok"
+	"github.com/wargasipil/san_remote/sites/linkedin"
+	"github.com/wargasipil/san_remote/sites/medium"
+	"github.com/wargasipil/san_remote/sites/tiktok"
 )
 
 // The tests of the sites added on 2026-10-25. Each touches a real account,

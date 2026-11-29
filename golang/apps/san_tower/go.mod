@@ -85,6 +85,6 @@ replace github.com/wargasipil/san_research => ../../packages/san_research
 
 replace github.com/wargasipil/san_message => ../../packages/san_message
 
-replace github.com/wargasipil/san_remote => ../san_remote
+replace github.com/wargasipil/san_remote => ../../packages/san_remote
 
 replace san_knowledge => ../../packages/san_knowledge

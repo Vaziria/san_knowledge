@@ -17,6 +17,11 @@ and asks ChatGPT and Gemini
 in a Temporary chat, Grok on grok.com in a Private chat, and Claude on claude.ai in an incognito chat. `san_remote api` offers these site services to other
 programs over Connect (gRPC), first the tower's workflows.
 
+The service (hub, site services, server, protos, extension and a typed Go
+client SDK) is the reusable module
+[golang/packages/san_remote](../../packages/san_remote/README.md); this app is
+the CLI and MCP server on top of it.
+
 - [docs/readme.md](docs/readme.md): install, quickstart, CLI, MCP, API,
   Threads, Vidara, Facebook, X, Medium, LinkedIn, TikTok, YouTube, Instagram, Telegram, Shopee, Google Maps, Google Trends, ChatGPT, Gemini,
   Grok, Claude, the debug panel, configuration, troubleshooting, development.

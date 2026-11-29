@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wargasipil/san_remote/internal/facebook"
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/page"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/facebook"
 )
 
 // TestFacebookSchedule goes through a scheduled profile post's life on the

@@ -16,9 +16,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
-	"github.com/wargasipil/san_remote/internal/hub"
-	"github.com/wargasipil/san_remote/internal/page"
-	"github.com/wargasipil/san_remote/internal/threads"
+	"github.com/wargasipil/san_remote/hub"
+	"github.com/wargasipil/san_remote/page"
+	"github.com/wargasipil/san_remote/sites/threads"
 )
 
 // TestThreadsSchedule goes through a scheduled thread's whole life on the

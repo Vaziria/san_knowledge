@@ -44,6 +44,12 @@ const (
 	// VidaraServiceDownloadVideoProcedure is the fully-qualified name of the VidaraService's
 	// DownloadVideo RPC.
 	VidaraServiceDownloadVideoProcedure = "/san.remote.vidara.v1.VidaraService/DownloadVideo"
+	// VidaraServiceDownloadVideoProgressProcedure is the fully-qualified name of the VidaraService's
+	// DownloadVideoProgress RPC.
+	VidaraServiceDownloadVideoProgressProcedure = "/san.remote.vidara.v1.VidaraService/DownloadVideoProgress"
+	// VidaraServiceUploadVideoProgressProcedure is the fully-qualified name of the VidaraService's
+	// UploadVideoProgress RPC.
+	VidaraServiceUploadVideoProgressProcedure = "/san.remote.vidara.v1.VidaraService/UploadVideoProgress"
 )
 
 // VidaraServiceClient is a client for the san.remote.vidara.v1.VidaraService service.
@@ -61,6 +67,16 @@ type VidaraServiceClient interface {
 	// a 720p upload), not the uploaded file. It takes as long as the video's
 	// stream does.
 	DownloadVideo(context.Context, *connect.Request[v1.DownloadVideoRequest]) (*connect.Response[v1.DownloadVideoResponse], error)
+	// DownloadVideoProgress is DownloadVideo with its progress: a progress
+	// event as segments are saved (at most one per segment and about four a
+	// second), then one done event with what DownloadVideo answers. A failure
+	// ends the stream with the error DownloadVideo would give.
+	DownloadVideoProgress(context.Context, *connect.Request[v1.DownloadVideoRequest]) (*connect.ServerStreamForClient[v1.DownloadVideoEvent], error)
+	// UploadVideoProgress is UploadVideo with its progress: a progress event
+	// as the upload goes (the first one at the start, then at most about four
+	// a second), then one done event with what UploadVideo answers. A failure
+	// ends the stream with the error UploadVideo would give.
+	UploadVideoProgress(context.Context, *connect.Request[v1.UploadVideoRequest]) (*connect.ServerStreamForClient[v1.UploadVideoEvent], error)
 }
 
 // NewVidaraServiceClient constructs a client for the san.remote.vidara.v1.VidaraService service. By
@@ -98,15 +114,29 @@ func NewVidaraServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(vidaraServiceMethods.ByName("DownloadVideo")),
 			connect.WithClientOptions(opts...),
 		),
+		downloadVideoProgress: connect.NewClient[v1.DownloadVideoRequest, v1.DownloadVideoEvent](
+			httpClient,
+			baseURL+VidaraServiceDownloadVideoProgressProcedure,
+			connect.WithSchema(vidaraServiceMethods.ByName("DownloadVideoProgress")),
+			connect.WithClientOptions(opts...),
+		),
+		uploadVideoProgress: connect.NewClient[v1.UploadVideoRequest, v1.UploadVideoEvent](
+			httpClient,
+			baseURL+VidaraServiceUploadVideoProgressProcedure,
+			connect.WithSchema(vidaraServiceMethods.ByName("UploadVideoProgress")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // vidaraServiceClient implements VidaraServiceClient.
 type vidaraServiceClient struct {
-	getStatus     *connect.Client[v1.GetStatusRequest, v1.GetStatusResponse]
-	uploadVideo   *connect.Client[v1.UploadVideoRequest, v1.UploadVideoResponse]
-	listVideos    *connect.Client[v1.ListVideosRequest, v1.ListVideosResponse]
-	downloadVideo *connect.Client[v1.DownloadVideoRequest, v1.DownloadVideoResponse]
+	getStatus             *connect.Client[v1.GetStatusRequest, v1.GetStatusResponse]
+	uploadVideo           *connect.Client[v1.UploadVideoRequest, v1.UploadVideoResponse]
+	listVideos            *connect.Client[v1.ListVideosRequest, v1.ListVideosResponse]
+	downloadVideo         *connect.Client[v1.DownloadVideoRequest, v1.DownloadVideoResponse]
+	downloadVideoProgress *connect.Client[v1.DownloadVideoRequest, v1.DownloadVideoEvent]
+	uploadVideoProgress   *connect.Client[v1.UploadVideoRequest, v1.UploadVideoEvent]
 }
 
 // GetStatus calls san.remote.vidara.v1.VidaraService.GetStatus.
@@ -129,6 +159,16 @@ func (c *vidaraServiceClient) DownloadVideo(ctx context.Context, req *connect.Re
 	return c.downloadVideo.CallUnary(ctx, req)
 }
 
+// DownloadVideoProgress calls san.remote.vidara.v1.VidaraService.DownloadVideoProgress.
+func (c *vidaraServiceClient) DownloadVideoProgress(ctx context.Context, req *connect.Request[v1.DownloadVideoRequest]) (*connect.ServerStreamForClient[v1.DownloadVideoEvent], error) {
+	return c.downloadVideoProgress.CallServerStream(ctx, req)
+}
+
+// UploadVideoProgress calls san.remote.vidara.v1.VidaraService.UploadVideoProgress.
+func (c *vidaraServiceClient) UploadVideoProgress(ctx context.Context, req *connect.Request[v1.UploadVideoRequest]) (*connect.ServerStreamForClient[v1.UploadVideoEvent], error) {
+	return c.uploadVideoProgress.CallServerStream(ctx, req)
+}
+
 // VidaraServiceHandler is an implementation of the san.remote.vidara.v1.VidaraService service.
 type VidaraServiceHandler interface {
 	// GetStatus says whether the browser is signed in to Vidara, as whom, and
@@ -144,6 +184,16 @@ type VidaraServiceHandler interface {
 	// a 720p upload), not the uploaded file. It takes as long as the video's
 	// stream does.
 	DownloadVideo(context.Context, *connect.Request[v1.DownloadVideoRequest]) (*connect.Response[v1.DownloadVideoResponse], error)
+	// DownloadVideoProgress is DownloadVideo with its progress: a progress
+	// event as segments are saved (at most one per segment and about four a
+	// second), then one done event with what DownloadVideo answers. A failure
+	// ends the stream with the error DownloadVideo would give.
+	DownloadVideoProgress(context.Context, *connect.Request[v1.DownloadVideoRequest], *connect.ServerStream[v1.DownloadVideoEvent]) error
+	// UploadVideoProgress is UploadVideo with its progress: a progress event
+	// as the upload goes (the first one at the start, then at most about four
+	// a second), then one done event with what UploadVideo answers. A failure
+	// ends the stream with the error UploadVideo would give.
+	UploadVideoProgress(context.Context, *connect.Request[v1.UploadVideoRequest], *connect.ServerStream[v1.UploadVideoEvent]) error
 }
 
 // NewVidaraServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -177,6 +227,18 @@ func NewVidaraServiceHandler(svc VidaraServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(vidaraServiceMethods.ByName("DownloadVideo")),
 		connect.WithHandlerOptions(opts...),
 	)
+	vidaraServiceDownloadVideoProgressHandler := connect.NewServerStreamHandler(
+		VidaraServiceDownloadVideoProgressProcedure,
+		svc.DownloadVideoProgress,
+		connect.WithSchema(vidaraServiceMethods.ByName("DownloadVideoProgress")),
+		connect.WithHandlerOptions(opts...),
+	)
+	vidaraServiceUploadVideoProgressHandler := connect.NewServerStreamHandler(
+		VidaraServiceUploadVideoProgressProcedure,
+		svc.UploadVideoProgress,
+		connect.WithSchema(vidaraServiceMethods.ByName("UploadVideoProgress")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/san.remote.vidara.v1.VidaraService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case VidaraServiceGetStatusProcedure:
@@ -187,6 +249,10 @@ func NewVidaraServiceHandler(svc VidaraServiceHandler, opts ...connect.HandlerOp
 			vidaraServiceListVideosHandler.ServeHTTP(w, r)
 		case VidaraServiceDownloadVideoProcedure:
 			vidaraServiceDownloadVideoHandler.ServeHTTP(w, r)
+		case VidaraServiceDownloadVideoProgressProcedure:
+			vidaraServiceDownloadVideoProgressHandler.ServeHTTP(w, r)
+		case VidaraServiceUploadVideoProgressProcedure:
+			vidaraServiceUploadVideoProgressHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -210,4 +276,12 @@ func (UnimplementedVidaraServiceHandler) ListVideos(context.Context, *connect.Re
 
 func (UnimplementedVidaraServiceHandler) DownloadVideo(context.Context, *connect.Request[v1.DownloadVideoRequest]) (*connect.Response[v1.DownloadVideoResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("san.remote.vidara.v1.VidaraService.DownloadVideo is not implemented"))
+}
+
+func (UnimplementedVidaraServiceHandler) DownloadVideoProgress(context.Context, *connect.Request[v1.DownloadVideoRequest], *connect.ServerStream[v1.DownloadVideoEvent]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("san.remote.vidara.v1.VidaraService.DownloadVideoProgress is not implemented"))
+}
+
+func (UnimplementedVidaraServiceHandler) UploadVideoProgress(context.Context, *connect.Request[v1.UploadVideoRequest], *connect.ServerStream[v1.UploadVideoEvent]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("san.remote.vidara.v1.VidaraService.UploadVideoProgress is not implemented"))
 }

@@ -20,6 +20,16 @@ service VidaraService {
   // a 720p upload), not the uploaded file. It takes as long as the video's
   // stream does.
   rpc DownloadVideo(DownloadVideoRequest) returns (DownloadVideoResponse);
+  // DownloadVideoProgress is DownloadVideo with its progress: a progress
+  // event as segments are saved (at most one per segment and about four a
+  // second), then one done event with what DownloadVideo answers. A failure
+  // ends the stream with the error DownloadVideo would give.
+  rpc DownloadVideoProgress(DownloadVideoRequest) returns (stream DownloadVideoEvent);
+  // UploadVideoProgress is UploadVideo with its progress: a progress event
+  // as the upload goes (the first one at the start, then at most about four
+  // a second), then one done event with what UploadVideo answers. A failure
+  // ends the stream with the error UploadVideo would give.
+  rpc UploadVideoProgress(UploadVideoRequest) returns (stream UploadVideoEvent);
 }
 
 // Status is the browser's Vidara session.
@@ -104,4 +114,48 @@ message DownloadVideoResponse {
   // The stream saved: "1280x720, 3.0 Mbps".
   string stream = 4;
   int64 bytes = 5;
+}
+
+// DownloadVideoEvent is one message of DownloadVideoProgress: progress while
+// the stream is saved, then done, last.
+message DownloadVideoEvent {
+  oneof event {
+    DownloadVideoProgressEvent progress = 1;
+    DownloadVideoResponse done = 2;
+  }
+}
+
+// DownloadVideoProgressEvent is how far a download is. The steps are the
+// stream's init segment (when it has one), each media segment, and the
+// ffmpeg remux into an .mp4 at the end (when there is one).
+message DownloadVideoProgressEvent {
+  // Steps done and in all.
+  uint32 segments_done = 1;
+  uint32 segments_total = 2;
+  // Bytes saved so far.
+  int64 bytes = 3;
+  // segments_done / segments_total, 0 to 100; 100 only comes as done.
+  double percent = 4;
+}
+
+// UploadVideoEvent is one message of UploadVideoProgress: progress while
+// the video is uploaded, then done, last.
+message UploadVideoEvent {
+  oneof event {
+    UploadVideoProgressEvent progress = 1;
+    UploadVideoResponse done = 2;
+  }
+}
+
+// UploadVideoProgressEvent is how far an upload is.
+message UploadVideoProgressEvent {
+  // 0 to 100, rising: putting the file in the page is the first 5, the
+  // page's bar (sending it to Vidara) 5 to 95, and the steps after the
+  // bytes are sent (the Export page, finding the video in My videos) the
+  // rest; 100 only comes as done.
+  double percent = 1;
+  // The page's own speed and time-left text while its bar moves, as Vidara
+  // writes them ("Upload speed: 2.1 Mb/s"); empty outside the bar.
+  string speed = 2;
+  string left = 3;
 }

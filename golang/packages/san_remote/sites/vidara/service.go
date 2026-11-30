@@ -33,6 +33,10 @@ const piece = 4 << 20
 // stall is how long an upload may go without progress before it is given up.
 const stall = 3 * time.Minute
 
+// sentPoll is how often an upload reads the page's progress; tests make it
+// shorter.
+var sentPoll = time.Second
+
 // Service drives Vidara in the browser. Its calls run one at a time, since
 // each one works in a tab of the user's browser. The CLI and the MCP server
 // each run one, in their own process, through page.Remote.
@@ -196,6 +200,31 @@ func (t *session) status(ctx context.Context) (*Status, error) {
 // asks Windows for Chrome's window, but it does not wait for the window:
 // the upload goes on behind other windows too. The tab must stay open.
 func (s *Service) Upload(ctx context.Context, u Upload) (*Video, error) {
+	return s.UploadProgress(ctx, u, nil)
+}
+
+// UploadProgressFunc is told how far an upload is: percent, 0 to 100 and
+// rising, and the page's own speed and time-left text while its bar moves
+// (as Vidara writes them, such as "Upload speed: 2.1 Mb/s"; "" outside the
+// bar). Putting the file in the page is the first 5%, the page's bar
+// (sending the file to Vidara) 5% to 95%, and the steps after the bytes are
+// sent (the Export page's link, then the video's row in My videos) the
+// rest, so 100% comes only as the video returned and is never told. It is
+// called in the upload's own goroutine, first with 0 at the start, then on
+// each change; a slow one slows the upload.
+type UploadProgressFunc func(percent float64, speed, left string)
+
+// Where an upload's steps are in its percent (see UploadProgressFunc).
+const (
+	stagedAt = 5.0
+	sentAt   = 95.0
+	exportAt = 97.0
+	listedAt = 98.0
+)
+
+// UploadProgress is Upload, telling progress (which may be nil) how far it
+// is.
+func (s *Service) UploadProgress(ctx context.Context, u Upload, progress UploadProgressFunc) (*Video, error) {
 	if err := u.Check(); err != nil {
 		return nil, err
 	}
@@ -209,18 +238,36 @@ func (s *Service) Upload(ctx context.Context, u Upload) (*Video, error) {
 		return nil, err
 	}
 	defer t.Close()
-	v, err := t.upload(ctx, u)
+	v, err := t.upload(ctx, u, rising(progress))
 	return v, t.Fail(err)
 }
 
-func (t *session) upload(ctx context.Context, u Upload) (*Video, error) {
+// rising is progress that never goes back and is not told the same twice;
+// nil gives a no-op.
+func rising(progress UploadProgressFunc) UploadProgressFunc {
+	if progress == nil {
+		return func(float64, string, string) {}
+	}
+	last, lastSpeed, lastLeft := -1.0, "", ""
+	return func(pct float64, speed, left string) {
+		pct = min(max(pct, last), 100)
+		if pct == last && speed == lastSpeed && left == lastLeft {
+			return
+		}
+		last, lastSpeed, lastLeft = pct, speed, left
+		progress(pct, speed, left)
+	}
+}
+
+func (t *session) upload(ctx context.Context, u Upload, report UploadProgressFunc) (*Video, error) {
+	report(0, "", "")
 	if err := t.home(ctx, 3*time.Second); err != nil {
 		return nil, err
 	}
 	if err := t.nav(ctx, "/upload", "the Upload page", func(st state) bool { return st.Uploader }); err != nil {
 		return nil, err
 	}
-	f, err := t.stage(ctx, u)
+	f, err := t.stage(ctx, u, report)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +299,7 @@ func (t *session) upload(ctx context.Context, u Upload) (*Video, error) {
 	if msg != "" {
 		return nil, fmt.Errorf("%w: %s", ErrPage, msg)
 	}
-	if err := t.sent(ctx); err != nil {
+	if err := t.sent(ctx, report); err != nil {
 		return nil, err
 	}
 
@@ -270,10 +317,12 @@ func (t *session) upload(ctx context.Context, u Upload) (*Video, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: the Export page shows the link %q", ErrPage, ex.URL)
 	}
+	report(exportAt, "", "")
 	t.Log(fmt.Sprintf("uploaded as %s; checking that My videos lists it", ex.URL))
 	if err := t.nav(ctx, "/files", "My videos", listed); err != nil {
 		return nil, err
 	}
+	report(listedAt, "", "")
 	rows, err := t.find(ctx, code, false)
 	if err != nil {
 		return nil, err
@@ -406,8 +455,12 @@ type file struct {
 	Modified int64  `json:"modified"`
 }
 
-// stage puts the video's bytes in the page, a piece at a time.
-func (t *session) stage(ctx context.Context, u Upload) (file, error) {
+// stage puts the video's bytes in the page, a piece at a time, telling
+// report (which may be nil) how far it is, 0 to stagedAt.
+func (t *session) stage(ctx context.Context, u Upload, report UploadProgressFunc) (file, error) {
+	if report == nil {
+		report = rising(nil)
+	}
 	fh, err := os.Open(u.File)
 	if err != nil {
 		return file{}, err
@@ -429,6 +482,7 @@ func (t *session) stage(ctx context.Context, u Upload) (file, error) {
 				return f, err
 			}
 			put += int64(n)
+			report(stagedAt*float64(put)/float64(f.Size), "", "")
 			if pct := put * 100 / f.Size; pct >= next && put < f.Size {
 				t.Log(fmt.Sprintf("in the page: %d%%", pct))
 				next = pct/25*25 + 25
@@ -458,8 +512,9 @@ type progress struct {
 }
 
 // sent waits while the page sends the file, until it goes to the Export
-// page. It gives up when the bar has not moved for stall.
-func (t *session) sent(ctx context.Context) error {
+// page, telling report the page's bar as stagedAt to sentAt. It gives up
+// when the bar has not moved for stall.
+func (t *session) sent(ctx context.Context, report UploadProgressFunc) error {
 	t.Log("uploading; the tab may go behind other windows, but leave it open")
 	var p progress
 	// The first line logged is at 10%: before the bytes start, the preview
@@ -472,18 +527,21 @@ func (t *session) sent(ctx context.Context) error {
 		}
 		switch {
 		case p.Path == "/export":
+			report(sentAt, "", "")
 			return nil
 		case p.Error != "":
 			return fmt.Errorf("%w: Vidara refused the upload: %s", ErrPage, p.Error)
 		case p.Speed == "Upload complete!":
 			if complete.IsZero() {
 				complete = time.Now()
+				report(sentAt, "", "")
 				t.Log("sent; waiting for the Export page")
 			} else if time.Since(complete) > 30*time.Second {
 				return fmt.Errorf("%w: the upload is complete, but the page did not go to the Export page", ErrPage)
 			}
 		case p.Percent != last:
 			last, moved = p.Percent, time.Now()
+			report(stagedAt+min(max(p.Percent, 0), 100)*(sentAt-stagedAt)/100, p.Speed, p.Left)
 			if pct := int(p.Percent); pct >= logged+10 {
 				logged = pct / 10 * 10
 				t.Log(fmt.Sprintf("uploading: %d%% (%s, %s)", logged, p.Speed, p.Left))
@@ -493,7 +551,7 @@ func (t *session) sent(ctx context.Context) error {
 		case time.Since(moved) > stall:
 			return fmt.Errorf("%w: the upload stalled at %.0f%% for %s (%s)", ErrPage, p.Percent, stall, p.Speed)
 		}
-		if err := page.Sleep(ctx, time.Second); err != nil {
+		if err := page.Sleep(ctx, sentPoll); err != nil {
 			return err
 		}
 	}

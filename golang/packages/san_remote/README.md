@@ -86,7 +86,16 @@ scheduled, err := sr.Medium().ListScheduled(ctx, &mediumv1.ListScheduledRequest{
   `YouTube()`, `Instagram()`, `Telegram()`, `Shopee()`, `GoogleMaps()`,
   `Trends()`, `ChatGPT()`, `Gemini()`, `Grok()`, `Claude()`. Each has one
   method per RPC, which takes the request message and returns the response
-  message (a nil request is an empty one).
+  message (a nil request is an empty one). A server-streaming RPC
+  (`Vidara().DownloadVideoProgress`: progress events, then done) returns a
+  `*san_remote.ServerStream`: `for st.Receive() { st.Msg() }`, then
+  `st.Err()` (mapped like a call's error) and `st.Close()`.
+- **Upload with progress**: `Vidara().UploadVideoProgress` is `UploadVideo`
+  as a server stream: progress events (`percent` 0 to 100 rising, below
+  100: the file into the page 0-5, the page's bar 5-95 with its own `speed`
+  and `left` text, Export and My videos the rest; at most about four a
+  second), then one `done` with the video. The unary `UploadVideo` is
+  unchanged.
 - **`browser` is filled for you**: every request goes to `WithBrowser`'s
   browser (an id or a name, as `san_remote browsers` lists them), unless
   the request names one itself. Without it, san_remote takes the only

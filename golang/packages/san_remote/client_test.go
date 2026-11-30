@@ -274,8 +274,8 @@ func TestEveryService(t *testing.T) {
 		"tiktok": {sr.TikTok(), sr.TikTok().Raw()}, "trends": {sr.Trends(), sr.Trends().Raw()}, "vidara": {sr.Vidara(), sr.Vidara().Raw()},
 		"x": {sr.X(), sr.X().Raw()}, "youtube": {sr.YouTube(), sr.YouTube().Raw()}, "remote": {sr.Remote(), sr.Remote().Raw()},
 	} {
-		// Every RPC is wrapped (none of these services streams): a new RPC
-		// without `go generate` fails here.
+		// Every RPC is wrapped (a server stream as a *ServerStream): a new
+		// RPC without `go generate` fails here.
 		raw := reflect.TypeOf(pair[1])
 		w := reflect.TypeOf(pair[0])
 		for i := range raw.NumMethod() {

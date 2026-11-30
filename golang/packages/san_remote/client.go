@@ -115,6 +115,63 @@ func call[Req, Res any](ctx context.Context, c *Client, fn func(context.Context,
 	return res.Msg, nil
 }
 
+// ServerStream is the messages of a server-streaming call, from a wrapper
+// such as Vidara().DownloadVideoProgress:
+//
+//	st, err := sr.Vidara().DownloadVideoProgress(ctx, req)
+//	if err != nil { ... }
+//	defer st.Close()
+//	for st.Receive() {
+//		ev := st.Msg()
+//	}
+//	if err := st.Err(); err != nil { ... } // an *Error, as a call's
+//
+// The client's timeout bounds the whole stream. Close it when done (it ends
+// the call when the stream is left early).
+type ServerStream[Res any] struct {
+	s      *connect.ServerStreamForClient[Res]
+	cancel context.CancelFunc
+}
+
+// Receive waits for the next message: false once the stream has ended or
+// failed (see Err).
+func (s *ServerStream[Res]) Receive() bool { return s.s.Receive() }
+
+// Msg is the message Receive got.
+func (s *ServerStream[Res]) Msg() *Res { return s.s.Msg() }
+
+// Err is why the stream ended: nil when the service ended it, else its
+// error mapped as a call's (an *Error matching ErrRefused, ...).
+func (s *ServerStream[Res]) Err() error {
+	if err := s.s.Err(); err != nil {
+		return wrap(err)
+	}
+	return nil
+}
+
+// Close ends the call and frees it.
+func (s *ServerStream[Res]) Close() error {
+	defer s.cancel()
+	return s.s.Close()
+}
+
+// serverStream starts one server-streaming RPC with the client's timeout.
+func serverStream[Req, Res any](ctx context.Context, c *Client, fn func(context.Context, *connect.Request[Req]) (*connect.ServerStreamForClient[Res], error), req *Req) (*ServerStream[Res], error) {
+	cancel := context.CancelFunc(func() {})
+	if c.timeout > 0 {
+		ctx, cancel = context.WithTimeout(ctx, c.timeout)
+	}
+	if req == nil {
+		req = new(Req)
+	}
+	s, err := fn(ctx, connect.NewRequest(req))
+	if err != nil {
+		cancel()
+		return nil, wrap(err)
+	}
+	return &ServerStream[Res]{s: s, cancel: cancel}, nil
+}
+
 // pickBrowser fills every request's `browser` field (each san_remote
 // request has one: the attached browser's id or name) with the client's
 // browser, unless the request names one itself; the same interceptor the

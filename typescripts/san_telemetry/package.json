@@ -1,0 +1,42 @@
+{
+  "name": "san-telemetry",
+  "version": "0.1.0",
+  "description": "Send browser OpenTelemetry spans to a Go server over Connect (OTLP TraceService), and trace Connect calls.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "generate": "buf generate && buf generate --template buf.gen.test.yaml",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "tsc -p tsconfig.json && node --test \"build/test/**/*.test.js\"",
+    "example": "tsc -p tsconfig.json && node build/examples/send_spans.js"
+  },
+  "dependencies": {
+    "@opentelemetry/core": "3.1.1",
+    "@opentelemetry/otlp-transformer": "0.301.2",
+    "@opentelemetry/resources": "3.1.1",
+    "@opentelemetry/sdk-trace": "3.1.1"
+  },
+  "peerDependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.2.0",
+    "@opentelemetry/api": "~1.10.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0",
+    "@connectrpc/connect": "^2.3.0",
+    "@connectrpc/connect-web": "^2.3.0",
+    "@opentelemetry/api": "^1.10.0",
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

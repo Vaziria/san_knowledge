@@ -1,0 +1,20 @@
+// A service to test the tracing interceptor against.
+syntax = "proto3";
+
+package san_telemetry.test.v1;
+
+message SayRequest {
+  string text = 1;
+}
+
+message SayResponse {
+  string text = 1;
+  // The traceparent header the server got.
+  string traceparent = 2;
+}
+
+service EchoService {
+  rpc Say(SayRequest) returns (SayResponse);
+  // One response per character of text.
+  rpc Count(SayRequest) returns (stream SayResponse);
+}

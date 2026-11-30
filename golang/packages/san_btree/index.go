@@ -101,9 +101,10 @@ func (ix *Index[K, V]) Get(key K) (V, bool, error) {
 
 // View calls fn with key's value without copying it: v points into the
 // mapped file (the raw layout), or is filled with strings that point into it
-// (the tagged layout). v is valid only inside fn and read-only: keeping it,
-// or a string of it, after fn returns is a bug, and writing through it
-// crashes. fn runs under the read lock: it must not write to the index.
+// (the tagged layout; what pointers and slices point at is new memory, but
+// the strings in it point into the file too). v is valid only inside fn and
+// read-only: keeping it, or a string of it, after fn returns is a bug, and
+// writing through it crashes. fn runs under the read lock: it must not write to the index.
 // A missing key returns ErrNotFound.
 func (ix *Index[K, V]) View(key K, fn func(v *V)) error {
 	kb, err := ix.kc.encode(key, nil)

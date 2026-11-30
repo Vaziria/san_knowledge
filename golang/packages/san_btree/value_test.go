@@ -67,22 +67,30 @@ func TestValueTypesRefused(t *testing.T) {
 			t.Fatalf("%s: got %v, want ErrBadValueType", name, err)
 		}
 	}
-	_, err := newValueCodec[*int]()
-	check("pointer", err)
-	_, err = newValueCodec[map[string]int]()
+	// Pointers and slices are allowed since 2026-11-29 (value_ptr_test.go);
+	// what they point at follows the same rules.
+	_, err := newValueCodec[map[string]int]()
 	check("map", err)
-	_, err = newValueCodec[[]int]()
-	check("slice", err)
 	_, err = newValueCodec[any]()
 	check("interface", err)
 	_, err = newValueCodec[struct {
 		A int
-		B struct{ P *int }
+		B struct{ P *map[string]int }
 	}]()
-	check("nested pointer", err)
+	check("pointer to a map", err)
+	_, err = newValueCodec[[]any]()
+	check("slice of interfaces", err)
 	_, err = newValueCodec[[2]chan int]()
 	check("chan", err)
-	_, err = NewIndex[string, []byte](tempBase(t))
+	_, err = newValueCodec[func()]()
+	check("func", err)
+	_, err = newValueCodec[uintptr]()
+	check("uintptr", err)
+	_, err = newValueCodec[unsafe.Pointer]()
+	check("unsafe.Pointer", err)
+	_, err = newValueCodec[*[]uintptr]()
+	check("pointer to a slice of uintptr", err)
+	_, err = NewIndex[string, map[int]int](tempBase(t))
 	check("NewIndex", err)
 }
 

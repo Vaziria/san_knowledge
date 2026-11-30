@@ -176,25 +176,66 @@ one key.
 
 ### Values
 
-`V` is a number, bool, string, fixed array, or a struct of those, nested as
-deep as needed. Pointers, maps, slices and interfaces are not allowed (the
-user: "We don't use interfaces, pointers and map, and slices"): `NewIndex`
-checks `V` by reflection and returns an error (also for channels,
-functions and uintptr).
+`V` is a number, bool, string, fixed array, pointer, slice, or a struct of
+those, nested as deep as needed; `V` may itself be a pointer
+(`Index[int, *Resource]`). Maps and interfaces are not allowed (the user,
+2026-11-12: "We don't use interfaces, pointers and map, and slices");
+pointers and slices are allowed since 2026-11-29 (the user: "can we allow
+pointer ?", "and can it support slice ?"). `NewIndex` checks `V` by
+reflection and returns `ErrBadValueType` for maps, interfaces, channels,
+functions, uintptr and unsafe.Pointer, wherever they sit (a pointer to a
+map too), naming the place (`Resource.Meta is a map`). Unexported fields
+are stored like exported ones (a `*url.URL`'s user and password too).
+
+Pointers and slices:
+
+- A pointer is stored as a nil flag plus what it points at; a slice as its
+  length plus its items. Reading makes new objects: `Get` and the
+  iterators return a fresh `*Resource`, never the one given to `Put`, and
+  changing the caller's object after `Put` changes nothing stored.
+- nil and empty slices come back as they went in (`nil` vs `[]string{}`),
+  and so do nil pointers.
+- Aliasing is not kept: two pointers to one object, or two slices sharing
+  an array, come back as two separate copies. Capacity is not kept either
+  (a slice comes back with cap = len).
+- A type that contains itself through pointers or slices (a linked list
+  `Next *Node`, a tree `Kids []Node`, a parent link) has no end to store,
+  so `NewIndex` refuses it with `ErrBadValueType` naming the path
+  (`Node.Next (*Node) leads back to Node`). The same type twice without a
+  loop (`A, B *Point`) is fine.
+- A `[]byte` (or any slice of plain items: numbers, bools, structs and
+  arrays of them) is stored and read back as one block, one copy.
+- `View` and `ScanView` still hand out strings that point into the mapped
+  file, also the strings inside pointed-to objects and slice items; the
+  objects and slice arrays themselves are always new memory (a `[]byte`
+  is copied). Keeping any of it after the callback is the same bug as
+  keeping a string.
+- The type description includes everything reachable, so a struct from
+  another package (`url.URL`) ties the files to that package's fields: if
+  a Go upgrade adds a field to `url.URL`, the index opens with
+  `ErrTypeMismatch` and has to be rebuilt from its source.
 
 The layout is picked by `V` when the index opens (the user chose "C"):
 
-- **`V` without strings: raw.** The value is stored as its exact memory
+- **`V` without strings, pointers or slices: raw.** The value is stored as its exact memory
   bytes (`unsafe.Sizeof(V)`), so `View` gives a `*V` that points straight
   into the mapped file: no decoding at all. The meta keeps V's size and a
   hash of its layout (field names, kinds, sizes, offsets; not type names);
   a changed struct is an error when the index opens.
-- **`V` with strings: type-tagged.** Each field, in struct order, is
+- **`V` with strings, pointers or slices: type-tagged.** Each field, in
+  struct order, is
   `[type 1 B][value]` (the user: "When it string, in data, map [data
   type][data value]"); numbers and bools are their raw bytes, a string is
   `[type][length uint32][bytes]` (the user: "if it string [data value] is
   [stringlen][string data]", "uint32"). A nested struct or array with no
-  strings inside is one field `[type 200][size uint32][memory bytes]`.
+  strings, pointers or slices inside is one field `[type 200][size
+  uint32][memory bytes]`. A pointer is `[22][0]` when nil, else `[22][1]`
+  followed by the fields of what it points at, each tagged the same way.
+  A slice is `[23][length uint32]` followed by its items' fields, one item
+  after another; a nil slice has length `0xFFFFFFFF`, an empty one 0. A
+  slice of plain items (no strings, pointers or slices, e.g. `[]byte`) is
+  `[23][length uint32][length * item size memory bytes]`. A damaged length
+  is caught before anything is allocated for it.
   `View` fills a `V` whose strings point into the mapped file
   (`unsafe.String`), so text is not copied either. A field whose type byte
   does not match is an error.
@@ -563,8 +604,17 @@ SAN_BTREE_BIG=1 SAN_BTREE_BIG_GB=4 go test -run BiggerThanMemory -v ./...   # op
 
 - Keys: the byte order of every key type matches Go's order (negatives,
   floats, -0, NaN refused, strings with shared prefixes).
-- Values: raw and tagged layouts round-trip; types with pointers, maps,
-  slices or interfaces are refused; a changed struct, another key type,
+- Values: raw and tagged layouts round-trip; pointers (to numbers,
+  strings, structs, pointers) and slices (of numbers, strings, structs,
+  pointers, slices, `[]byte`) round-trip in every decode mode, nil and
+  empty kept apart, their bytes pinned; random values of a few shapes
+  round-trip through an index with reopen; `Index[int, *resource]` (the
+  shape of san_avtub's Resource, with a `*url.URL` holding user:password)
+  survives reopen, compaction and Rebuild; types that contain themselves
+  are refused naming the path; maps, interfaces, channels, funcs, uintptr
+  and unsafe.Pointer are refused, also behind a pointer or slice; the
+  descriptions, hashes and stored bytes of types allowed before are
+  pinned (value_compat_test.go), so old files open unchanged; a changed struct, another key type,
   another layout or chunk size is refused on open; a raw `View` points
   into the mapping, 8-byte aligned; tagged `View` and `ScanView` strings
   are not copied, `Get` strings are.

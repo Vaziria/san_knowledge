@@ -1,0 +1,27 @@
+# Crawler settings. Copy to crawler.yaml (git-ignored: it holds the MovieMov password) and
+# fill it in. The crawler reads ./crawler.yaml from the folder it runs in.
+#
+# Every key is optional: a missing one keeps its default (shown here). Each can also be set
+# in the environment, which wins over this file: CRAWLER_<NAME>, e.g. CRAWLER_INDEX_DIR,
+# CRAWLER_MOVIEMOV_PASSWORD.
+
+# The old site, base64 of its host (CRAWLER_SITE_ENDPOINT).
+site_endpoint: YXZ0dWIuY3g=
+
+# Where the index is kept: a file prefix, not a folder (CRAWLER_INDEX_DIR).
+index_dir: D:/tmp/avtub/data
+
+# Where videos are downloaded, as <id>.mp4, until uploaded (CRAWLER_BASE_VIDEOS).
+base_videos: D:/tmp/avtub/video
+
+# San Remote, which downloads from and uploads to Vidara in the browser. The crawler starts
+# it itself unless one already runs (CRAWLER_REMOTE_URL, CRAWLER_REMOTE_BROWSER).
+remote_url: http://127.0.0.1:7478
+remote_browser: "" # its id or name ("Chrome"); empty = the only browser attached
+
+# The new site the movies are posted to, with an admin's login
+# (CRAWLER_MOVIEMOV_BASE, CRAWLER_MOVIEMOV_EMAIL, CRAWLER_MOVIEMOV_PASSWORD).
+moviemov:
+  base: https://moviemov.id/api
+  email: admin@example.com
+  password: change-me

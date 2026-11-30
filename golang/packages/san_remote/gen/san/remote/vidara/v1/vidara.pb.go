@@ -645,6 +645,315 @@ func (x *DownloadVideoResponse) GetBytes() int64 {
 	return 0
 }
 
+// DownloadVideoEvent is one message of DownloadVideoProgress: progress while
+// the stream is saved, then done, last.
+type DownloadVideoEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*DownloadVideoEvent_Progress
+	//	*DownloadVideoEvent_Done
+	Event         isDownloadVideoEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadVideoEvent) Reset() {
+	*x = DownloadVideoEvent{}
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadVideoEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadVideoEvent) ProtoMessage() {}
+
+func (x *DownloadVideoEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadVideoEvent.ProtoReflect.Descriptor instead.
+func (*DownloadVideoEvent) Descriptor() ([]byte, []int) {
+	return file_san_remote_vidara_v1_vidara_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DownloadVideoEvent) GetEvent() isDownloadVideoEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *DownloadVideoEvent) GetProgress() *DownloadVideoProgressEvent {
+	if x != nil {
+		if x, ok := x.Event.(*DownloadVideoEvent_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *DownloadVideoEvent) GetDone() *DownloadVideoResponse {
+	if x != nil {
+		if x, ok := x.Event.(*DownloadVideoEvent_Done); ok {
+			return x.Done
+		}
+	}
+	return nil
+}
+
+type isDownloadVideoEvent_Event interface {
+	isDownloadVideoEvent_Event()
+}
+
+type DownloadVideoEvent_Progress struct {
+	Progress *DownloadVideoProgressEvent `protobuf:"bytes,1,opt,name=progress,proto3,oneof"`
+}
+
+type DownloadVideoEvent_Done struct {
+	Done *DownloadVideoResponse `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
+}
+
+func (*DownloadVideoEvent_Progress) isDownloadVideoEvent_Event() {}
+
+func (*DownloadVideoEvent_Done) isDownloadVideoEvent_Event() {}
+
+// DownloadVideoProgressEvent is how far a download is. The steps are the
+// stream's init segment (when it has one), each media segment, and the
+// ffmpeg remux into an .mp4 at the end (when there is one).
+type DownloadVideoProgressEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Steps done and in all.
+	SegmentsDone  uint32 `protobuf:"varint,1,opt,name=segments_done,json=segmentsDone,proto3" json:"segments_done,omitempty"`
+	SegmentsTotal uint32 `protobuf:"varint,2,opt,name=segments_total,json=segmentsTotal,proto3" json:"segments_total,omitempty"`
+	// Bytes saved so far.
+	Bytes int64 `protobuf:"varint,3,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	// segments_done / segments_total, 0 to 100; 100 only comes as done.
+	Percent       float64 `protobuf:"fixed64,4,opt,name=percent,proto3" json:"percent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadVideoProgressEvent) Reset() {
+	*x = DownloadVideoProgressEvent{}
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadVideoProgressEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadVideoProgressEvent) ProtoMessage() {}
+
+func (x *DownloadVideoProgressEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadVideoProgressEvent.ProtoReflect.Descriptor instead.
+func (*DownloadVideoProgressEvent) Descriptor() ([]byte, []int) {
+	return file_san_remote_vidara_v1_vidara_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DownloadVideoProgressEvent) GetSegmentsDone() uint32 {
+	if x != nil {
+		return x.SegmentsDone
+	}
+	return 0
+}
+
+func (x *DownloadVideoProgressEvent) GetSegmentsTotal() uint32 {
+	if x != nil {
+		return x.SegmentsTotal
+	}
+	return 0
+}
+
+func (x *DownloadVideoProgressEvent) GetBytes() int64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+func (x *DownloadVideoProgressEvent) GetPercent() float64 {
+	if x != nil {
+		return x.Percent
+	}
+	return 0
+}
+
+// UploadVideoEvent is one message of UploadVideoProgress: progress while
+// the video is uploaded, then done, last.
+type UploadVideoEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*UploadVideoEvent_Progress
+	//	*UploadVideoEvent_Done
+	Event         isUploadVideoEvent_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadVideoEvent) Reset() {
+	*x = UploadVideoEvent{}
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadVideoEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadVideoEvent) ProtoMessage() {}
+
+func (x *UploadVideoEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadVideoEvent.ProtoReflect.Descriptor instead.
+func (*UploadVideoEvent) Descriptor() ([]byte, []int) {
+	return file_san_remote_vidara_v1_vidara_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *UploadVideoEvent) GetEvent() isUploadVideoEvent_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *UploadVideoEvent) GetProgress() *UploadVideoProgressEvent {
+	if x != nil {
+		if x, ok := x.Event.(*UploadVideoEvent_Progress); ok {
+			return x.Progress
+		}
+	}
+	return nil
+}
+
+func (x *UploadVideoEvent) GetDone() *UploadVideoResponse {
+	if x != nil {
+		if x, ok := x.Event.(*UploadVideoEvent_Done); ok {
+			return x.Done
+		}
+	}
+	return nil
+}
+
+type isUploadVideoEvent_Event interface {
+	isUploadVideoEvent_Event()
+}
+
+type UploadVideoEvent_Progress struct {
+	Progress *UploadVideoProgressEvent `protobuf:"bytes,1,opt,name=progress,proto3,oneof"`
+}
+
+type UploadVideoEvent_Done struct {
+	Done *UploadVideoResponse `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
+}
+
+func (*UploadVideoEvent_Progress) isUploadVideoEvent_Event() {}
+
+func (*UploadVideoEvent_Done) isUploadVideoEvent_Event() {}
+
+// UploadVideoProgressEvent is how far an upload is.
+type UploadVideoProgressEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 to 100, rising: putting the file in the page is the first 5, the
+	// page's bar (sending it to Vidara) 5 to 95, and the steps after the
+	// bytes are sent (the Export page, finding the video in My videos) the
+	// rest; 100 only comes as done.
+	Percent float64 `protobuf:"fixed64,1,opt,name=percent,proto3" json:"percent,omitempty"`
+	// The page's own speed and time-left text while its bar moves, as Vidara
+	// writes them ("Upload speed: 2.1 Mb/s"); empty outside the bar.
+	Speed         string `protobuf:"bytes,2,opt,name=speed,proto3" json:"speed,omitempty"`
+	Left          string `protobuf:"bytes,3,opt,name=left,proto3" json:"left,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadVideoProgressEvent) Reset() {
+	*x = UploadVideoProgressEvent{}
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadVideoProgressEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadVideoProgressEvent) ProtoMessage() {}
+
+func (x *UploadVideoProgressEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_vidara_v1_vidara_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadVideoProgressEvent.ProtoReflect.Descriptor instead.
+func (*UploadVideoProgressEvent) Descriptor() ([]byte, []int) {
+	return file_san_remote_vidara_v1_vidara_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UploadVideoProgressEvent) GetPercent() float64 {
+	if x != nil {
+		return x.Percent
+	}
+	return 0
+}
+
+func (x *UploadVideoProgressEvent) GetSpeed() string {
+	if x != nil {
+		return x.Speed
+	}
+	return ""
+}
+
+func (x *UploadVideoProgressEvent) GetLeft() string {
+	if x != nil {
+		return x.Left
+	}
+	return ""
+}
+
 var File_san_remote_vidara_v1_vidara_proto protoreflect.FileDescriptor
 
 const file_san_remote_vidara_v1_vidara_proto_rawDesc = "" +
@@ -689,13 +998,32 @@ const file_san_remote_vidara_v1_vidara_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
 	"\x04code\x18\x03 \x01(\tR\x04code\x12\x16\n" +
 	"\x06stream\x18\x04 \x01(\tR\x06stream\x12\x14\n" +
-	"\x05bytes\x18\x05 \x01(\x03R\x05bytes2\x9c\x03\n" +
+	"\x05bytes\x18\x05 \x01(\x03R\x05bytes\"\xb0\x01\n" +
+	"\x12DownloadVideoEvent\x12N\n" +
+	"\bprogress\x18\x01 \x01(\v20.san.remote.vidara.v1.DownloadVideoProgressEventH\x00R\bprogress\x12A\n" +
+	"\x04done\x18\x02 \x01(\v2+.san.remote.vidara.v1.DownloadVideoResponseH\x00R\x04doneB\a\n" +
+	"\x05event\"\x98\x01\n" +
+	"\x1aDownloadVideoProgressEvent\x12#\n" +
+	"\rsegments_done\x18\x01 \x01(\rR\fsegmentsDone\x12%\n" +
+	"\x0esegments_total\x18\x02 \x01(\rR\rsegmentsTotal\x12\x14\n" +
+	"\x05bytes\x18\x03 \x01(\x03R\x05bytes\x12\x18\n" +
+	"\apercent\x18\x04 \x01(\x01R\apercent\"\xaa\x01\n" +
+	"\x10UploadVideoEvent\x12L\n" +
+	"\bprogress\x18\x01 \x01(\v2..san.remote.vidara.v1.UploadVideoProgressEventH\x00R\bprogress\x12?\n" +
+	"\x04done\x18\x02 \x01(\v2).san.remote.vidara.v1.UploadVideoResponseH\x00R\x04doneB\a\n" +
+	"\x05event\"^\n" +
+	"\x18UploadVideoProgressEvent\x12\x18\n" +
+	"\apercent\x18\x01 \x01(\x01R\apercent\x12\x14\n" +
+	"\x05speed\x18\x02 \x01(\tR\x05speed\x12\x12\n" +
+	"\x04left\x18\x03 \x01(\tR\x04left2\xf8\x04\n" +
 	"\rVidaraService\x12\\\n" +
 	"\tGetStatus\x12&.san.remote.vidara.v1.GetStatusRequest\x1a'.san.remote.vidara.v1.GetStatusResponse\x12b\n" +
 	"\vUploadVideo\x12(.san.remote.vidara.v1.UploadVideoRequest\x1a).san.remote.vidara.v1.UploadVideoResponse\x12_\n" +
 	"\n" +
 	"ListVideos\x12'.san.remote.vidara.v1.ListVideosRequest\x1a(.san.remote.vidara.v1.ListVideosResponse\x12h\n" +
-	"\rDownloadVideo\x12*.san.remote.vidara.v1.DownloadVideoRequest\x1a+.san.remote.vidara.v1.DownloadVideoResponseB\xde\x01\n" +
+	"\rDownloadVideo\x12*.san.remote.vidara.v1.DownloadVideoRequest\x1a+.san.remote.vidara.v1.DownloadVideoResponse\x12o\n" +
+	"\x15DownloadVideoProgress\x12*.san.remote.vidara.v1.DownloadVideoRequest\x1a(.san.remote.vidara.v1.DownloadVideoEvent0\x01\x12i\n" +
+	"\x13UploadVideoProgress\x12(.san.remote.vidara.v1.UploadVideoRequest\x1a&.san.remote.vidara.v1.UploadVideoEvent0\x01B\xde\x01\n" +
 	"\x18com.san.remote.vidara.v1B\vVidaraProtoP\x01ZBgithub.com/wargasipil/san_remote/gen/san/remote/vidara/v1;vidarav1\xa2\x02\x03SRV\xaa\x02\x14San.Remote.Vidara.V1\xca\x02\x14San\\Remote\\Vidara\\V1\xe2\x02 San\\Remote\\Vidara\\V1\\GPBMetadata\xea\x02\x17San::Remote::Vidara::V1b\x06proto3"
 
 var (
@@ -710,36 +1038,48 @@ func file_san_remote_vidara_v1_vidara_proto_rawDescGZIP() []byte {
 	return file_san_remote_vidara_v1_vidara_proto_rawDescData
 }
 
-var file_san_remote_vidara_v1_vidara_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_san_remote_vidara_v1_vidara_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_san_remote_vidara_v1_vidara_proto_goTypes = []any{
-	(*Status)(nil),                // 0: san.remote.vidara.v1.Status
-	(*Video)(nil),                 // 1: san.remote.vidara.v1.Video
-	(*GetStatusRequest)(nil),      // 2: san.remote.vidara.v1.GetStatusRequest
-	(*GetStatusResponse)(nil),     // 3: san.remote.vidara.v1.GetStatusResponse
-	(*UploadVideoRequest)(nil),    // 4: san.remote.vidara.v1.UploadVideoRequest
-	(*UploadVideoResponse)(nil),   // 5: san.remote.vidara.v1.UploadVideoResponse
-	(*ListVideosRequest)(nil),     // 6: san.remote.vidara.v1.ListVideosRequest
-	(*ListVideosResponse)(nil),    // 7: san.remote.vidara.v1.ListVideosResponse
-	(*DownloadVideoRequest)(nil),  // 8: san.remote.vidara.v1.DownloadVideoRequest
-	(*DownloadVideoResponse)(nil), // 9: san.remote.vidara.v1.DownloadVideoResponse
+	(*Status)(nil),                     // 0: san.remote.vidara.v1.Status
+	(*Video)(nil),                      // 1: san.remote.vidara.v1.Video
+	(*GetStatusRequest)(nil),           // 2: san.remote.vidara.v1.GetStatusRequest
+	(*GetStatusResponse)(nil),          // 3: san.remote.vidara.v1.GetStatusResponse
+	(*UploadVideoRequest)(nil),         // 4: san.remote.vidara.v1.UploadVideoRequest
+	(*UploadVideoResponse)(nil),        // 5: san.remote.vidara.v1.UploadVideoResponse
+	(*ListVideosRequest)(nil),          // 6: san.remote.vidara.v1.ListVideosRequest
+	(*ListVideosResponse)(nil),         // 7: san.remote.vidara.v1.ListVideosResponse
+	(*DownloadVideoRequest)(nil),       // 8: san.remote.vidara.v1.DownloadVideoRequest
+	(*DownloadVideoResponse)(nil),      // 9: san.remote.vidara.v1.DownloadVideoResponse
+	(*DownloadVideoEvent)(nil),         // 10: san.remote.vidara.v1.DownloadVideoEvent
+	(*DownloadVideoProgressEvent)(nil), // 11: san.remote.vidara.v1.DownloadVideoProgressEvent
+	(*UploadVideoEvent)(nil),           // 12: san.remote.vidara.v1.UploadVideoEvent
+	(*UploadVideoProgressEvent)(nil),   // 13: san.remote.vidara.v1.UploadVideoProgressEvent
 }
 var file_san_remote_vidara_v1_vidara_proto_depIdxs = []int32{
-	0, // 0: san.remote.vidara.v1.GetStatusResponse.status:type_name -> san.remote.vidara.v1.Status
-	1, // 1: san.remote.vidara.v1.UploadVideoResponse.video:type_name -> san.remote.vidara.v1.Video
-	1, // 2: san.remote.vidara.v1.ListVideosResponse.videos:type_name -> san.remote.vidara.v1.Video
-	2, // 3: san.remote.vidara.v1.VidaraService.GetStatus:input_type -> san.remote.vidara.v1.GetStatusRequest
-	4, // 4: san.remote.vidara.v1.VidaraService.UploadVideo:input_type -> san.remote.vidara.v1.UploadVideoRequest
-	6, // 5: san.remote.vidara.v1.VidaraService.ListVideos:input_type -> san.remote.vidara.v1.ListVideosRequest
-	8, // 6: san.remote.vidara.v1.VidaraService.DownloadVideo:input_type -> san.remote.vidara.v1.DownloadVideoRequest
-	3, // 7: san.remote.vidara.v1.VidaraService.GetStatus:output_type -> san.remote.vidara.v1.GetStatusResponse
-	5, // 8: san.remote.vidara.v1.VidaraService.UploadVideo:output_type -> san.remote.vidara.v1.UploadVideoResponse
-	7, // 9: san.remote.vidara.v1.VidaraService.ListVideos:output_type -> san.remote.vidara.v1.ListVideosResponse
-	9, // 10: san.remote.vidara.v1.VidaraService.DownloadVideo:output_type -> san.remote.vidara.v1.DownloadVideoResponse
-	7, // [7:11] is the sub-list for method output_type
-	3, // [3:7] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	0,  // 0: san.remote.vidara.v1.GetStatusResponse.status:type_name -> san.remote.vidara.v1.Status
+	1,  // 1: san.remote.vidara.v1.UploadVideoResponse.video:type_name -> san.remote.vidara.v1.Video
+	1,  // 2: san.remote.vidara.v1.ListVideosResponse.videos:type_name -> san.remote.vidara.v1.Video
+	11, // 3: san.remote.vidara.v1.DownloadVideoEvent.progress:type_name -> san.remote.vidara.v1.DownloadVideoProgressEvent
+	9,  // 4: san.remote.vidara.v1.DownloadVideoEvent.done:type_name -> san.remote.vidara.v1.DownloadVideoResponse
+	13, // 5: san.remote.vidara.v1.UploadVideoEvent.progress:type_name -> san.remote.vidara.v1.UploadVideoProgressEvent
+	5,  // 6: san.remote.vidara.v1.UploadVideoEvent.done:type_name -> san.remote.vidara.v1.UploadVideoResponse
+	2,  // 7: san.remote.vidara.v1.VidaraService.GetStatus:input_type -> san.remote.vidara.v1.GetStatusRequest
+	4,  // 8: san.remote.vidara.v1.VidaraService.UploadVideo:input_type -> san.remote.vidara.v1.UploadVideoRequest
+	6,  // 9: san.remote.vidara.v1.VidaraService.ListVideos:input_type -> san.remote.vidara.v1.ListVideosRequest
+	8,  // 10: san.remote.vidara.v1.VidaraService.DownloadVideo:input_type -> san.remote.vidara.v1.DownloadVideoRequest
+	8,  // 11: san.remote.vidara.v1.VidaraService.DownloadVideoProgress:input_type -> san.remote.vidara.v1.DownloadVideoRequest
+	4,  // 12: san.remote.vidara.v1.VidaraService.UploadVideoProgress:input_type -> san.remote.vidara.v1.UploadVideoRequest
+	3,  // 13: san.remote.vidara.v1.VidaraService.GetStatus:output_type -> san.remote.vidara.v1.GetStatusResponse
+	5,  // 14: san.remote.vidara.v1.VidaraService.UploadVideo:output_type -> san.remote.vidara.v1.UploadVideoResponse
+	7,  // 15: san.remote.vidara.v1.VidaraService.ListVideos:output_type -> san.remote.vidara.v1.ListVideosResponse
+	9,  // 16: san.remote.vidara.v1.VidaraService.DownloadVideo:output_type -> san.remote.vidara.v1.DownloadVideoResponse
+	10, // 17: san.remote.vidara.v1.VidaraService.DownloadVideoProgress:output_type -> san.remote.vidara.v1.DownloadVideoEvent
+	12, // 18: san.remote.vidara.v1.VidaraService.UploadVideoProgress:output_type -> san.remote.vidara.v1.UploadVideoEvent
+	13, // [13:19] is the sub-list for method output_type
+	7,  // [7:13] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_san_remote_vidara_v1_vidara_proto_init() }
@@ -747,13 +1087,21 @@ func file_san_remote_vidara_v1_vidara_proto_init() {
 	if File_san_remote_vidara_v1_vidara_proto != nil {
 		return
 	}
+	file_san_remote_vidara_v1_vidara_proto_msgTypes[10].OneofWrappers = []any{
+		(*DownloadVideoEvent_Progress)(nil),
+		(*DownloadVideoEvent_Done)(nil),
+	}
+	file_san_remote_vidara_v1_vidara_proto_msgTypes[12].OneofWrappers = []any{
+		(*UploadVideoEvent_Progress)(nil),
+		(*UploadVideoEvent_Done)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_san_remote_vidara_v1_vidara_proto_rawDesc), len(file_san_remote_vidara_v1_vidara_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

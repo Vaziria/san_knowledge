@@ -36,6 +36,20 @@ type Downloaded struct {
 // overwritten. MPEG-TS segments are put in an .mp4 with ffmpeg when it is on
 // PATH, and kept as .ts otherwise. It reads in a background tab.
 func (s *Service) Download(ctx context.Context, browser, link, out string) (*Downloaded, error) {
+	return s.DownloadProgress(ctx, browser, link, out, nil)
+}
+
+// Progress is told how far a download is: done of total steps, and the
+// bytes saved so far. The steps are the stream's init segment (when it has
+// one), each media segment, and the ffmpeg remux into an .mp4 (when there is
+// one), so done == total comes only once the file is in place. It is called
+// in the download's own goroutine, first with done 0 once the stream's
+// segments are known, then after each step; a slow one slows the download.
+type Progress func(done, total int, bytes int64)
+
+// DownloadProgress is Download, telling progress (which may be nil) how far
+// it is.
+func (s *Service) DownloadProgress(ctx context.Context, browser, link, out string, progress Progress) (*Downloaded, error) {
 	code, err := Code(link)
 	if err != nil {
 		return nil, err
@@ -50,11 +64,11 @@ func (s *Service) Download(ctx context.Context, browser, link, out string) (*Dow
 		return nil, err
 	}
 	defer t.Close()
-	d, err := t.download(ctx, code, out)
+	d, err := t.download(ctx, code, out, progress)
 	return d, t.Fail(err)
 }
 
-func (t *session) download(ctx context.Context, code, out string) (*Downloaded, error) {
+func (t *session) download(ctx context.Context, code, out string, progress Progress) (*Downloaded, error) {
 	t.Log("opening the video's page")
 	var pl *struct {
 		Src   string `json:"src"`
@@ -122,6 +136,20 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 		return nil, err
 	}
 	defer os.Remove(part)
+	total, done := len(segs.Segments), 0
+	if segs.Init != "" {
+		total++
+	}
+	remux := remuxes(path, segs.Init != "")
+	if remux {
+		total++
+	}
+	step := func() {
+		if progress != nil {
+			progress(done, total, d.Bytes)
+		}
+	}
+	step()
 	if segs.Init != "" {
 		n, err := t.segment(ctx, f, "init", segs.Init)
 		if err != nil {
@@ -129,6 +157,8 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 			return nil, err
 		}
 		d.Bytes += n
+		done++
+		step()
 	}
 	logged := 0
 	for i, u := range segs.Segments {
@@ -138,6 +168,8 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 			return nil, fmt.Errorf("segment %d of %d: %w", i+1, len(segs.Segments), err)
 		}
 		d.Bytes += n
+		done++
+		step()
 		if pct := (i + 1) * 100 / len(segs.Segments); pct >= logged+10 && i+1 < len(segs.Segments) {
 			logged = pct / 10 * 10
 			t.Log(fmt.Sprintf("saved %d%% (%s)", pct, size(d.Bytes)))
@@ -146,8 +178,14 @@ func (t *session) download(ctx context.Context, code, out string) (*Downloaded, 
 	if err := f.Close(); err != nil {
 		return nil, err
 	}
-	d.Path, err = finish(ctx, part, path, segs.Init != "")
-	return d, err
+	if d.Path, err = finish(ctx, part, path, segs.Init != ""); err != nil {
+		return nil, err
+	}
+	if remux {
+		done++
+		step()
+	}
+	return d, nil
 }
 
 // segment fetches one segment in the page and writes it to w, whole or not
@@ -212,6 +250,13 @@ func outPath(out, title, code string) (string, error) {
 		return "", fmt.Errorf("vidara: cannot make the folder for %s: %w", path, err)
 	}
 	return path, nil
+}
+
+// remuxes says whether finish puts the stream into path with ffmpeg: an
+// MPEG-TS stream, path not a .ts, and ffmpeg on PATH.
+func remuxes(path string, mp4 bool) bool {
+	_, err := exec.LookPath("ffmpeg")
+	return !mp4 && !strings.EqualFold(filepath.Ext(path), ".ts") && err == nil
 }
 
 // finish moves the saved segments to path. Fragmented MP4 is an .mp4 as it

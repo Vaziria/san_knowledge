@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http/httptest"
+	"sync"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -18,6 +19,7 @@ import (
 // "refused" is refused (FailedPrecondition).
 type remoteFake struct {
 	vidarav1connect.UnimplementedVidaraServiceHandler
+	mu       sync.Mutex // browsers, for the stream's tests
 	browsers []string
 	upload   *vidarav1.UploadVideoRequest
 	list     *vidarav1.ListVideosRequest

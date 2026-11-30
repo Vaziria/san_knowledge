@@ -659,6 +659,22 @@ func (s *Vidara) DownloadVideo(ctx context.Context, req *vidarav1.DownloadVideoR
 	return call(ctx, s.c, s.c.raw.vidara.DownloadVideo, req)
 }
 
+// DownloadVideoProgress is DownloadVideo with its progress: a progress
+// event as segments are saved (at most one per segment and about four a
+// second), then one done event with what DownloadVideo answers. A failure
+// ends the stream with the error DownloadVideo would give.
+func (s *Vidara) DownloadVideoProgress(ctx context.Context, req *vidarav1.DownloadVideoRequest) (*ServerStream[vidarav1.DownloadVideoEvent], error) {
+	return serverStream(ctx, s.c, s.c.raw.vidara.DownloadVideoProgress, req)
+}
+
+// UploadVideoProgress is UploadVideo with its progress: a progress event
+// as the upload goes (the first one at the start, then at most about four
+// a second), then one done event with what UploadVideo answers. A failure
+// ends the stream with the error UploadVideo would give.
+func (s *Vidara) UploadVideoProgress(ctx context.Context, req *vidarav1.UploadVideoRequest) (*ServerStream[vidarav1.UploadVideoEvent], error) {
+	return serverStream(ctx, s.c, s.c.raw.vidara.UploadVideoProgress, req)
+}
+
 // X wraps XService: every call fills the request's browser, applies the
 // client's timeout and returns typed errors (Error).
 type X struct{ c *Client }

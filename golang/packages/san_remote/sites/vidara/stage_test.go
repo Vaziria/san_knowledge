@@ -20,7 +20,7 @@ func TestStageWholeFile(t *testing.T) {
 	}
 	s := &session{p}
 	path, want := pagetest.File(t, "clip.mp4", pagetest.Size)
-	if _, err := s.stage(ctx, Upload{File: path, Title: "clip"}); err != nil {
+	if _, err := s.stage(ctx, Upload{File: path, Title: "clip"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	// The page decodes each piece.

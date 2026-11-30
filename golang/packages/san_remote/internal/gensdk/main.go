@@ -1,7 +1,8 @@
 // Command gensdk writes sites_gen.go, the typed client SDK's per-site
 // wrappers: one type per Connect service (RemoteService and every site
 // service), one method per unary RPC, read from the generated connect
-// clients under gen/. Run it from the package root with `go generate`
+// clients under gen/ (a server-streaming RPC's method returns a
+// *ServerStream). Run it from the package root with `go generate`
 // (client.go has the directive) after a proto changes, so a new RPC or a
 // new site gets its wrapper without hand work.
 //
@@ -29,6 +30,8 @@ const module = "github.com/wargasipil/san_remote"
 
 type method struct {
 	name, doc, req, res string
+	// stream: a server-streaming RPC, whose wrapper gives a *ServerStream.
+	stream bool
 }
 
 type service struct {
@@ -126,14 +129,19 @@ func parse(p string) ([]service, error) {
 				}
 				req := typeArg(ft.Params.List[1].Type, "Request", pbLocal)
 				res := typeArg(ft.Results.List[0].Type, "Response", pbLocal)
+				stream := false
+				if res == "" {
+					res = typeArg(ft.Results.List[0].Type, "ServerStreamForClient", pbLocal)
+					stream = res != ""
+				}
 				if req == "" || res == "" {
-					continue // a stream: use Raw()
+					continue // a client or bidi stream: use Raw()
 				}
 				doc := ""
 				if m.Doc != nil {
 					doc = m.Doc.Text()
 				}
-				s.methods = append(s.methods, method{m.Names[0].Name, doc, req, res})
+				s.methods = append(s.methods, method{m.Names[0].Name, doc, req, res, stream})
 			}
 			out = append(out, s)
 		}
@@ -193,6 +201,11 @@ func render(svcs []service) []byte {
 				}
 			} else {
 				fmt.Fprintf(&b, "// %s calls %s.%s.\n", m.name, s.name, m.name)
+			}
+			if m.stream {
+				fmt.Fprintf(&b, "func (s *%s) %s(ctx context.Context, req *%s.%s) (*ServerStream[%s.%s], error) {\n", s.short, m.name, s.pbAlias, m.req, s.pbAlias, m.res)
+				fmt.Fprintf(&b, "\treturn serverStream(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)
+				continue
 			}
 			fmt.Fprintf(&b, "func (s *%s) %s(ctx context.Context, req *%s.%s) (*%s.%s, error) {\n", s.short, m.name, s.pbAlias, m.req, s.pbAlias, m.res)
 			fmt.Fprintf(&b, "\treturn call(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)

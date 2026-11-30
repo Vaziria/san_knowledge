@@ -455,6 +455,40 @@ func (s vidaraAPI) UploadVideo(ctx context.Context, req *connect.Request[vidarav
 	return reply(&vidarav1.UploadVideoResponse{Video: video(*v)}, nil)
 }
 
+// UploadVideoProgress is UploadVideo, sending a progress event as the
+// upload goes (the first one, then at most one per change and one per
+// progressEvery; 100% is told by the done event, with the video), then the
+// done event. Its errors are UploadVideo's, ending the stream. A client
+// that goes away cancels the upload.
+func (s vidaraAPI) UploadVideoProgress(ctx context.Context, req *connect.Request[vidarav1.UploadVideoRequest], st *connect.ServerStream[vidarav1.UploadVideoEvent]) error {
+	u := vidara.Upload{File: req.Msg.File, Title: req.Msg.Title, Folder: req.Msg.Folder, Browser: req.Msg.Browser}
+	if err := u.Check(); err != nil {
+		return s.a.fail(err)
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var sendErr error
+	var last time.Time
+	progress := func(pct float64, speed, left string) {
+		if sendErr != nil || pct >= 100 || (!last.IsZero() && time.Since(last) < progressEvery) {
+			return
+		}
+		last = time.Now()
+		ev := &vidarav1.UploadVideoProgressEvent{Percent: pct, Speed: speed, Left: left}
+		if sendErr = st.Send(&vidarav1.UploadVideoEvent{Event: &vidarav1.UploadVideoEvent_Progress{Progress: ev}}); sendErr != nil {
+			cancel()
+		}
+	}
+	v, err := s.a.Vidara.UploadProgress(ctx, u, progress)
+	switch {
+	case sendErr != nil:
+		return sendErr
+	case err != nil:
+		return s.a.fail(err)
+	}
+	return st.Send(&vidarav1.UploadVideoEvent{Event: &vidarav1.UploadVideoEvent_Done{Done: &vidarav1.UploadVideoResponse{Video: video(*v)}}})
+}
+
 func (s vidaraAPI) ListVideos(ctx context.Context, req *connect.Request[vidarav1.ListVideosRequest]) (*connect.Response[vidarav1.ListVideosResponse], error) {
 	vs, total, err := s.a.Vidara.Videos(ctx, req.Msg.Browser, req.Msg.Search, int(req.Msg.Limit))
 	if err != nil {
@@ -471,18 +505,70 @@ func (s vidaraAPI) ListVideos(ctx context.Context, req *connect.Request[vidarav1
 // absolute, since a relative one would be inside wherever `san_remote api`
 // was started.
 func (s vidaraAPI) DownloadVideo(ctx context.Context, req *connect.Request[vidarav1.DownloadVideoRequest]) (*connect.Response[vidarav1.DownloadVideoResponse], error) {
-	link, out := strings.TrimSpace(req.Msg.Link), strings.TrimSpace(req.Msg.Out)
-	if _, err := vidara.Code(link); err != nil {
-		return nil, connect.NewError(connect.CodeInvalidArgument, err)
-	}
-	if !filepath.IsAbs(out) {
-		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("out %q: give an absolute path, a folder or a file", out))
+	link, out, err := downloadArgs(req.Msg)
+	if err != nil {
+		return nil, err
 	}
 	d, err := s.a.Vidara.Download(ctx, req.Msg.Browser, link, out)
 	if err != nil {
 		return nil, s.a.fail(err)
 	}
-	return reply(&vidarav1.DownloadVideoResponse{Path: d.Path, Title: d.Title, Code: d.Code, Stream: d.Stream, Bytes: d.Bytes}, nil)
+	return reply(downloaded(d), nil)
+}
+
+// progressEvery is the least time between two progress events of
+// DownloadVideoProgress: about four a second.
+const progressEvery = 250 * time.Millisecond
+
+// DownloadVideoProgress is DownloadVideo, sending a progress event for a
+// step of the download (the first one, then at most one per segment and
+// one per progressEvery; the last step is told by the done event, so 100%
+// comes only with the file), then the done event. Its errors are
+// DownloadVideo's, ending the stream. A client that goes away cancels the
+// download.
+func (s vidaraAPI) DownloadVideoProgress(ctx context.Context, req *connect.Request[vidarav1.DownloadVideoRequest], st *connect.ServerStream[vidarav1.DownloadVideoEvent]) error {
+	link, out, err := downloadArgs(req.Msg)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var sendErr error
+	var last time.Time
+	progress := func(done, total int, bytes int64) {
+		if sendErr != nil || done >= total || (!last.IsZero() && time.Since(last) < progressEvery) {
+			return
+		}
+		last = time.Now()
+		ev := &vidarav1.DownloadVideoProgressEvent{SegmentsDone: uint32(done), SegmentsTotal: uint32(total), Bytes: bytes, Percent: float64(done) * 100 / float64(total)}
+		if sendErr = st.Send(&vidarav1.DownloadVideoEvent{Event: &vidarav1.DownloadVideoEvent_Progress{Progress: ev}}); sendErr != nil {
+			cancel()
+		}
+	}
+	d, err := s.a.Vidara.DownloadProgress(ctx, req.Msg.Browser, link, out, progress)
+	switch {
+	case sendErr != nil:
+		return sendErr
+	case err != nil:
+		return s.a.fail(err)
+	}
+	return st.Send(&vidarav1.DownloadVideoEvent{Event: &vidarav1.DownloadVideoEvent_Done{Done: downloaded(d)}})
+}
+
+// downloadArgs checks a download's link and path (see DownloadVideo).
+func downloadArgs(r *vidarav1.DownloadVideoRequest) (link, out string, err error) {
+	link, out = strings.TrimSpace(r.Link), strings.TrimSpace(r.Out)
+	if _, err := vidara.Code(link); err != nil {
+		return "", "", connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if !filepath.IsAbs(out) {
+		return "", "", connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("out %q: give an absolute path, a folder or a file", out))
+	}
+	return link, out, nil
+}
+
+func downloaded(d *vidara.Downloaded) *vidarav1.DownloadVideoResponse {
+	return &vidarav1.DownloadVideoResponse{Path: d.Path, Title: d.Title, Code: d.Code, Stream: d.Stream, Bytes: d.Bytes}
 }
 
 func video(v vidara.Video) *vidarav1.Video {

@@ -1,0 +1,23 @@
+// The service of the frontend example. The browser calls it and both sides
+// trace the call, so one trace in Jaeger shows the click, the RPC and the
+// server's work.
+syntax = "proto3";
+
+package san_telemetry.example.v1;
+
+message ListOrdersRequest {
+  int64 user_id = 1;
+}
+
+message Order {
+  string id = 1;
+  int64 total = 2; // in rupiah
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+service OrderService {
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+}

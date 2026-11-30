@@ -1,0 +1,19 @@
+# `buf generate` here: the example's OrderService for the Go server
+# (examples/gen) and for the TypeScript example (typescripts/san_telemetry),
+# with protoc-gen-es from that package's node_modules.
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/wargasipil/san_telemetry/examples/gen
+plugins:
+  - local: protoc-gen-go
+    out: gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: gen
+    opt: paths=source_relative
+  - local: ["node", "../../../../typescripts/san_telemetry/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es"]
+    out: ../../../../typescripts/san_telemetry/examples/gen
+    opt: [target=ts, import_extension=js]

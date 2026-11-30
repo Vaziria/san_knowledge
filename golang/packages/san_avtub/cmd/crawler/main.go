@@ -6,13 +6,13 @@ import (
 	"encoding/xml"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 
+	"github.com/urfave/cli/v3"
 	"github.com/wargasipil/san_avtub"
-	"github.com/wargasipil/san_btree"
 )
 
 type SiteEnpoint string
@@ -48,10 +48,13 @@ type SitemapPost struct {
 func GetSitemapPosts(ctx context.Context, end SiteEnpoint, handler func(link SitemapPost) error) error {
 	link := end.Sitemap()
 
-	res, err := http.Get(link)
+	// Retries a 5xx, a 429 or no answer with backoff; another status is an error, not a
+	// page to decode.
+	res, err := san_avtub.GetWithRetry(ctx, link)
 	if err != nil {
-		return err
+		return fmt.Errorf("sitemap: %w", err)
 	}
+	defer res.Body.Close()
 
 	var urlSet URLSet
 	err = xml.NewDecoder(res.Body).Decode(&urlSet)
@@ -104,48 +107,20 @@ Parent:
 
 // 222730
 
-type GuestPageIterator struct {
-}
-
-func NewGuestPageIterator() *GuestPageIterator {
-	return &GuestPageIterator{}
-}
-
-func (it *GuestPageIterator) Iterate(ctx context.Context, handler func(page int) error) error {
-	return nil
-
-}
-
 func main() {
 	ctx := context.Background()
 
-	const endpoint SiteEnpoint = "YXZ0dWIuY3g="
-	db, err := san_btree.NewIndex[int, string]("D:/tmp/avtub")
+	app, cleanup, err := InitializeApp(ctx)
 	if err != nil {
-		panic(err)
-	}
-	defer db.Close()
-
-	slog.Info("compacting index")
-	err = db.Compact()
-	if err != nil {
-		slog.Error("compact error", "err", err)
-		return
+		slog.Error("init", "err", err)
+		os.Exit(1)
 	}
 
-	slog.Info("Iterating sitemap")
-	err = GetSitemapPosts(ctx, endpoint,
-		func(post SitemapPost) error {
-			var err error
-
-			res, err := san_avtub.GetResource(post.Link)
-			slog.Info("resource", "res", res)
-			return err
-		},
-	)
-
+	err = (*cli.Command)(app).Run(ctx, os.Args)
+	cleanup() // before os.Exit, which skips defers
 	if err != nil {
-		panic(err)
+		slog.Error("run", "err", err)
+		os.Exit(1)
 	}
 
 	// gen := NewGuestPageIterator()

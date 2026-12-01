@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/urfave/cli/v3"
 	"github.com/wargasipil/san_avtub"
+	"github.com/wargasipil/san_awake"
 	"github.com/wargasipil/san_btree"
 )
 
@@ -21,7 +24,7 @@ func NewAppRunHandler(
 	thumbnail san_avtub.ThumbnailHandler,
 	poster san_avtub.PostHandler,
 ) AppRunHandler {
-	return func(ctx context.Context, c *cli.Command) error {
+	runner := func(ctx context.Context, c *cli.Command) error {
 		var err error
 
 		// publish posts an uploaded res on MovieMov once Vidara has its thumbnail, and saves
@@ -123,5 +126,28 @@ func NewAppRunHandler(
 		}
 
 		return nil
+	}
+
+	return func(ctx context.Context, c *cli.Command) error {
+		// Keep the PC from idle sleep for as long as the crawler loops, waits included:
+		// a sleep in the middle of a download or upload breaks it, and one between runs
+		// stops the crawling. The hold ends with the process, even on a crash. If it
+		// fails, the crawler runs anyway and the PC may sleep as usual.
+		release, err := san_awake.Hold("san_avtub crawler: downloading and uploading videos")
+		if err != nil {
+			slog.Warn("cannot keep the computer awake; running anyway", "err", err)
+		}
+		defer release()
+
+		for {
+			err = runner(ctx, c)
+			if err != nil {
+				fmt.Printf("%+v\n", err)
+				time.Sleep(time.Minute * 2)
+			}
+
+			time.Sleep(time.Minute)
+		}
+
 	}
 }

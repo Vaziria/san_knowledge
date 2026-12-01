@@ -19,6 +19,7 @@ require (
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
+	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/google/s2a-go v0.1.11 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.23 // indirect
 	github.com/googleapis/gax-go/v2 v2.27.0 // indirect
@@ -48,6 +49,7 @@ require (
 	github.com/edsrzf/mmap-go v1.2.0 // indirect
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da // indirect
 	github.com/urfave/cli/v3 v3.14.0
+	github.com/wargasipil/san_awake v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_config v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_moviemov v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
@@ -66,3 +68,5 @@ replace github.com/wargasipil/san_vidara => ../san_vidara
 replace github.com/wargasipil/san_remote => ../san_remote
 
 replace github.com/wargasipil/san_moviemov => ../san_moviemov
+
+replace github.com/wargasipil/san_awake => ../san_awake

@@ -36,6 +36,11 @@ func NewMovieMovPostHandler(
 			return errors.New("moviemov post: not uploaded to vidara yet")
 		}
 
+		low := strings.ToLower(res.Title)
+		lows := strings.Split(low, " ")
+
+		res.Tags = append(res.Tags, lows...)
+
 		fields := map[string]any{
 			"title":     clip(res.Title, movieTitleMax),
 			"embed_url": res.VidaraUploadedLink,

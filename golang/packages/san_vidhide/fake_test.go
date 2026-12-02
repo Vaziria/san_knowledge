@@ -120,6 +120,9 @@ type fake struct {
 	ignoreRange bool
 	status      map[int]int
 	badKey      int
+	// wrap serves each segment inside a 1x1 PNG (pngWrap), as hls4's
+	// TikTok-CDN segments come.
+	wrap bool
 	// block holds segment i's answer until the request is given up;
 	// started is told when it is reached.
 	block   int

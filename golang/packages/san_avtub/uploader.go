@@ -7,11 +7,19 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/wargasipil/san_vidara"
 )
 
 type VideoUploader func(ctx context.Context, res *Resource) error
+
+// UploadSizeErr marks a video Vidara refuses for its size: San Remote's check says "Vidara
+// takes 10 MB to 10 GB". The crawler skips that video.
+var UploadSizeErr = errors.New("video size not taken by Vidara")
+
+// vidaraSizeText is how San Remote's refusal of a file's size reads.
+const vidaraSizeText = "Vidara takes 10 MB to 10 GB"
 
 // uploadTitle is a video's title on Vidara: the MD5 of its real title, as 32 hex digits.
 // The real title goes only to MovieMov.
@@ -60,6 +68,9 @@ func NewVidaraUploader(
 		case final == nil:
 			return fmt.Errorf("vidara upload %s: ended without a result", res.LocalPath)
 		case final.Err != nil:
+			if strings.Contains(final.Err.Error(), vidaraSizeText) {
+				return fmt.Errorf("vidara upload %s: %w: %w", res.LocalPath, UploadSizeErr, final.Err)
+			}
 			return fmt.Errorf("vidara upload %s: %w", res.LocalPath, final.Err)
 		}
 

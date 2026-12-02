@@ -52,6 +52,7 @@ require (
 	github.com/wargasipil/san_awake v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_byse v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_config v0.0.0-00010101000000-000000000000
+	github.com/wargasipil/san_dood v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_moviemov v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_vidara v0.0.0-00010101000000-000000000000
@@ -76,3 +77,5 @@ replace github.com/wargasipil/san_awake => ../san_awake
 replace github.com/wargasipil/san_byse => ../san_byse
 
 replace github.com/wargasipil/san_vidhide => ../san_vidhide
+
+replace github.com/wargasipil/san_dood => ../san_dood

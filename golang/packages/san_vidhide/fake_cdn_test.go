@@ -108,8 +108,12 @@ func (f *fake) segment(w http.ResponseWriter, r *http.Request, g, name string) {
 		f.reqs = append(f.reqs, strconv.Itoa(n))
 	}
 	data, cut, status, block, ignore := f.encrypted(n), f.cut[n], f.status[n], f.block == n, f.ignoreRange
+	wrap := f.wrap
 	delete(f.cut, n)
 	f.mu.Unlock()
+	if wrap {
+		data = pngWrap(data)
+	}
 	if status != 0 {
 		http.Error(w, "nope", status)
 		return
@@ -126,7 +130,11 @@ func (f *fake) segment(w http.ResponseWriter, r *http.Request, g, name string) {
 		return
 	}
 	start := 0
-	w.Header().Set("Content-Type", "video/mp2t")
+	if wrap {
+		w.Header().Set("Content-Type", "image/png")
+	} else {
+		w.Header().Set("Content-Type", "video/mp2t")
+	}
 	w.Header().Set("Accept-Ranges", "bytes")
 	if from, ok := strings.CutPrefix(rng, "bytes="); ok && !ignore {
 		start, _ = strconv.Atoi(strings.TrimSuffix(from, "-"))

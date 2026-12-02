@@ -168,6 +168,13 @@ func (c *Client) save(ctx context.Context, seg segment, referer string, keys map
 				err = &kindError{msg: fmt.Sprintf("segment %s did not decrypt with its key %s: %v", redact(seg.uri), redact(seg.key.uri), err), kind: ErrDecrypt}
 			}
 		}
+		if err == nil && ts && seg.seq >= 0 {
+			// hls4's segments come disguised as PNG images: take the
+			// MPEG-TS out of them (unwrapTS).
+			if ps := unwrapTS(plain); ps != nil {
+				plain = ps
+			}
+		}
 		if err == nil && ts && seg.seq >= 0 && (len(plain) == 0 || plain[0] != 0x47) {
 			how := "is no MPEG-TS"
 			if seg.key != nil {

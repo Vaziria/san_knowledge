@@ -51,10 +51,19 @@ the tower and san_vidara pin it.)
    check-host.net nodes in five countries (the server is down, not an ISP
    block). vidhide.com and earnvids.com answered Cloudflare 522;
    vidhidepro.com and vidhidevip.com did not finish TLS from the user's
-   network. So the **playlists' real shape is not verified**: the code
-   follows Byse's same-scheme `hls2/01/<n>/<code>_x/master.m3u8` stream
-   (master -> `index-*-v1-a1.m3u8` -> plain MPEG-TS, Range 206) and the
-   urlset as an Akamai-style master of several qualities.
+   network. The code followed Byse's same-scheme
+   `hls2/01/<n>/<code>_x/master.m3u8` stream and the urlset as an
+   Akamai-style master of several qualities; a later video showed the real
+   shape (6 below).
+6. **A working video (2026-12-02, `https://vstream.id/embed/v9rq6pzy6391`)**:
+   hls4 (vstream.id/stream/...) answered a master of three streams
+   (272x480, 404x720, 608x1080, audio muxed in: `index-f<n>-v1-a1.m3u8`).
+   Its media playlist names the segments on TikTok's ad image CDN
+   (`p16-ad-site-sign-sg.tiktokcdn.com/ad-site-i18n-sg/...~tplv-...-origin.image`,
+   `image/png`, no key): each is a 1x1 PNG of 70 bytes (signature, IHDR,
+   IDAT, IEND) with the segment's MPEG-TS right after IEND. `unwrapTS`
+   (disguise.go) cuts it off; it also finds MPEG-TS behind another
+   disguise (a GIF ...) by its sync byte every 188 bytes.
 
 ## Links
 
@@ -249,3 +258,11 @@ Nothing was written. Not verified because no source answered: the real
 master and media playlists (qualities, whether the audio is muxed into
 each stream as Byse's `-v1-a1` was, a key, the segments' Range answers),
 a real download, cancel and resume.
+
+## Real download (2026-12-02)
+
+On `https://vstream.id/embed/v9rq6pzy6391` (segments disguised as PNG,
+see 6 above), from a throwaway program (deleted afterwards), the whole
+video in 6 s from hls4: `Diam Diam Sama Pacar Teman.mp4`, 15145607 bytes,
+80 s, ffprobe: h264 608x1080 + aac; `ffmpeg -v error -i <mp4> -f null -`
+printed nothing (a clean decode). Cancel and resume were not tried live.

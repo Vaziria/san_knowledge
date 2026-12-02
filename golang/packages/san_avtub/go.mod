@@ -50,10 +50,12 @@ require (
 	github.com/golang/groupcache v0.0.0-20210331224755-41bb18bfe9da // indirect
 	github.com/urfave/cli/v3 v3.14.0
 	github.com/wargasipil/san_awake v0.0.0-00010101000000-000000000000
+	github.com/wargasipil/san_byse v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_config v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_moviemov v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_vidara v0.0.0-00010101000000-000000000000
+	github.com/wargasipil/san_vidhide v0.0.0-00010101000000-000000000000
 	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
@@ -70,3 +72,7 @@ replace github.com/wargasipil/san_remote => ../san_remote
 replace github.com/wargasipil/san_moviemov => ../san_moviemov
 
 replace github.com/wargasipil/san_awake => ../san_awake
+
+replace github.com/wargasipil/san_byse => ../san_byse
+
+replace github.com/wargasipil/san_vidhide => ../san_vidhide

@@ -25,8 +25,10 @@ func InitializeApp(ctx context.Context) (App, func(), error) {
 	}
 	client := NewRemoteClient(crawlerConfig)
 	san_vidaraClient := NewVidaraClient(client)
+	san_byseClient := NewByseClient()
+	san_vidhideClient := NewVidHideClient()
 	progressHandler := NewProgressHandler()
-	embedVideoDowloader := san_avtub.NewDefaultEmbedVideoDowloader(san_vidaraClient, progressHandler)
+	embedVideoDowloader := san_avtub.NewDefaultEmbedVideoDowloader(san_vidaraClient, san_byseClient, san_vidhideClient, progressHandler)
 	serviceHandler := NewServiceHandler(crawlerConfig, client)
 	videoUploader := san_avtub.NewVidaraUploader(san_vidaraClient, progressHandler)
 	thumbnailHandler := san_avtub.NewVidaraThumbnailHandler(san_vidaraClient)

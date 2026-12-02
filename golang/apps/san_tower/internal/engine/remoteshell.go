@@ -516,59 +516,6 @@ func codeBlock(answer string) string {
 	return ""
 }
 
-// unmarkdown reads s as markdown source would show: a backslash before
-// ASCII punctuation shows only the punctuation. ChatGPT writes its answer
-// as markdown, and JSON written as text comes with its backslashes
-// doubled for markdown (2026-10-28: \\"$f\\" for \"$f\", which ends the
-// string early).
-func unmarkdown(s string) string {
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\\' && i+1 < len(s) && strings.IndexByte("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", s[i+1]) >= 0 {
-			i++
-		}
-		b.WriteByte(s[i])
-	}
-	return b.String()
-}
-
-// repairJSON undoes what an answer goes through on its way: San Remote
-// reads it with the site's Copy button, which gives markdown, and JSON
-// written as text comes out with markdown's escapes, a backslash before
-// * _ : [ and such (2026-10-27, Gemini: "\*\*bold\*\*"), which JSON does
-// not have. In the object's strings, a backslash before a character JSON
-// does not escape is dropped, and a raw line break or tab, which a chat
-// may write, is escaped.
-func repairJSON(s string) string {
-	var b strings.Builder
-	in := false
-	for i := 0; i < len(s); i++ {
-		ch := s[i]
-		switch {
-		case !in:
-			in = ch == '"'
-			b.WriteByte(ch)
-		case ch == '"':
-			in = false
-			b.WriteByte(ch)
-		case ch == '\\':
-			if i+1 < len(s) && strings.IndexByte(`"\/bfnrtu`, s[i+1]) >= 0 {
-				b.WriteString(s[i : i+2])
-				i++
-			}
-		case ch == '\n':
-			b.WriteString(`\n`)
-		case ch == '\r':
-			b.WriteString(`\r`)
-		case ch == '\t':
-			b.WriteString(`\t`)
-		default:
-			b.WriteByte(ch)
-		}
-	}
-	return b.String()
-}
-
 // executeResult is what the machine tells the chat a script gave.
 func executeResult(out scriptResult, status string) string {
 	return fmt.Sprintf("%s\nstdout:\n%s\nstderr:\n%s", status,

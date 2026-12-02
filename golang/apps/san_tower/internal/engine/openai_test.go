@@ -28,75 +28,16 @@ import (
 	grokv1 "github.com/wargasipil/san_remote/gen/san/remote/grok/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/grok/v1/grokv1connect"
 
+	bridge "github.com/wargasipil/san_ai_bridge"
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/broker"
 	"github.com/wargasipil/san_tower/internal/store"
 )
 
-// A request's messages: content as a string or as parts (an image part is
-// [image n] in the text, n over the conversation), developer as system; what
-// is wrong with one says where. A request's messages cannot name files.
-func TestParseChatRequest(t *testing.T) {
-	req, turns, err := parseChatRequest([]byte(`{"model": "gpt-4o", "stream": true, "stream_options": {"include_usage": true}, "messages": [
-		{"role": "developer", "content": "Be brief."},
-		{"role": "user", "content": [{"type": "text", "text": "Look:"}, {"type": "image_url", "image_url": {"url": "x"}}, {"type": "text", "text": "what is it?"}], "images": ["C:/secret.png"]},
-		{"role": "assistant", "content": null},
-		{"role": "Assistant", "content": "A cat."},
-		{"role": "user", "content": [{"type": "input_image", "image_url": "https://example.com/b.png"}]}]}`), false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []chatTurn{{Role: "system", Content: "Be brief."}, {Role: "user", Content: "Look:\n[image 1]\nwhat is it?", refs: []imageRef{{1, "x"}}},
-		{Role: "assistant", Content: ""}, {Role: "assistant", Content: "A cat."}, {Role: "user", Content: "[image 2]", refs: []imageRef{{2, "https://example.com/b.png"}}}}
-	if !reflect.DeepEqual(turns, want) || req.Model != "gpt-4o" || !req.Stream || !req.StreamOptions.IncludeUsage {
-		t.Errorf("got %+v, %+v", req, turns)
-	}
-	for body, wantErr := range map[string]string{
-		`not json`:         "not a chat request's JSON",
-		`{}`:               "messages: give at least one message",
-		`{"messages": []}`: "messages: give at least one message",
-		`{"messages": [{"role": "system", "content": "x"}]}`:                   "give a user message",
-		`{"messages": [{"role": "user", "content": "  "}]}`:                    "has no text",
-		`{"messages": [{"role": "user", "content": [{"type": "image_url"}]}]}`: "[0].image_url: give image_url as",
-		`{"messages": [{"role": "user", "content": [{"type": "audio"}]}]}`:     "has no text and no image",
-		`{"messages": [{"content": "x"}]}`:                                     "messages[0].role is empty",
-		`{"messages": [{"role": "user", "content": 5}]}`:                       "messages[0].content: give text",
-		`{"messages": ["hi"]}`:                                                 "messages[0]: give an object",
-	} {
-		if _, _, err := parseChatRequest([]byte(body), false); err == nil || !strings.Contains(err.Error(), wantErr) {
-			t.Errorf("%s: %v, want %q", body, err, wantErr)
-		}
-	}
-}
-
-// The whole conversation as one prompt (method 1), the newest turn (method
-// 2), and whether a conversation is at its start.
-func TestConversationText(t *testing.T) {
-	one := []chatTurn{{Role: "user", Content: " hi "}}
-	if got := conversationPrompt(one); got != "hi" {
-		t.Errorf("a lone message: %q", got)
-	}
-	conv := []chatTurn{{Role: "system", Content: "Be brief."}, {Role: "user", Content: "hi"}, {Role: "assistant", Content: "Hello!"}, {Role: "user", Content: "2+2?"}, {Role: "user", Content: "And 3+3?"}}
-	want := conversationNote + "\n\n[System]\nBe brief.\n\n[User]\nhi\n\n[Assistant]\nHello!\n\n[User]\n2+2?\n\n[User]\nAnd 3+3?"
-	if got := conversationPrompt(conv); got != want {
-		t.Errorf("conversation:\n%s\nwant\n%s", got, want)
-	}
-	if got := newTurn(conv); got != "2+2?\n\nAnd 3+3?" {
-		t.Errorf("newest turn: %q", got)
-	}
-	if got := newTurn([]chatTurn{{Role: "system", Content: "s"}, {Role: "user", Content: "x"}}); got != "[System]\ns\n\n[User]\nx" {
-		t.Errorf("a turn with a system message: %q", got)
-	}
-	if got := newTurn([]chatTurn{{Role: "user", Content: "x"}, {Role: "assistant", Content: "y"}}); got != "" {
-		t.Errorf("nothing after the answer: %q", got)
-	}
-	if !newConversation(one) || !newConversation([]chatTurn{{Role: "system", Content: "s"}, {Role: "user", Content: "x"}}) || newConversation(conv) {
-		t.Error("newConversation")
-	}
-	if lastUserText(conv) != "And 3+3?" {
-		t.Error("lastUserText")
-	}
-	// Messages as the trigger gives it reads back the same; a Request too.
+// Messages as the trigger gives it reads back the same; a Request too.
+// (The conversation's texts are san_ai_bridge's, tested there.)
+func TestMessagesValue(t *testing.T) {
+	conv := []bridge.Message{{Role: "system", Content: "Be brief."}, {Role: "user", Content: "hi"}, {Role: "assistant", Content: "Hello!"}, {Role: "user", Content: "2+2?"}, {Role: "user", Content: "And 3+3?", Images: []string{"C:/a.png"}}}
 	if got, err := turnsOf(turnsValue(conv)); err != nil || !reflect.DeepEqual(got, conv) {
 		t.Errorf("turnsOf(turnsValue) = %v, %v", got, err)
 	}
@@ -105,6 +46,9 @@ func TestConversationText(t *testing.T) {
 	}
 	if _, err := turnsOf(payload(nil)); err == nil || !strings.Contains(err.Error(), "there are none") {
 		t.Errorf("null: %v", err)
+	}
+	if _, err := turnsOf(payload([]byte(`"text"`))); err == nil || !strings.Contains(err.Error(), "give a list of messages") {
+		t.Errorf("text: %v", err)
 	}
 }
 
@@ -125,9 +69,6 @@ func TestReadOpenAIConfig(t *testing.T) {
 		if _, err := readOpenAIConfig(step("api", OpenAIAPI, values...)); err == nil || !strings.Contains(err.Error(), values[0]) {
 			t.Errorf("%v: %v", values, err)
 		}
-	}
-	if !loopback("127.0.0.1") || !loopback("::1") || !loopback("LOCALHOST") || loopback("0.0.0.0") || loopback("192.168.1.5") {
-		t.Error("loopback")
 	}
 	if got := openAISource(openAIConfig{host: "192.168.1.5"}, "7480"); got != "http://192.168.1.5:7480/v1 (open to the network, no API key)" {
 		t.Errorf("source: %q", got)
@@ -153,10 +94,12 @@ func openAIErrorOf(t *testing.T, body []byte) (message, typ, code string) {
 	return b.Error.Message, b.Error.Type, code
 }
 
-// The server's answers that need no run: the models, the key, and what it
-// does not serve, each error in OpenAI's shape.
+// The server's answers that need no run, with the tower's own words: the
+// models, owned by san-tower; the key's 401 naming the step's API Key;
+// what it does not serve; each error in OpenAI's shape.
 func TestOpenAIHTTP(t *testing.T) {
-	s := &openAIServer{cfg: openAIConfig{host: "127.0.0.1", port: "0", models: []string{"browser-chat", "gemini"}}}
+	s := &openAIServer{}
+	s.handler = bridge.NewServer(s, openAIConfig{host: "127.0.0.1", port: "0", models: []string{"browser-chat", "gemini"}}.bridge(), nil)
 	do := func(method, path, auth, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -164,16 +107,20 @@ func TestOpenAIHTTP(t *testing.T) {
 			r.Header.Set("Authorization", auth)
 		}
 		w := httptest.NewRecorder()
-		s.ServeHTTP(w, r)
+		s.handler.ServeHTTP(w, r)
 		return w
 	}
 	w := do("GET", "/v1/models", "", "")
 	var models struct {
 		Object string `json:"object"`
-		Data   []struct{ ID, Object, OwnedBy string }
+		Data   []struct {
+			ID      string `json:"id"`
+			Object  string `json:"object"`
+			OwnedBy string `json:"owned_by"`
+		}
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &models); err != nil || w.Code != 200 || models.Object != "list" || len(models.Data) != 2 ||
-		models.Data[1].ID != "gemini" || models.Data[1].Object != "model" || w.Header().Get("Content-Type") != "application/json" {
+		models.Data[1].ID != "gemini" || models.Data[1].Object != "model" || models.Data[1].OwnedBy != "san-tower" || w.Header().Get("Content-Type") != "application/json" {
 		t.Errorf("models: %d %s", w.Code, w.Body)
 	}
 	if w := do("GET", "/v1/models/gemini", "", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"id":"gemini"`) {
@@ -209,8 +156,10 @@ func TestOpenAIHTTP(t *testing.T) {
 			t.Errorf("Authorization %q: %d", auth, w.Code)
 		}
 		if want == 401 {
-			if _, _, code := openAIErrorOf(t, w.Body.Bytes()); code != "invalid_api_key" {
-				t.Errorf("Authorization %q: code %q", auth, code)
+			msg, _, code := openAIErrorOf(t, w.Body.Bytes())
+			if code != "invalid_api_key" || (auth != "" && msg != "Incorrect API key provided: give this OpenAI API step's API Key") ||
+				(auth == "" && msg != "You didn't provide an API key: send it as Authorization: Bearer ***") {
+				t.Errorf("Authorization %q: %q %q", auth, code, msg)
 			}
 		}
 	}
@@ -300,7 +249,7 @@ func oaPost(t *testing.T, url, key, body string) (int, []byte) {
 // oaAnswer is a chat.completion's answer.
 func oaAnswer(t *testing.T, body []byte) string {
 	t.Helper()
-	var c openAICompletion
+	var c bridge.Completion
 	if err := json.Unmarshal(body, &c); err != nil || len(c.Choices) != 1 || c.Choices[0].Message == nil {
 		t.Fatalf("not a chat.completion: %s", body)
 	}
@@ -412,7 +361,7 @@ func TestOpenAIServer(t *testing.T) {
 	if code != 200 || len(events) != 5 || events[4] != "[DONE]" {
 		t.Fatalf("stream: %d %q", code, events)
 	}
-	var chunks [4]openAICompletion
+	var chunks [4]bridge.Completion
 	for i := range 4 {
 		if err := json.Unmarshal([]byte(events[i]), &chunks[i]); err != nil || chunks[i].Object != "chat.completion.chunk" || chunks[i].ID != chunks[0].ID || chunks[i].Model != "browser-chat" {
 			t.Errorf("chunk %d: %s", i, events[i])
@@ -427,7 +376,7 @@ func TestOpenAIServer(t *testing.T) {
 	if f := chunks[2].Choices[0].FinishReason; f == nil || *f != "stop" || !strings.Contains(events[2], `"delta":{}`) {
 		t.Errorf("last chunk: %s", events[2])
 	}
-	if len(chunks[3].Choices) != 0 || chunks[3].Usage == nil || chunks[3].Usage.CompletionTokens != roughTokens("you said: yo") || !strings.Contains(events[3], `"choices":[]`) {
+	if len(chunks[3].Choices) != 0 || chunks[3].Usage == nil || chunks[3].Usage.CompletionTokens != bridge.RoughTokens("you said: yo") || !strings.Contains(events[3], `"choices":[]`) {
 		t.Errorf("usage chunk: %s", events[3])
 	}
 	finishedRun(t, st, w.ID)
@@ -705,9 +654,9 @@ func fakeSites(t *testing.T) (*siteAsks, string) {
 }
 
 func chatBody(turns ...string) []byte {
-	var msgs []chatTurn
+	var msgs []bridge.Message
 	for i := 0; i+1 < len(turns); i += 2 {
-		msgs = append(msgs, chatTurn{Role: turns[i], Content: turns[i+1]})
+		msgs = append(msgs, bridge.Message{Role: turns[i], Content: turns[i+1]})
 	}
 	b, _ := json.Marshal(map[string]any{"messages": msgs})
 	return b
@@ -768,7 +717,7 @@ func testAskMessages(t *testing.T, kind, site, base string) {
 		return a, steps
 	}
 	first := []string{"system", "Be brief.", "user", "hi"}
-	whole := conversationPrompt([]chatTurn{{Role: "system", Content: "Be brief."}, {Role: "user", Content: "hi"}})
+	whole := bridge.ConversationPrompt([]bridge.Message{{Role: "system", Content: "Be brief."}, {Role: "user", Content: "hi"}})
 
 	// The session's first ask: all of it, in a new chat the session keeps.
 	a, steps := ask(graph(true), chatBody(first...))
@@ -805,7 +754,7 @@ func testAskMessages(t *testing.T, kind, site, base string) {
 	// No session: a Temporary chat each time, with all of it; Prompt is not
 	// asked.
 	a, _ = ask(graph(false, "Temporary", "Yes"), chatBody(conv...))
-	if a.chat != "" || a.keep || !strings.HasPrefix(a.prompt, conversationNote) || !strings.HasSuffix(a.prompt, "[User]\nq") {
+	if a.chat != "" || a.keep || !strings.HasPrefix(a.prompt, bridge.ConversationNote) || !strings.HasSuffix(a.prompt, "[User]\nq") {
 		t.Errorf("no session: %+v", a)
 	}
 	// A chat's link typed in goes on in that chat: the newest message.
@@ -870,19 +819,19 @@ func TestOpenAIBrowserSession(t *testing.T) {
 // The reply function answers once, and only a request's run.
 func TestOpenAIReplier(t *testing.T) {
 	e := &Engine{oaWaiting: map[string]*openAIWait{}}
-	if _, err := e.openAIReplier([]byte(`{"messages": []}`))(openAIAnswer{Text: "x"}); !errors.Is(err, errNotOpenAIRun) {
+	if _, err := e.openAIReplier([]byte(`{"messages": []}`))(bridge.Answer{Text: "x"}); !errors.Is(err, errNotOpenAIRun) {
 		t.Errorf("no request: %v", err)
 	}
-	wait := &openAIWait{answer: make(chan openAIAnswer, 1)}
+	wait := &openAIWait{answer: make(chan bridge.Answer, 1)}
 	e.oaWaiting["chatcmpl-1"] = wait
 	reply := e.openAIReplier([]byte(`{"id": "chatcmpl-1"}`))
-	if note, err := reply(openAIAnswer{Text: "first"}); note != "" || err != nil || (<-wait.answer).Text != "first" {
+	if note, err := reply(bridge.Answer{Text: "first"}); note != "" || err != nil || (<-wait.answer).Text != "first" {
 		t.Errorf("first: %q, %v", note, err)
 	}
-	if note, err := reply(openAIAnswer{Text: "second"}); err != nil || !strings.Contains(note, "answered already") {
+	if note, err := reply(bridge.Answer{Text: "second"}); err != nil || !strings.Contains(note, "answered already") {
 		t.Errorf("second: %q, %v", note, err)
 	}
-	if note, _ := e.openAIReplier([]byte(`{"id": "chatcmpl-2"}`))(openAIAnswer{Text: "x"}); !strings.Contains(note, "not waiting any more") {
+	if note, _ := e.openAIReplier([]byte(`{"id": "chatcmpl-2"}`))(bridge.Answer{Text: "x"}); !strings.Contains(note, "not waiting any more") {
 		t.Errorf("gone: %q", note)
 	}
 }

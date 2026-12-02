@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	bridge "github.com/wargasipil/san_ai_bridge"
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/store"
 )
@@ -51,10 +51,10 @@ var browserChatKinds = []*kind{{
 type browserAsk func(c *call, r remoteClients, prompt string, files []string, wait time.Duration, chat string, keep, stay bool, idle time.Duration) (answer, link string, err error)
 
 // askStep runs a browser ask step on site with ask. Its Messages, when
-// linked, is asked rather than Prompt (askMessages), with the images of
-// the messages it sends (askImages); its Tools, when it has some, go with
-// the prompt as the tools protocol, and the calls in the answer are its
-// Tool Calls (openaitools.go).
+// linked, is asked rather than Prompt (bridge.PlanAsk), with the images of
+// the messages it sends (bridge.AskImages); its Tools, when it has some, go
+// with the prompt as the tools protocol (bridge.PromptWithTools), and the
+// calls in the answer are its Tool Calls (bridge.ReadToolAnswer).
 func askStep(site string, ask browserAsk) func(c *call) error {
 	return func(c *call) error {
 		r, err := c.sanRemote()
@@ -84,7 +84,7 @@ func askStep(site string, ask browserAsk) func(c *call) error {
 			return err
 		}
 		if turns != nil {
-			if chat, prompt, err = c.askMessages(turns, chat, session); err != nil {
+			if chat, prompt, err = bridge.PlanAsk(turns, chat, session != "", c.notes()); err != nil {
 				return err
 			}
 		}
@@ -98,20 +98,20 @@ func askStep(site string, ask browserAsk) func(c *call) error {
 		stay := c.setting("Chat") == "Stay"
 		var images []string
 		if turns != nil {
-			images = c.askImages(turns, chat == "")
+			images = bridge.AskImages(turns, chat == "", c.notes())
 		}
-		asked := c.withTools(tools, turns, prompt, chat)
+		asked := bridge.PromptWithTools(tools, turns, prompt, chat, toolsSeenIn(chat), c.notes())
 		answer, link, err := ask(c, r, asked, images, wait, chat, keep, stay, 0)
 		if err != nil && session != "" && chat != "" && chatGone(err) {
 			// The session's chat was deleted on the site: a new one.
 			c.logf(v1.LogLevel_LOG_LEVEL_WARNING, "the chat %s is not there (deleted on the site?): starting a new one", chat)
 			chat = ""
 			if turns != nil {
-				prompt = conversationPrompt(turns)
-				c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Messages: the whole conversation (%s) goes to the new chat", messages(len(turns)))
-				images = c.askImages(turns, true)
+				prompt = bridge.ConversationPrompt(turns)
+				c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Messages: the whole conversation (%s) goes to the new chat", bridge.CountMessages(len(turns)))
+				images = bridge.AskImages(turns, true, c.notes())
 			}
-			asked = c.withTools(tools, turns, prompt, chat)
+			asked = bridge.PromptWithTools(tools, turns, prompt, chat, toolsSeenIn(chat), c.notes())
 			answer, link, err = ask(c, r, asked, images, wait, chat, keep, stay, 0)
 		}
 		if err != nil {
@@ -120,17 +120,18 @@ func askStep(site string, ask browserAsk) func(c *call) error {
 		if err := c.keepChat(session, site, chat, link); err != nil {
 			return err
 		}
-		var calls []toolCall
-		if tools.on() {
-			setToolsSeen(link, tools.hash())
+		var calls []bridge.ToolCall
+		if tools.On() {
+			setToolsSeen(link, tools.Hash())
 			again := func(prompt, chat string) (string, string, error) {
 				var files []string
 				if chat == "" { // a new chat, which has not seen the images
 					files = images
 				}
-				return ask(c, r, prompt, files, wait, chat, keep, stay, 0)
+				answer, link, err := ask(c, r, prompt, files, wait, chat, keep, stay, 0)
+				return answer, link, remoteErr(err)
 			}
-			if answer, calls, err = c.toolAnswer(tools, turns, prompt, asked, answer, link, again); err != nil {
+			if answer, calls, err = bridge.ReadToolAnswer(tools, turns, prompt, asked, answer, link, again, c.notes()); err != nil {
 				return err
 			}
 		}
@@ -144,7 +145,7 @@ func askStep(site string, ask browserAsk) func(c *call) error {
 
 // askTurns reads the step's Messages, the conversation an OpenAI API's
 // request brought: nil when Messages is not linked, and Prompt is asked.
-func (c *call) askTurns() ([]chatTurn, error) {
+func (c *call) askTurns() ([]bridge.Message, error) {
 	v, ok := c.inputs["Messages"].(*structpb.Value)
 	if !ok {
 		if c.inLinked != nil && c.inLinked("Messages") {
@@ -155,44 +156,26 @@ func (c *call) askTurns() ([]chatTurn, error) {
 	return turnsOf(v)
 }
 
-// askMessages is what an ask with Messages sends, and in which chat (the
-// user, 2026-11-03: "we have session right ? If no session, method 1 seem
-// pretty", "But if it is have session connected node, is methon 2"):
-//   - into a chat that goes on, a Browser Chat Session's kept one or a
-//     chat's link, only the newest message: the chat has the turns before it
-//     (method 2);
-//   - into a new chat, the whole conversation as one prompt (method 1), as
-//     with no Chat Link, or a session's first ask, whose chat then has it;
-//   - a conversation at its start (no assistant message) while the session
-//     already keeps a chat goes to a new chat, which the session keeps from
-//     then on, so two of the client's conversations do not mix.
-func (c *call) askMessages(turns []chatTurn, chat, session string) (string, string, error) {
-	switch {
-	case chat == "":
-		c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Messages: the whole conversation (%s) as one prompt, in a new chat", messages(len(turns)))
-		return "", conversationPrompt(turns), nil
-	case session != "" && newConversation(turns):
-		c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Messages: a new conversation (no assistant message yet): a new chat rather than the session's %s, which it keeps from now on", chat)
-		return "", conversationPrompt(turns), nil
-	}
-	turn := newTurn(turns)
-	if turn == "" {
-		return "", "", errors.New("Messages: nothing after the last assistant message to send")
-	}
-	c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Messages: only the newest message, into the chat %s, which has the turns before it", chat)
-	return chat, turn, nil
+// stepNotes is a step's log as san_ai_bridge's Log: what an ask sends where
+// and why, and what it corrected.
+type stepNotes struct{ c *call }
+
+func (n stepNotes) Infof(format string, args ...any) {
+	n.c.logf(v1.LogLevel_LOG_LEVEL_INFO, format, args...)
 }
+
+func (n stepNotes) Warnf(format string, args ...any) {
+	n.c.logf(v1.LogLevel_LOG_LEVEL_WARNING, format, args...)
+}
+
+func (c *call) notes() bridge.Log { return stepNotes{c} }
 
 // errChatGone is an ask whose chat link opened no chat.
 var errChatGone = errors.New("the chat is not there")
 
 // chatGone says whether San Remote found no chat at an ask's link: it was
-// deleted on the site, or is another account's (san_remote's ErrChatGone,
-// NotFound).
-func chatGone(err error) bool {
-	var ce *connect.Error
-	return errors.As(err, &ce) && ce.Code() == connect.CodeNotFound && strings.Contains(ce.Message(), "the chat is not there")
-}
+// deleted on the site, or is another account's.
+var chatGone = bridge.ChatGone
 
 // chatLink reads the step's Chat Link on site: the chat to go on in, empty
 // for a new one, and the Browser Chat Session's session when it is one.

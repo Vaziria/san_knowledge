@@ -1,68 +1,124 @@
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
   type AttachResponse,
+  type BrowserSchema,
+  type CloseTabRequest,
   type ExecRequest,
+  type FocusTabRequest,
+  type ListTabsRequest,
+  type NavigateRequest,
+  type OpenTabRequest,
   type ReplyRequestSchema,
+  type ScreenshotRequest,
   World,
 } from '../gen/san/remote/v1/remote_pb';
-import { extensionPage, userScriptsAllowed } from '../settings';
+import { type From, logCommand, logReply } from '../log';
+import { browserId, extensionPage, loadSettings, userScriptsAllowed } from '../settings';
 
-export type Result = MessageInitShape<typeof ReplyRequestSchema>['result'];
+// The browser commands of RemoteService, carried out in this browser. This
+// one implementation serves both ways in: the hub's Attach stream (index.ts)
+// and RemoteService called over a chrome.runtime port by a website
+// (services.ts). Both call carryOut, so both are run and logged the same way.
+// A request's browser field is not read here: on the hub it picks the
+// browser, and over a port it is this browser.
+
+export type Command = AttachResponse['command'];
+export type Result = NonNullable<MessageInitShape<typeof ReplyRequestSchema>['result']>;
 
 const defaultTimeout = 30_000;
 
-// run carries out one command from the server.
-export async function run(cmd: AttachResponse['command']): Promise<Result> {
+// carryOut runs one command and logs it, with its reply, for the side panel.
+// It does not throw: a failure is the result's error.
+export async function carryOut(id: string, cmd: Command, from: From): Promise<Result> {
+  const entry = await logCommand(id, cmd, from);
+  let result: Result;
+  try {
+    result = await run(cmd);
+  } catch (e) {
+    result = { case: 'error', value: e instanceof Error ? e.message : String(e) };
+  }
+  await logReply(entry, result);
+  return result;
+}
+
+async function run(cmd: Command): Promise<Result> {
   switch (cmd.case) {
     case 'listTabs':
-      return { case: 'listTabs', value: { tabs: (await chrome.tabs.query({})).map(toTab) } };
-    case 'openTab': {
-      const { url, background, timeoutMs, focus, newWindow } = cmd.value;
-      const tab = await load(async () => {
-        if (newWindow) {
-          // The size of the window in use, not state 'maximized': on Windows
-          // a window created maximized came out 0x0 and stayed hidden.
-          const cur = await chrome.windows.getLastFocused();
-          const w = await chrome.windows.create({ url, focused: focus, left: cur.left, top: cur.top, width: cur.width, height: cur.height });
-          if (!w) throw new Error('Chrome did not open a window');
-          return w.tabs?.[0] ?? (await chrome.tabs.query({ windowId: w.id }))[0];
-        }
-        const tab = await chrome.tabs.create({ url, active: !background });
-        if (focus) await chrome.windows.update(tab.windowId, { focused: true });
-        return tab;
-      }, timeoutMs);
-      return { case: 'openTab', value: { tab: toTab(tab) } };
-    }
-    case 'focusTab': {
-      const tab = await target(cmd.value.tabId);
-      await chrome.tabs.update(tab.id!, { active: true });
-      await chrome.windows.update(tab.windowId, { focused: true });
-      if ((await chrome.windows.get(tab.windowId)).state === 'minimized') {
-        await chrome.windows.update(tab.windowId, { state: 'normal' });
-      }
-      return { case: 'focusTab', value: { tab: toTab(await chrome.tabs.get(tab.id!)) } };
-    }
-    case 'screenshot': {
-      const tab = await target(cmd.value.tabId);
-      if (!tab.active) await chrome.tabs.update(tab.id!, { active: true });
-      const url = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
-      const png = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-      return { case: 'screenshot', value: { png } };
-    }
-    case 'navigate': {
-      const { url, timeoutMs } = cmd.value;
-      const id = (await target(cmd.value.tabId)).id!;
-      const tab = await load(() => chrome.tabs.update(id, { url }) as Promise<chrome.tabs.Tab>, timeoutMs);
-      return { case: 'navigate', value: { tab: toTab(tab) } };
-    }
+      return { case: 'listTabs', value: await listTabs(cmd.value) };
+    case 'openTab':
+      return { case: 'openTab', value: await openTab(cmd.value) };
+    case 'focusTab':
+      return { case: 'focusTab', value: await focusTab(cmd.value) };
+    case 'screenshot':
+      return { case: 'screenshot', value: await screenshot(cmd.value) };
+    case 'navigate':
+      return { case: 'navigate', value: await navigate(cmd.value) };
     case 'closeTab':
-      if (!cmd.value.tabId) throw new Error('closing a tab needs its id');
-      await chrome.tabs.remove(cmd.value.tabId);
-      return { case: 'closeTab', value: {} };
+      return { case: 'closeTab', value: await closeTab(cmd.value) };
     case 'exec':
       return { case: 'exec', value: await exec(cmd.value) };
   }
   throw new Error(`unknown command ${cmd.case}`);
+}
+
+// thisBrowser is this browser as ListBrowsers lists it over a port, where it
+// is the only one. attached_at stays empty: nothing is attached there.
+export async function thisBrowser(): Promise<MessageInitShape<typeof BrowserSchema>> {
+  const { name } = await loadSettings();
+  return { id: await browserId(), name, userAgent: navigator.userAgent, extensionVersion: chrome.runtime.getManifest().version };
+}
+
+async function listTabs(_req: ListTabsRequest) {
+  return { tabs: (await chrome.tabs.query({})).map(toTab) };
+}
+
+async function openTab(req: OpenTabRequest) {
+  const { url, background, timeoutMs, focus, newWindow } = req;
+  const tab = await load(async () => {
+    if (newWindow) {
+      // The size of the window in use, not state 'maximized': on Windows
+      // a window created maximized came out 0x0 and stayed hidden.
+      const cur = await chrome.windows.getLastFocused();
+      const w = await chrome.windows.create({ url, focused: focus, left: cur.left, top: cur.top, width: cur.width, height: cur.height });
+      if (!w) throw new Error('Chrome did not open a window');
+      return w.tabs?.[0] ?? (await chrome.tabs.query({ windowId: w.id }))[0];
+    }
+    const tab = await chrome.tabs.create({ url, active: !background });
+    if (focus) await chrome.windows.update(tab.windowId, { focused: true });
+    return tab;
+  }, timeoutMs);
+  return { tab: toTab(tab) };
+}
+
+async function focusTab(req: FocusTabRequest) {
+  const tab = await target(req.tabId);
+  await chrome.tabs.update(tab.id!, { active: true });
+  await chrome.windows.update(tab.windowId, { focused: true });
+  if ((await chrome.windows.get(tab.windowId)).state === 'minimized') {
+    await chrome.windows.update(tab.windowId, { state: 'normal' });
+  }
+  return { tab: toTab(await chrome.tabs.get(tab.id!)) };
+}
+
+async function screenshot(req: ScreenshotRequest) {
+  const tab = await target(req.tabId);
+  if (!tab.active) await chrome.tabs.update(tab.id!, { active: true });
+  const url = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  const png = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  return { png };
+}
+
+async function navigate(req: NavigateRequest) {
+  const { url, timeoutMs } = req;
+  const id = (await target(req.tabId)).id!;
+  const tab = await load(() => chrome.tabs.update(id, { url }) as Promise<chrome.tabs.Tab>, timeoutMs);
+  return { tab: toTab(tab) };
+}
+
+async function closeTab(req: CloseTabRequest) {
+  if (!req.tabId) throw new Error('closing a tab needs its id');
+  await chrome.tabs.remove(req.tabId);
+  return {};
 }
 
 // target is the tab with this id, or with 0 the active tab of the focused window.

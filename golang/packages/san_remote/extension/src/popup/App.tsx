@@ -1,20 +1,13 @@
+import { timestampDate } from '@bufbuild/protobuf/wkt';
 import { Alert, Box, Button, Field, HStack, Heading, Input, Stack, Text } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
-import {
-  type Settings,
-  type Status,
-  extensionPage,
-  loadSettings,
-  loadStatus,
-  saveSettings,
-  userScriptsAllowed,
-} from '../settings';
+import { extension, useStatus } from '../client';
+import { State, type Status } from '../gen/san/remote/extension/v1/extension_pb';
+import { type Settings, extensionPage, loadSettings, saveSettings, userScriptsAllowed } from '../settings';
 import { StatusBadge } from '../ui';
 
-type OnChanged = Parameters<typeof chrome.storage.onChanged.addListener>[0];
-
 export function App() {
-  const [status, setStatus] = useState<Status>();
+  const status = useStatus();
   const [saved, setSaved] = useState<Settings>();
   const [form, setForm] = useState<Settings>({ server: '', name: '' });
   const [windowId, setWindowId] = useState<number>();
@@ -24,18 +17,13 @@ export function App() {
     // Known before the click: sidePanel.open must be called straight from the
     // click, without waiting on anything first.
     void chrome.windows.getCurrent().then((w) => setWindowId(w.id));
-    // Wakes the service worker, which attaches if it is not attached yet.
-    chrome.runtime.sendMessage('attach').catch(() => {});
+    // Attaches now if the worker is not attached yet, rather than at its next
+    // retry, so the popup shows a fresh status.
+    extension.reattach({}).catch(() => {});
     void loadSettings().then((s) => {
       setSaved(s);
       setForm(s);
     });
-    void loadStatus().then(setStatus);
-    const onChanged: OnChanged = (changes, area) => {
-      if (area === 'session' && changes.status) setStatus(changes.status.newValue as Status);
-    };
-    chrome.storage.onChanged.addListener(onChanged);
-    return () => chrome.storage.onChanged.removeListener(onChanged);
   }, []);
 
   const dirty = saved !== undefined && (form.server !== saved.server || form.name !== saved.name);
@@ -102,16 +90,16 @@ export function App() {
 }
 
 function StatusText({ status }: { status?: Status }) {
-  if (!status) return <Text color="fg.muted">Starting…</Text>;
-  const since = new Date(status.since).toLocaleTimeString();
-  if (status.state === 'connected') {
+  if (!status || status.state === State.UNSPECIFIED) return <Text color="fg.muted">Starting…</Text>;
+  const since = status.since ? timestampDate(status.since).toLocaleTimeString() : '';
+  if (status.state === State.CONNECTED) {
     return (
       <Text color="fg.muted" fontSize="sm">
         Attached to {status.server} since {since}.
       </Text>
     );
   }
-  if (status.state === 'connecting') {
+  if (status.state === State.CONNECTING) {
     return (
       <Text color="fg.muted" fontSize="sm">
         Connecting to {status.server}…

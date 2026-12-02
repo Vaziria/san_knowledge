@@ -14,5 +14,15 @@
   },
   "side_panel": { "default_path": "sidepanel.html" },
   "permissions": ["userScripts", "tabs", "alarms", "storage", "sidePanel"],
-  "host_permissions": ["<all_urls>"]
+  "host_permissions": ["<all_urls>"],
+  "externally_connectable": {
+    "matches": [
+      "http://localhost/*",
+      "https://localhost/*",
+      "http://127.0.0.1/*",
+      "https://127.0.0.1/*",
+      "http://[::1]/*",
+      "https://[::1]/*"
+    ]
+  }
 }

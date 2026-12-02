@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package san.remote.extension.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// ExtensionService is served by the San Remote extension's service worker to
+// the extension's own popup and side panel, over chrome.runtime ports
+// (@wargasipil/connectrpc-service-worker), not over HTTP. Websites and
+// content scripts cannot call it. It is TypeScript only: buf.gen.yaml keeps
+// it out of the Go plugins.
+service ExtensionService {
+  // GetStatus is the worker's link to san_remote serve (the hub).
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
+  // WatchStatus sends the current status first, then each change.
+  rpc WatchStatus(WatchStatusRequest) returns (stream WatchStatusResponse);
+  // WatchLog sends the log so far first, then each new command and each
+  // reply, from the hub and from websites alike.
+  rpc WatchLog(WatchLogRequest) returns (stream WatchLogResponse);
+  // ClearLog empties the log. Watchers get an empty reset.
+  rpc ClearLog(ClearLogRequest) returns (ClearLogResponse);
+  // Reattach attaches to the hub now when the worker is not attached or
+  // attaching, instead of waiting for the next retry. A live link is kept.
+  rpc Reattach(ReattachRequest) returns (ReattachResponse);
+}
+
+enum State {
+  // The worker has only just started.
+  STATE_UNSPECIFIED = 0;
+  STATE_CONNECTING = 1;
+  STATE_CONNECTED = 2;
+  STATE_DISCONNECTED = 3;
+}
+
+message Status {
+  State state = 1;
+  // The hub's URL, from the extension's settings.
+  string server = 2;
+  // When it entered this state.
+  google.protobuf.Timestamp since = 3;
+  // The hub's last ping, while connected.
+  google.protobuf.Timestamp last_ping = 4;
+  // Why it is disconnected.
+  string error = 5;
+}
+
+message GetStatusRequest {}
+
+message GetStatusResponse {
+  Status status = 1;
+}
+
+message WatchStatusRequest {}
+
+message WatchStatusResponse {
+  Status status = 1;
+}
+
+// Path is the way a command reached the extension.
+enum Path {
+  PATH_UNSPECIFIED = 0;
+  // Down the Attach stream from san_remote serve.
+  PATH_HUB = 1;
+  // From a website, called over a chrome.runtime port.
+  PATH_WEBSITE = 2;
+}
+
+enum EntryState {
+  ENTRY_STATE_UNSPECIFIED = 0;
+  ENTRY_STATE_RUNNING = 1;
+  ENTRY_STATE_OK = 2;
+  ENTRY_STATE_ERROR = 3;
+}
+
+// LogEntry is one command and its reply.
+message LogEntry {
+  // The hub's command id, or one made for a website call.
+  string id = 1;
+  // The RemoteService method: exec, openTab, navigate, closeTab, listTabs,
+  // focusTab, screenshot, listBrowsers.
+  string kind = 2;
+  Path path = 3;
+  // The calling website's origin (http://127.0.0.1:5173); empty for the hub.
+  string origin = 4;
+  // When it arrived.
+  google.protobuf.Timestamp at = 5;
+  // One line: the tab, the world, the url.
+  string summary = 6;
+  // exec: its code; otherwise the request as JSON.
+  string request = 7;
+  EntryState state = 8;
+  // How long it took, once answered.
+  optional int32 duration_ms = 9;
+  // exec: its result; otherwise the answer as JSON; or the error. Unset
+  // while it runs.
+  optional string reply = 10;
+}
+
+message WatchLogRequest {}
+
+message WatchLogResponse {
+  // True on the first message and after ClearLog: entries is then the whole
+  // log, oldest first. Otherwise entries are new, or a newer state of one
+  // already sent (the same id), which replaces it. The worker keeps the
+  // newest 200.
+  bool reset = 1;
+  repeated LogEntry entries = 2;
+}
+
+message ClearLogRequest {}
+
+message ClearLogResponse {}
+
+message ReattachRequest {}
+
+message ReattachResponse {}

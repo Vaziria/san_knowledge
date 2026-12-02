@@ -1,15 +1,25 @@
 import { type Client, ConnectError, createClient } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
+import { serveServiceWorker } from '@wargasipil/connectrpc-service-worker';
 import { type AttachResponse, BrowserService } from '../gen/san/remote/v1/remote_pb';
-import { clearLog, logCommand, logReply } from '../log';
-import { browserId, loadSettings, saveStatus } from '../settings';
-import { type Result, run } from './commands';
+import { browserId, loadSettings } from '../settings';
+import { allowLoopback, requestGate } from './access';
+import { carryOut } from './commands';
+import { routes } from './services';
+import { setLink } from './status';
 
 // The service worker attaches to san_remote and runs the commands that come
 // down the Attach stream. Chrome stops an idle worker after 30s, and any
 // extension API call resets that timer, so each ping (every 20s) saves the
 // status. When the worker was stopped anyway, or the server is not running,
 // the "reattach" alarm wakes it every 30s to try again.
+//
+// It also serves Connect services over chrome.runtime ports (services.ts):
+// ExtensionService to its own popup and side panel, and RemoteService, the
+// same commands, to websites on this computer's loopback (access.ts). This
+// runs first, at the top level: a call that wakes a stopped worker only
+// reaches listeners added while the script first runs.
+serveServiceWorker({ routes: routes(() => void attach()), allowOrigins: allowLoopback, requestGate });
 
 let current: AbortController | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +34,7 @@ async function attach(): Promise<void> {
   // Binary, because it skips fields this build does not know, so a newer
   // server works before the extension is reloaded. JSON would refuse them.
   const client = createClient(BrowserService, createConnectTransport({ baseUrl: server, useBinaryFormat: true }));
-  await saveStatus({ state: 'connecting', server, since: Date.now() });
+  await setLink({ state: 'connecting', server, since: Date.now() });
   let error: string;
   try {
     const stream = client.attach(
@@ -41,7 +51,7 @@ async function attach(): Promise<void> {
       if (msg.command.case === 'ping') {
         since ||= Date.now();
         backoff = 1000;
-        await saveStatus({ state: 'connected', server, since, lastPing: Date.now() });
+        await setLink({ state: 'connected', server, since, lastPing: Date.now() });
         continue;
       }
       void answer(client, msg);
@@ -53,20 +63,14 @@ async function attach(): Promise<void> {
     if (current === abort) current = undefined;
   }
   if (abort.signal.aborted) return; // the settings changed, and a new attach has started
-  await saveStatus({ state: 'disconnected', server, since: Date.now(), error });
+  await setLink({ state: 'disconnected', server, since: Date.now(), error });
   retry = setTimeout(() => void attach(), backoff);
   backoff = Math.min(backoff * 2, 30_000);
 }
 
+// answer runs one command from the hub, with the code websites' calls use too.
 async function answer(client: Client<typeof BrowserService>, msg: AttachResponse): Promise<void> {
-  const entry = await logCommand(msg);
-  let result: Result;
-  try {
-    result = await run(msg.command);
-  } catch (e) {
-    result = { case: 'error', value: e instanceof Error ? e.message : String(e) };
-  }
-  await logReply(entry, result);
+  const result = await carryOut(msg.commandId, msg.command, { path: 'hub' });
   try {
     await client.reply({ commandId: msg.commandId, result });
   } catch (e) {
@@ -76,12 +80,6 @@ async function answer(client: Client<typeof BrowserService>, msg: AttachResponse
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'reattach') void attach();
-});
-// The popup asks to attach on open, so it shows a fresh status; the side
-// panel asks to clear the log, which only the worker writes.
-chrome.runtime.onMessage.addListener((msg) => {
-  if (msg === 'attach') void attach();
-  if (msg === 'clear-log') void clearLog();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && ('server' in changes || 'name' in changes)) {

@@ -5,14 +5,21 @@ managed:
     - file_option: go_package_prefix
       value: github.com/wargasipil/san_remote/gen
 plugins:
+  # ExtensionService (san.remote.extension.v1) is served by the extension's
+  # service worker to its own pages, so it is TypeScript only.
   - local: protoc-gen-go
     out: gen
     opt: paths=source_relative
+    exclude_types:
+      - san.remote.extension.v1
   - local: protoc-gen-connect-go
     out: gen
     opt: paths=source_relative
-  # The extension's client (extension/, in this package). It only talks
-  # BrowserService; the site services (Threads, X, Facebook, Vidara, Medium,
+    exclude_types:
+      - san.remote.extension.v1
+  # The extension (extension/, in this package). It talks BrowserService to
+  # the hub, and serves RemoteService and ExtensionService over
+  # chrome.runtime ports; the site services (Threads, X, Facebook, Vidara, Medium,
   # LinkedIn, TikTok, ChatGPT, Gemini, Grok, Claude, YouTube, Telegram, Instagram,
   # Shopee, Google Maps, Google Trends)
   # stay on the Go side.

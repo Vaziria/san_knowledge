@@ -8,6 +8,7 @@ reusable service and SDK client that can use in other golang code").
 
 ```
 your Go code ──sdk (Connect)──▶ site services (api, :7478) ──▶ hub (serve, :7476) ◀── extension ──▶ tab
+a web page on loopback ──RemoteService over chrome.runtime ports──────────────────────▶ extension ──▶ tab
 ```
 
 - **The hub** (`hub/`, served on 127.0.0.1:7476): the extension attaches to
@@ -23,8 +24,9 @@ your Go code ──sdk (Connect)──▶ site services (api, :7478) ──▶ h
 - **The client SDK** (this folder's `san_remote` package): `NewClient`, one
   accessor per service.
 - **`protos/` and `gen/`**: the Connect API; `buf generate` here writes the
-  Go code into `gen/` and the extension's TypeScript client into
-  `extension/src/gen/`.
+  Go code into `gen/` and the extension's TypeScript into
+  `extension/src/gen/`. ExtensionService (`protos/san/remote/extension/v1`)
+  is TypeScript only: `buf.gen.yaml` keeps it out of the Go plugins.
 - **`extension/`**: the Chrome/Edge extension (TypeScript, Vite). Its own
   empty `go.mod` keeps Go tooling out of its `node_modules`.
 - **`hubtest/`, `pagetest/`**: fake browsers and pages for tests.
@@ -151,6 +153,21 @@ code in the browsers and post as you). A program that runs one site's steps
 itself, as the CLI does, can use a site package directly (a
 `sites/threads.Service` on a hub's RemoteService client; see the app's
 `cmd/san_remote/threads.go`).
+
+## From a web page, through the extension
+
+The extension's service worker serves RemoteService itself too (`ListTabs`,
+`OpenTab`, `Navigate`, `CloseTab`, `FocusTab`, `Screenshot`, `Exec`, and
+`ListBrowsers` listing only that browser), over `chrome.runtime` ports with
+`@wargasipil/connectrpc-service-worker`, to any page served on this
+computer's loopback: http or https on `localhost`, `127.0.0.1` or `[::1]`,
+any port. No `serve` is needed for that. The commands run the same code as
+the hub's, and both kinds show in the extension's debug panel. A page calls
+it with `createServiceWorkerTransport({ extensionId:
+'kmlmiiljeiakjbilabmpdiegmoagkmkg' })` and a RemoteService client; see
+[extension/README.md](extension/README.md#calling-from-a-website). Any page
+served on this machine's loopback can then run code in the signed-in
+browser.
 
 ## Development
 

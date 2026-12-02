@@ -1,8 +1,11 @@
 // Shared by the service worker and the popup. The settings live in
-// chrome.storage.local; the connection status in chrome.storage.session,
-// written by the service worker and shown by the popup.
+// chrome.storage.local: the popup writes them, and the worker attaches again
+// when they change.
 
-export const defaultServer = 'http://127.0.0.1:7476';
+// The hub the extension attaches to until the popup sets another. A test
+// build points it elsewhere (VITE_DEFAULT_SERVER=http://127.0.0.1:<port> npm
+// run build), so a throwaway browser never attaches to the real hub.
+export const defaultServer: string = import.meta.env.VITE_DEFAULT_SERVER || 'http://127.0.0.1:7476';
 
 export interface Settings {
   server: string;
@@ -33,25 +36,6 @@ export async function browserId(): Promise<string> {
   const id = crypto.randomUUID();
   await chrome.storage.local.set({ browserId: id });
   return id;
-}
-
-export interface Status {
-  state: 'connecting' | 'connected' | 'disconnected';
-  server: string;
-  // When it entered this state, in ms.
-  since: number;
-  // The server's last ping, while connected.
-  lastPing?: number;
-  error?: string;
-}
-
-export async function loadStatus(): Promise<Status | undefined> {
-  const { status } = await chrome.storage.session.get('status');
-  return status as Status | undefined;
-}
-
-export function saveStatus(status: Status): Promise<void> {
-  return chrome.storage.session.set({ status });
 }
 
 // userScriptsAllowed says whether "Allow User Scripts" is on for the

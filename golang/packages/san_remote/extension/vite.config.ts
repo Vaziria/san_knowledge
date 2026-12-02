@@ -7,6 +7,11 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   base: './',
+  // One copy of Connect and protobuf in the bundle. While
+  // @wargasipil/connectrpc-service-worker comes from the submodule folder
+  // (a file: dependency), its imports would otherwise resolve to the
+  // submodule's own node_modules.
+  resolve: { dedupe: ['@connectrpc/connect', '@bufbuild/protobuf'] },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

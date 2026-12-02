@@ -9,6 +9,7 @@ require (
 	github.com/mstrYoda/goraphdb v0.0.0-20260220134623-01eff165f35c
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/urfave/cli/v3 v3.14.0
+	github.com/wargasipil/san_ai_bridge v0.0.0
 	github.com/wargasipil/san_backtest v0.0.0
 	github.com/wargasipil/san_exness v0.0.0
 	github.com/wargasipil/san_message v0.0.0
@@ -87,6 +88,8 @@ replace github.com/wargasipil/san_research => ../../packages/san_research
 replace github.com/wargasipil/san_message => ../../packages/san_message
 
 replace github.com/wargasipil/san_remote => ../../packages/san_remote
+
+replace github.com/wargasipil/san_ai_bridge => ../../packages/san_ai_bridge
 
 replace github.com/wargasipil/san_vidara => ../../packages/san_vidara
 

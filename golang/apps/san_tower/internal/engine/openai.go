@@ -4,16 +4,11 @@ import (
 	"bytes"
 	"cmp"
 	"context"
-	"crypto/rand"
-	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +19,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	bridge "github.com/wargasipil/san_ai_bridge"
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/store"
 )
@@ -32,19 +28,25 @@ import (
 // that can configure port and listen host, and can connected to any ai chat
 // browser node in tower ?"). An OpenAI API step of a workflow switched on is
 // an HTTP server that speaks OpenAI's chat API: GET /v1/models and POST
-// /v1/chat/completions, streamed or not, with tools (openaitools.go) and
-// images (openaiimages.go). Each request starts a run from
-// the step, and the run's OpenAI Reply answers it. Linked to the Messages of
-// a browser ask (ChatGPT, Gemini, Grok, Claude on claude.ai; browserchat.go), any
-// OpenAI client talks with those sites through the tower. How a request's
-// conversation reaches the chat (the user: "we have session right ? If no
-// session, method 1 seem pretty", "But if it is have session connected node,
-// is methon 2"):
+// /v1/chat/completions, streamed or not, with tools and images. Each
+// request starts a run from the step, and the run's OpenAI Reply answers
+// it. Linked to the Messages of a browser ask (ChatGPT, Gemini, Grok,
+// Claude on claude.ai; browserchat.go), any OpenAI client talks with those
+// sites through the tower. How a request's conversation reaches the chat
+// (the user: "we have session right ? If no session, method 1 seem pretty",
+// "But if it is have session connected node, is methon 2"):
 //   - method 1, with no Browser Chat Session's kept chat: the whole
 //     conversation as one prompt, in a new chat each request, as stateless as
 //     the real API;
 //   - method 2, into a session's kept chat, which remembers the turns before:
 //     only the newest message.
+//
+// The protocol itself (the server and its answers, the messages, the
+// emulated tool calls, the images) is the package san_ai_bridge, which the
+// standalone bridge serves too (the user, 2026-12-02: "yes" to 1a 2a 3a:
+// one copy of the code). The engine keeps the trigger and the runs: an
+// openAIServer is the bridge's Backend, starting a run per request and
+// waiting for its OpenAI Reply, one request at a time per step.
 
 const (
 	OpenAIAPI   = "openai-api"
@@ -58,20 +60,13 @@ const (
 	openAIPort    = "7480"
 	openAIModel   = "browser-chat"
 	openAITimeout = 10 * time.Minute
-	// maxOpenAIBody bounds a request's body: a long conversation is still
-	// far below it.
-	maxOpenAIBody = 32 << 20
 )
-
-// openAIKeepAlive is how often a streamed answer still to come sends an SSE
-// comment, so a client or proxy does not give up on a quiet connection.
-var openAIKeepAlive = 15 * time.Second
 
 var openAIKinds = []*kind{
 	{
 		StepKind: &v1.StepKind{
 			Kind: OpenAIAPI, Title: "OpenAI API", Category: "AI", Group: "OpenAI API",
-			Description: "Serves an OpenAI-compatible chat API at http://Host:Port/v1 while the workflow is switched on (GET /v1/models, POST /v1/chat/completions, streamed or not, with tools): each request starts a run, and the run's OpenAI Reply answers it. Messages is the conversation (images in it saved as files for the run), for a ChatGPT, Gemini, Grok or Claude (Browser) Ask's Messages; Tools the request's tools, tool_choice and parallel_tool_calls (null without tools), for the Ask's Tools; Prompt all of it as one labelled text; Last Message the newest user message; Model the model asked for; Request the request's JSON. With API Key set, a request needs Authorization: Bearer <key>. Requests run one at a time, each answered within Timeout (10m).",
+			Description: "Serves an OpenAI-compatible chat API at http://Host:Port/v1 while the workflow is switched on (GET /v1/models, POST /v1/chat/completions, streamed or not, with tools): each request starts a run, and the run's OpenAI Reply answers it. Messages is the conversation (images in it saved as files for the run), for a ChatGPT, Gemini, Grok or Claude (Browser) Ask's Messages; Tools the request's tools, tool_choice and parallel_tool_calls (null without tools), for the Ask's Tools; Prompt all of it as one labelled text; Last Message the newest user message; Model the model asked for; Request the request's JSON. With API Key set, a request needs Authorization: Bearer *** Requests run one at a time, each answered within Timeout (10m).",
 			Outputs:     []*v1.Socket{sock("Event", Event), sock("Messages", Object), sock("Tools", Object), sock("Prompt", Text), sock("Last Message", Text), sock("Model", Text), sock("Request", Object)},
 			Settings: []*v1.Setting{
 				{Name: "Host", Placeholder: "127.0.0.1: this computer only"},
@@ -94,345 +89,21 @@ var openAIKinds = []*kind{
 	},
 }
 
-// chatTurn is a message of a conversation, its content as text. An
-// assistant's message may have tool calls, and a tool message is the result
-// of the call ToolCallID, of the tool Name (openaitools.go). Images are the
-// files of the message's images, [image n] in its text (openaiimages.go);
-// refs are a request's images until they are saved.
-type chatTurn struct {
-	Role       string     `json:"role"`
-	Content    string     `json:"content"`
-	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
-	ToolCallID string     `json:"tool_call_id,omitempty"`
-	Name       string     `json:"name,omitempty"`
-	Images     []string   `json:"images,omitempty"`
-	refs       []imageRef
-}
-
-// chatRequest is what the engine reads of a chat completion request; spec
-// is its tools, read (nil without).
-type chatRequest struct {
-	Model         string            `json:"model"`
-	Messages      []json.RawMessage `json:"messages"`
-	Stream        bool              `json:"stream"`
-	StreamOptions *struct {
-		IncludeUsage bool `json:"include_usage"`
-	} `json:"stream_options"`
-	toolFields
-	spec *toolSpec
-}
-
 // openAIRun is an OpenAI API run's data: the request's id, the model asked
 // for, the conversation, its tools as the request gave them, and the
 // request's body as it came.
 type openAIRun struct {
-	ID       string     `json:"id"`
-	Model    string     `json:"model"`
-	Messages []chatTurn `json:"messages"`
-	toolFields
+	ID       string           `json:"id"`
+	Model    string           `json:"model"`
+	Messages []bridge.Message `json:"messages"`
+	bridge.ToolFields
 	Request json.RawMessage `json:"request,omitempty"`
 }
 
-var errNoTurns = errors.New("give at least one message")
-
-// parseTurns reads a conversation's messages: each a role (developer, the
-// newer clients' name for system, is system; function, the old name for
-// tool, is tool), its content as text, its images, an assistant's tool
-// calls, and the call a tool message answers, whose tool's name it takes
-// when it has none. files says the messages may name image files
-// (images), as the tower's own Messages do; a request's may not, or a
-// client could have the tower send any image on this computer to a chat.
-func parseTurns(raw []json.RawMessage, files bool) ([]chatTurn, error) {
-	if len(raw) == 0 {
-		return nil, errNoTurns
-	}
-	turns := make([]chatTurn, 0, len(raw))
-	called := map[string]string{} // a call's tool, by the call's id
-	images := 0                   // the conversation's, so far
-	for i, r := range raw {
-		var m struct {
-			Role       string            `json:"role"`
-			Content    json.RawMessage   `json:"content"`
-			ToolCalls  []json.RawMessage `json:"tool_calls"`
-			ToolCallID string            `json:"tool_call_id"`
-			Name       string            `json:"name"`
-			Images     []string          `json:"images"`
-		}
-		if err := json.Unmarshal(r, &m); err != nil {
-			return nil, fmt.Errorf("messages[%d]: give an object with role and content", i)
-		}
-		role := strings.ToLower(strings.TrimSpace(m.Role))
-		switch role {
-		case "":
-			return nil, fmt.Errorf("messages[%d].role is empty", i)
-		case "developer":
-			role = "system"
-		case "function":
-			role = "tool"
-		}
-		text, refs, err := contentOf(m.Content, &images)
-		if err != nil {
-			return nil, fmt.Errorf("messages[%d].content: %w", i, err)
-		}
-		t := chatTurn{Role: role, Content: text, refs: refs}
-		if files {
-			for _, p := range m.Images {
-				if p = strings.TrimSpace(p); !filepath.IsAbs(p) {
-					return nil, fmt.Errorf("messages[%d].images: %q is not an absolute path", i, p)
-				}
-				t.Images = append(t.Images, p)
-			}
-		}
-		for j, tc := range m.ToolCalls {
-			id, name, args, _, err := readCall(tc)
-			if err != nil {
-				return nil, fmt.Errorf("messages[%d].tool_calls[%d]: %v", i, j, err)
-			}
-			t.ToolCalls = append(t.ToolCalls, toolCall{ID: id, Type: "function", Function: toolFunction{Name: name, Arguments: args}})
-			if id != "" {
-				called[id] = name
-			}
-		}
-		if role == "tool" {
-			t.ToolCallID, t.Name = strings.TrimSpace(m.ToolCallID), strings.TrimSpace(m.Name)
-			if t.Name == "" {
-				t.Name = called[t.ToolCallID]
-			}
-		}
-		turns = append(turns, t)
-	}
-	return turns, nil
-}
-
-// contentOf is a message's content as text, and its images: a string, or a
-// list of parts whose text parts ({"type": "text", "text": ...}) are joined
-// by line breaks, each image part ({"type": "image_url", "image_url":
-// {"url": ...}}, or the Responses API's input_image) being [image n] there,
-// n counted over the conversation (images); other parts, such as audio, are
-// left out. No content, as an assistant's tool call has, is empty.
-func contentOf(raw json.RawMessage, images *int) (string, []imageRef, error) {
-	raw = bytes.TrimSpace(raw)
-	if len(raw) == 0 || string(raw) == "null" {
-		return "", nil, nil
-	}
-	var s string
-	if json.Unmarshal(raw, &s) == nil {
-		return s, nil, nil
-	}
-	var parts []struct {
-		Type     string          `json:"type"`
-		Text     *string         `json:"text"`
-		ImageURL json.RawMessage `json:"image_url"`
-	}
-	if err := json.Unmarshal(raw, &parts); err != nil {
-		return "", nil, errors.New("give text, or a list of text and image_url parts")
-	}
-	var texts []string
-	var refs []imageRef
-	for j, p := range parts {
-		switch {
-		case p.Text != nil:
-			texts = append(texts, *p.Text)
-		case p.Type == "image_url" || p.Type == "input_image" || (p.Type == "" && len(p.ImageURL) > 0):
-			link, err := partImage(p.ImageURL)
-			if err != nil {
-				return "", nil, fmt.Errorf("[%d].image_url: %w", j, err)
-			}
-			*images++
-			refs = append(refs, imageRef{N: *images, URL: link})
-			texts = append(texts, fmt.Sprintf("[image %d]", *images))
-		}
-	}
-	return strings.Join(texts, "\n"), refs, nil
-}
-
-// parseChatRequest reads a chat completion request's body, its tools and
-// its conversation, which must have a user message with text or an image.
-// files says its messages may name image files (parseTurns): the tower's
-// own run data, not a client's request.
-func parseChatRequest(body []byte, files bool) (chatRequest, []chatTurn, error) {
-	var req chatRequest
-	if err := json.Unmarshal(body, &req); err != nil {
-		return req, nil, fmt.Errorf("the body is not a chat request's JSON: %v", err)
-	}
-	spec, err := req.toolFields.spec()
-	if err != nil {
-		return req, nil, err
-	}
-	req.spec = spec
-	turns, err := parseTurns(req.Messages, files)
-	switch {
-	case errors.Is(err, errNoTurns):
-		return req, nil, fmt.Errorf("messages: %w", err)
-	case err != nil:
-		return req, nil, err
-	}
-	i := lastUser(turns)
-	if i < 0 {
-		return req, nil, errors.New("messages: give a user message")
-	}
-	if strings.TrimSpace(turns[i].Content) == "" {
-		return req, nil, errors.New("the last user message has no text and no image")
-	}
-	return req, turns, nil
-}
-
-// lastUser is the index of the conversation's last user message, -1 when
-// it has none.
-func lastUser(turns []chatTurn) int {
-	for i := len(turns) - 1; i >= 0; i-- {
-		if turns[i].Role == "user" {
-			return i
-		}
-	}
-	return -1
-}
-
-func lastUserText(turns []chatTurn) string {
-	if i := lastUser(turns); i >= 0 {
-		return turns[i].Content
-	}
-	return ""
-}
-
-func roleLabel(role string) string {
-	switch role {
-	case "":
-		return "Message"
-	case "system":
-		return "System"
-	case "user":
-		return "User"
-	case "assistant":
-		return "Assistant"
-	}
-	return strings.ToUpper(role[:1]) + role[1:]
-}
-
-// conversationNote heads a conversation written as one prompt, and
-// resultsNote one that ends with tool results: with "Answer only the last
-// User message" there, ChatGPT asked for the same tools again and again
-// (2026-11-03).
-const (
-	conversationNote = "The conversation so far is below, each message under its speaker's label. Answer only the last User message, as the Assistant, without a label."
-	resultsNote      = "The conversation so far is below, each message under its speaker's label. It ends with the results of the functions the Assistant asked me to run, under [Tool result ...]: use them to answer the last User message, as the Assistant, without a label."
-)
-
-// endsWithResults says whether a conversation ends with tool results, which
-// the answer is to use.
-func endsWithResults(turns []chatTurn) bool {
-	return len(turns) > 0 && turns[len(turns)-1].Role == "tool"
-}
-
-// callsOf are the conversation's tool calls, by id: what a tool result
-// answers, for its label.
-func callsOf(turns []chatTurn) map[string]toolFunction {
-	calls := map[string]toolFunction{}
-	for _, t := range turns {
-		for _, tc := range t.ToolCalls {
-			if tc.ID != "" {
-				calls[tc.ID] = tc.Function
-			}
-		}
-	}
-	return calls
-}
-
-// callLabel names a call: its id, its tool, and its arguments, cut short.
-func callLabel(id, name, args string) string {
-	s := strings.TrimSpace(id + " " + name)
-	if args != "" {
-		s += "(" + clip(args, 300) + ")"
-	}
-	return s
-}
-
-// writeTurn writes a message under its speaker's label. An assistant's tool
-// calls follow its text, each as [Tool call <id> <name>(<arguments>)]; a
-// tool's result is under [Tool result <id> <name>(<arguments>)], the
-// arguments of the call it answers.
-func writeTurn(b *strings.Builder, t chatTurn, calls map[string]toolFunction) {
-	if t.Role == "tool" {
-		fmt.Fprintf(b, "[Tool result %s]\n%s\n\n", callLabel(t.ToolCallID, t.Name, calls[t.ToolCallID].Arguments), strings.TrimSpace(t.Content))
-		return
-	}
-	text := strings.TrimSpace(t.Content)
-	for _, tc := range t.ToolCalls {
-		text = strings.TrimSpace(text + "\n[Tool call " + callLabel(tc.ID, tc.Function.Name, tc.Function.Arguments) + "]")
-	}
-	fmt.Fprintf(b, "[%s]\n%s\n\n", roleLabel(t.Role), text)
-}
-
-// conversationPrompt is the whole conversation as one prompt, for a chat
-// that has seen none of it (method 1): a lone user message as it is, else
-// each message under its speaker's label ([System], [User], [Assistant]),
-// in order, after a line asking for an answer to the last user message.
-func conversationPrompt(turns []chatTurn) string {
-	if len(turns) == 1 && turns[0].Role == "user" {
-		return strings.TrimSpace(turns[0].Content)
-	}
-	return labelledConversation(turns)
-}
-
-// labelledConversation is the conversation with each message labelled, a
-// lone one too.
-func labelledConversation(turns []chatTurn) string {
-	calls := callsOf(turns)
-	var b strings.Builder
-	if endsWithResults(turns) {
-		b.WriteString(resultsNote + "\n\n")
-	} else {
-		b.WriteString(conversationNote + "\n\n")
-	}
-	for _, t := range turns {
-		writeTurn(&b, t, calls)
-	}
-	return strings.TrimSpace(b.String())
-}
-
-// newTurn is what came after the conversation's last assistant message, for
-// a chat that has the rest (method 2): the user's newest message, or
-// messages, as they are, a blank line between; with any other message among
-// them (a system one, a tool's result), each under its label.
-func newTurn(turns []chatTurn) string {
-	last := -1
-	for i, t := range turns {
-		if t.Role == "assistant" {
-			last = i
-		}
-	}
-	rest := turns[last+1:]
-	plain := !slices.ContainsFunc(rest, func(t chatTurn) bool { return t.Role != "user" })
-	calls := callsOf(turns)
-	var b strings.Builder
-	for _, t := range rest {
-		if plain {
-			b.WriteString(strings.TrimSpace(t.Content) + "\n\n")
-		} else {
-			writeTurn(&b, t, calls)
-		}
-	}
-	return strings.TrimSpace(b.String())
-}
-
-// messages counts a conversation's messages: "1 message", "3 messages".
-func messages(n int) string {
-	if n == 1 {
-		return "1 message"
-	}
-	return fmt.Sprintf("%d messages", n)
-}
-
-// newConversation says whether a conversation is at its start: no assistant
-// message yet.
-func newConversation(turns []chatTurn) bool {
-	return !slices.ContainsFunc(turns, func(t chatTurn) bool { return t.Role == "assistant" })
-}
-
 // turnsValue is a conversation as the Messages output gives it: a list of
-// {role, content}, with tool_calls, tool_call_id and name where a message
-// has them, in OpenAI's shape, which turnsOf reads back.
-func turnsValue(turns []chatTurn) *structpb.Value {
+// {role, content}, with tool_calls, tool_call_id, name and images where a
+// message has them, in OpenAI's shape, which turnsOf reads back.
+func turnsValue(turns []bridge.Message) *structpb.Value {
 	b, err := json.Marshal(turns)
 	if err != nil {
 		return structpb.NewNullValue()
@@ -442,21 +113,21 @@ func turnsValue(turns []chatTurn) *structpb.Value {
 
 // turnsOf reads a Messages input: a list of messages, as an OpenAI API's
 // Messages, or an object with messages, as its Request.
-func turnsOf(v *structpb.Value) ([]chatTurn, error) {
+func turnsOf(v *structpb.Value) ([]bridge.Message, error) {
 	b, err := json.Marshal(v.AsInterface())
 	if err != nil {
 		return nil, err
 	}
 	var raw []json.RawMessage
 	if json.Unmarshal(b, &raw) != nil {
-		var req chatRequest
+		var req bridge.ChatRequest
 		if json.Unmarshal(b, &req) != nil || req.Messages == nil {
 			return nil, errors.New("Messages: give a list of messages, such as an OpenAI API's Messages")
 		}
 		raw = req.Messages
 	}
-	turns, err := parseTurns(raw, true)
-	if errors.Is(err, errNoTurns) {
+	turns, err := bridge.ParseMessages(raw, true)
+	if errors.Is(err, bridge.ErrNoMessages) {
 		return nil, errors.New("Messages: there are none: link an OpenAI API's Messages")
 	}
 	if err != nil {
@@ -474,13 +145,13 @@ func openAIFired(st *v1.Step, data []byte) (map[string]proto.Message, []string, 
 	if err != nil {
 		return nil, nil, err
 	}
-	tools, err := d.toolFields.spec()
+	tools, err := d.ToolFields.Spec()
 	if err != nil {
 		return nil, nil, err
 	}
 	return map[string]proto.Message{
-		"Messages": turnsValue(d.Messages), "Tools": tools.value(), "Prompt": stringValue(conversationPrompt(d.Messages)),
-		"Last Message": stringValue(lastUserText(d.Messages)), "Model": stringValue(d.Model), "Request": payload(d.Request),
+		"Messages": turnsValue(d.Messages), "Tools": toolsValue(tools), "Prompt": stringValue(bridge.ConversationPrompt(d.Messages)),
+		"Last Message": stringValue(bridge.LastUserText(d.Messages)), "Model": stringValue(d.Model), "Request": payload(d.Request),
 	}, []string{"Event"}, nil
 }
 
@@ -491,7 +162,7 @@ func openAIRunOf(st *v1.Step, data []byte) (openAIRun, error) {
 	data = bytes.TrimSpace(data)
 	switch {
 	case len(data) > 0 && data[0] == '{':
-		req, turns, err := parseChatRequest(data, true)
+		req, turns, err := bridge.ParseRequest(data, true)
 		if err != nil {
 			return d, err
 		}
@@ -500,12 +171,12 @@ func openAIRunOf(st *v1.Step, data []byte) (openAIRun, error) {
 			Request json.RawMessage `json:"request"`
 		}
 		_ = json.Unmarshal(data, &more)
-		d = openAIRun{ID: more.ID, Model: req.Model, Messages: turns, toolFields: req.toolFields, Request: more.Request}
+		d = openAIRun{ID: more.ID, Model: req.Model, Messages: turns, ToolFields: req.ToolFields, Request: more.Request}
 		if len(d.Request) == 0 {
 			d.Request = data
 		}
 	case len(data) > 0:
-		d = openAIRun{Messages: []chatTurn{{Role: "user", Content: string(data)}}, Request: data}
+		d = openAIRun{Messages: []bridge.Message{{Role: "user", Content: string(data)}}, Request: data}
 	default:
 		return d, errors.New("no request: run it by hand with a message, as text or as a chat request's JSON (messages)")
 	}
@@ -537,7 +208,7 @@ func openAIReplyStep(c *call) error {
 	if c.env.OpenAIReply == nil {
 		return errNotOpenAIRun
 	}
-	note, err := c.env.OpenAIReply(openAIAnswer{Text: answer, ToolCalls: calls})
+	note, err := c.env.OpenAIReply(bridge.Answer{Text: answer, ToolCalls: calls})
 	if err != nil {
 		return err
 	}
@@ -557,22 +228,16 @@ func openAIReplyStep(c *call) error {
 	return nil
 }
 
-// openAIAnswer is a run's answer to its request: text, or tool calls.
-type openAIAnswer struct {
-	Text      string
-	ToolCalls []toolCall
-}
-
 // openAIWait is a request waiting for its run's OpenAI Reply.
-type openAIWait struct{ answer chan openAIAnswer } // holds one
+type openAIWait struct{ answer chan bridge.Answer } // holds one
 
 // openAIReplier is a run's Env.OpenAIReply: it answers the request whose
 // run data is, once; a second answer in the run, or one for a request no
 // longer waiting, is a note to log, not sent.
-func (e *Engine) openAIReplier(data []byte) func(openAIAnswer) (string, error) {
+func (e *Engine) openAIReplier(data []byte) func(bridge.Answer) (string, error) {
 	var mu sync.Mutex
 	replied := false
-	return func(answer openAIAnswer) (string, error) {
+	return func(answer bridge.Answer) (string, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		if replied {
@@ -603,6 +268,13 @@ type openAIConfig struct {
 }
 
 func (c openAIConfig) addr() string { return net.JoinHostPort(c.host, c.port) }
+
+// bridge is the settings as the step's server takes them, with the tower's
+// own words in its answers (where the key is set, the models' owner); any
+// model a request names is taken.
+func (c openAIConfig) bridge() bridge.Config {
+	return bridge.Config{Models: c.models, Key: c.key, KeyHint: "give this OpenAI API step's API Key", Timeout: c.timeout, OwnedBy: "san-tower"}
+}
 
 // readOpenAIConfig reads an OpenAI API step's settings, with their
 // defaults.
@@ -638,21 +310,12 @@ func readOpenAIConfig(st *v1.Step) (openAIConfig, error) {
 	return c, nil
 }
 
-// loopback says whether host is this computer only.
-func loopback(host string) bool {
-	if strings.EqualFold(host, "localhost") {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
 // openAISource is an OpenAI API step's state's source: its base URL, and
 // whether others can reach it.
 func openAISource(c openAIConfig, port string) string {
 	s := "http://" + net.JoinHostPort(c.host, port) + "/v1"
 	switch {
-	case loopback(c.host):
+	case bridge.Loopback(c.host):
 	case c.key == "":
 		s += " (open to the network, no API key)"
 	default:
@@ -661,7 +324,8 @@ func openAISource(c openAIConfig, port string) string {
 	return s
 }
 
-// openAIServer is an OpenAI API step of a workflow switched on, serving.
+// openAIServer is an OpenAI API step of a workflow switched on, serving:
+// san_ai_bridge's server (handler), whose Backend it is.
 type openAIServer struct {
 	e        *Engine
 	workflow uint32
@@ -671,12 +335,11 @@ type openAIServer struct {
 	port     string // the port it listens on
 	cancel   context.CancelFunc
 	srv      *http.Server
+	handler  *bridge.Server
 	state    *v1.TriggerState // guarded by Engine.mu
 	// busy holds a token while a request's run goes on: one request at a
 	// time, since a browser chat answers one at a time.
 	busy chan struct{}
-	mu   sync.Mutex // guards cfg, which changes in place
-	cfg  openAIConfig
 }
 
 // stop stops serving: the address is free once it returns, for another
@@ -686,17 +349,9 @@ func (s *openAIServer) stop() {
 	_ = s.srv.Close()
 }
 
-func (s *openAIServer) config() openAIConfig {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.cfg
-}
-
-func (s *openAIServer) setConfig(c openAIConfig) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.cfg = c
-}
+// setConfig changes the server's settings in place, for the requests to
+// come.
+func (s *openAIServer) setConfig(c openAIConfig) { s.handler.SetConfig(c.bridge()) }
 
 // openAITakenNote ends the error of an OpenAI API step whose address
 // another one has.
@@ -832,14 +487,15 @@ func (e *Engine) startOpenAI(key string, w store.Workflow, stepID string, cfg op
 	ctx, cancel := context.WithCancel(e.ctx)
 	s := &openAIServer{
 		e: e, workflow: w.ID, name: w.Name, step: stepID, addr: cfg.addr(), cancel: cancel, state: state,
-		busy: make(chan struct{}, 1), cfg: cfg,
+		busy: make(chan struct{}, 1),
 	}
+	s.handler = bridge.NewServer(s, cfg.bridge(), e.log.With("workflow", w.ID, "step", stepID))
 	if a, ok := ln.Addr().(*net.TCPAddr); ok {
 		s.port = strconv.Itoa(a.Port)
 	} else {
 		s.port = cfg.port
 	}
-	srv := &http.Server{Handler: s, ReadHeaderTimeout: 30 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
+	srv := &http.Server{Handler: s.handler, ReadHeaderTimeout: 30 * time.Second, BaseContext: func(net.Listener) context.Context { return ctx }}
 	s.srv = srv
 	if err := e.background(func() {
 		stop := context.AfterFunc(ctx, func() { _ = srv.Close() })
@@ -860,7 +516,7 @@ func (e *Engine) startOpenAI(key string, w store.Workflow, stepID string, cfg op
 	state.Source, state.Listening = openAISource(cfg, s.port), true
 	e.oaServers[key] = s
 	e.log.Info("an OpenAI API step is serving", "workflow", w.ID, "step", stepID, "url", "http://"+net.JoinHostPort(cfg.host, s.port)+"/v1")
-	if !loopback(cfg.host) {
+	if !bridge.Loopback(cfg.host) {
 		e.log.Warn("an OpenAI API step listens beyond this computer: anyone on that network who reaches it uses the browser chats' accounts",
 			"workflow", w.ID, "step", stepID, "address", cfg.addr(), "api_key", cfg.key != "")
 	}
@@ -878,376 +534,66 @@ func (e *Engine) hold() (release func(), ok bool) {
 	return e.runs.Done, true
 }
 
-// openAIErr is an error answered in OpenAI's shape.
-type openAIErr struct {
-	status          int
-	typ, code, text string
-}
-
-type openAIErrorBody struct {
-	Error struct {
-		Message string  `json:"message"`
-		Type    string  `json:"type"`
-		Param   *string `json:"param"`
-		Code    *string `json:"code"`
-	} `json:"error"`
-}
-
-func (o *openAIErr) body() openAIErrorBody {
-	var b openAIErrorBody
-	b.Error.Message, b.Error.Type = o.text, o.typ
-	if o.code != "" {
-		b.Error.Code = &o.code
-	}
-	return b
-}
-
-func badRequest(text string) *openAIErr {
-	return &openAIErr{http.StatusBadRequest, "invalid_request_error", "", text}
-}
-
-func serverError(text string) *openAIErr {
-	return &openAIErr{http.StatusInternalServerError, "server_error", "", text}
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	_ = enc.Encode(v)
-}
-
-func (o *openAIErr) write(w http.ResponseWriter) { writeJSON(w, o.status, o.body()) }
-
-type openAIModelInfo struct {
-	ID      string `json:"id"`
-	Object  string `json:"object"`
-	Created int64  `json:"created"`
-	OwnedBy string `json:"owned_by"`
-}
-
-func modelInfo(id string) openAIModelInfo {
-	return openAIModelInfo{ID: id, Object: "model", Created: 1798761600, OwnedBy: "san-tower"}
-}
-
-// authorized says whether r carries key as its bearer token.
-func authorized(r *http.Request, key string) bool {
-	h := r.Header.Get("Authorization")
-	if len(h) < 7 || !strings.EqualFold(h[:7], "Bearer ") {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(strings.TrimSpace(h[7:])), []byte(key)) == 1
-}
-
-func (s *openAIServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	cfg := s.config()
-	if cfg.key != "" && !authorized(r, cfg.key) {
-		text := "Incorrect API key provided: give this OpenAI API step's API Key"
-		if r.Header.Get("Authorization") == "" {
-			text = "You didn't provide an API key: send it as Authorization: Bearer <key>"
-		}
-		(&openAIErr{http.StatusUnauthorized, "invalid_request_error", "invalid_api_key", text}).write(w)
-		return
-	}
-	notAllowed := func(method string) {
-		w.Header().Set("Allow", method)
-		(&openAIErr{http.StatusMethodNotAllowed, "invalid_request_error", "method_not_allowed",
-			fmt.Sprintf("%s %s is not allowed: use %s", r.Method, r.URL.Path, method)}).write(w)
-	}
-	switch p := strings.TrimSuffix(r.URL.Path, "/"); {
-	case p == "/v1/models":
-		if r.Method != http.MethodGet {
-			notAllowed(http.MethodGet)
-			return
-		}
-		data := make([]openAIModelInfo, 0, len(cfg.models))
-		for _, m := range cfg.models {
-			data = append(data, modelInfo(m))
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": data})
-	case strings.HasPrefix(p, "/v1/models/"):
-		if r.Method != http.MethodGet {
-			notAllowed(http.MethodGet)
-			return
-		}
-		id := strings.TrimPrefix(p, "/v1/models/")
-		if !slices.Contains(cfg.models, id) {
-			(&openAIErr{http.StatusNotFound, "invalid_request_error", "model_not_found", fmt.Sprintf("The model %q does not exist: this server has %s", id, strings.Join(cfg.models, ", "))}).write(w)
-			return
-		}
-		writeJSON(w, http.StatusOK, modelInfo(id))
-	case p == "/v1/chat/completions":
-		if r.Method != http.MethodPost {
-			notAllowed(http.MethodPost)
-			return
-		}
-		s.complete(w, r, cfg)
-	default:
-		(&openAIErr{http.StatusNotFound, "invalid_request_error", "unknown_url",
-			fmt.Sprintf("Invalid URL (%s %s): this server has GET /v1/models and POST /v1/chat/completions", r.Method, r.URL.Path)}).write(w)
-	}
-}
-
-type openAIDelta struct {
-	Role      string            `json:"role,omitempty"`
-	Content   *string           `json:"content,omitempty"`
-	ToolCalls []openAIToolDelta `json:"tool_calls,omitempty"`
-}
-
-// openAIToolDelta is a tool call in a streamed chunk: each comes whole, in
-// one chunk, by its index.
-type openAIToolDelta struct {
-	Index    int          `json:"index"`
-	ID       string       `json:"id"`
-	Type     string       `json:"type"`
-	Function toolFunction `json:"function"`
-}
-
-// openAIMessage is the assistant's message of a chat.completion: its text,
-// or, with tool calls, none (null).
-type openAIMessage struct {
-	Role      string     `json:"role"`
-	Content   *string    `json:"content"`
-	ToolCalls []toolCall `json:"tool_calls,omitempty"`
-}
-
-type openAIChoice struct {
-	Index        int            `json:"index"`
-	Message      *openAIMessage `json:"message,omitempty"`
-	Delta        *openAIDelta   `json:"delta,omitempty"`
-	Logprobs     any            `json:"logprobs"`
-	FinishReason *string        `json:"finish_reason"`
-}
-
-type openAIUsage struct {
-	PromptTokens     int `json:"prompt_tokens"`
-	CompletionTokens int `json:"completion_tokens"`
-	TotalTokens      int `json:"total_tokens"`
-}
-
-// openAICompletion is a chat.completion, or a chat.completion.chunk of a
-// streamed one.
-type openAICompletion struct {
-	ID      string         `json:"id"`
-	Object  string         `json:"object"`
-	Created int64          `json:"created"`
-	Model   string         `json:"model"`
-	Choices []openAIChoice `json:"choices"`
-	Usage   *openAIUsage   `json:"usage,omitempty"`
-}
-
-// roughTokens counts a text's tokens roughly, as a quarter of its
-// characters: no site says what it used.
-func roughTokens(s string) int { return (utf8.RuneCountInString(s) + 3) / 4 }
-
-func usageOf(turns []chatTurn, answer openAIAnswer) *openAIUsage {
-	out := answer.Text
-	if len(answer.ToolCalls) > 0 {
-		b, _ := json.Marshal(answer.ToolCalls)
-		out = string(b)
-	}
-	u := &openAIUsage{CompletionTokens: roughTokens(out)}
-	for _, t := range turns {
-		u.PromptTokens += roughTokens(t.Content)
-		for _, tc := range t.ToolCalls {
-			u.PromptTokens += roughTokens(tc.Function.Name + tc.Function.Arguments)
-		}
-	}
-	u.TotalTokens = u.PromptTokens + u.CompletionTokens
-	return u
-}
-
-var (
-	stop          = "stop"
-	toolCallsStop = "tool_calls"
-)
-
-// message is an answer as a chat.completion's message, and the reason it
-// ends with.
-func (a openAIAnswer) message() (*openAIMessage, *string) {
-	if len(a.ToolCalls) > 0 {
-		return &openAIMessage{Role: "assistant", ToolCalls: a.ToolCalls}, &toolCallsStop
-	}
-	return &openAIMessage{Role: "assistant", Content: &a.Text}, &stop
-}
-
-// openAIStream writes a streamed answer as server-sent events.
-type openAIStream struct {
-	w     http.ResponseWriter
-	rc    *http.ResponseController
-	chunk openAICompletion // the chunks' id, created and model
-}
-
-// startStream answers a streamed request's headers and the first chunk,
-// the assistant's role, at once; the answer comes later.
-func startStream(w http.ResponseWriter, id string, created int64, model string) *openAIStream {
-	h := w.Header()
-	h.Set("Content-Type", "text/event-stream; charset=utf-8")
-	h.Set("Cache-Control", "no-cache")
-	w.WriteHeader(http.StatusOK)
-	s := &openAIStream{w: w, rc: http.NewResponseController(w), chunk: openAICompletion{ID: id, Object: "chat.completion.chunk", Created: created, Model: model}}
-	empty := ""
-	s.delta(&openAIDelta{Role: "assistant", Content: &empty}, nil)
-	return s
-}
-
-func (s *openAIStream) send(v any) {
-	b, _ := json.Marshal(v)
-	fmt.Fprintf(s.w, "data: %s\n\n", b)
-	_ = s.rc.Flush()
-}
-
-func (s *openAIStream) delta(d *openAIDelta, finish *string) {
-	c := s.chunk
-	c.Choices = []openAIChoice{{Delta: d, FinishReason: finish}}
-	s.send(c)
-}
-
-// alive sends an SSE comment, which clients skip.
-func (s *openAIStream) alive() {
-	fmt.Fprint(s.w, ": waiting for the answer\n\n")
-	_ = s.rc.Flush()
-}
-
-// finish sends the answer, the chunk that ends it, the usage when asked
-// for, and [DONE]. Text comes as one chunk; tool calls each in a chunk of
-// its own, whole (index, id, type, name, arguments), and the last chunk's
-// finish_reason is tool_calls.
-func (s *openAIStream) finish(answer openAIAnswer, usage *openAIUsage, withUsage bool) {
-	_, reason := answer.message()
-	if len(answer.ToolCalls) == 0 {
-		s.delta(&openAIDelta{Content: &answer.Text}, nil)
-	}
-	for i, tc := range answer.ToolCalls {
-		s.delta(&openAIDelta{ToolCalls: []openAIToolDelta{{Index: i, ID: tc.ID, Type: "function", Function: tc.Function}}}, nil)
-	}
-	s.delta(&openAIDelta{}, reason)
-	if withUsage {
-		c := s.chunk
-		c.Choices, c.Usage = []openAIChoice{}, usage
-		s.send(c)
-	}
-	fmt.Fprint(s.w, "data: [DONE]\n\n")
-	_ = s.rc.Flush()
-}
-
-// fail sends an error once the stream has started: OpenAI's clients read
-// an event with an error as one.
-func (s *openAIStream) fail(o *openAIErr) { s.send(o.body()) }
-
-func randomID() string {
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
-
-// complete answers a chat completion request: its run's OpenAI Reply's
-// answer, as one chat.completion or streamed as chunks.
-func (s *openAIServer) complete(w http.ResponseWriter, r *http.Request, cfg openAIConfig) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxOpenAIBody))
-	if err != nil {
-		badRequest("the body cannot be read: " + err.Error()).write(w)
-		return
-	}
-	req, turns, err := parseChatRequest(body, false)
-	if err != nil {
-		badRequest(err.Error()).write(w)
-		return
-	}
+// Hold counts a request as a run of the engine, before its images are
+// saved; a tower that is stopping turns it away (bridge.Holder).
+func (s *openAIServer) Hold() (func(), error) {
 	release, ok := s.e.hold()
 	if !ok {
-		(&openAIErr{http.StatusServiceUnavailable, "server_error", "", "the tower is stopping"}).write(w)
-		return
+		return nil, &bridge.Error{Status: http.StatusServiceUnavailable, Type: "server_error", Message: "the tower is stopping"}
 	}
-	defer release()
-	// The images are files until the run ends (removeImages), which may be
-	// after the request has given up.
-	removeImages, err := saveImages(r.Context(), turns)
-	if err != nil {
-		badRequest(err.Error()).write(w)
-		return
-	}
-	if hasImages(turns) {
-		body = withoutImageData(body)
-	}
-	d := openAIRun{ID: "chatcmpl-" + randomID(), Model: cmp.Or(strings.TrimSpace(req.Model), cfg.models[0]), Messages: turns, toolFields: req.toolFields, Request: body}
-	created := time.Now().Unix()
-	ctx, cancel := context.WithTimeoutCause(r.Context(), cfg.timeout, errOpenAITimeout)
-	defer cancel()
-	var stream *openAIStream
-	alive := func() {}
-	if req.Stream {
-		stream = startStream(w, d.ID, created, d.Model)
-		alive = stream.alive
-	}
-	answer, oerr := s.e.openAIAsk(ctx, s, d, len(req.spec.names()), cfg.timeout, alive, removeImages)
-	if oerr != nil {
-		s.e.log.Warn("an OpenAI API request got no answer", "workflow", s.workflow, "step", s.step, "status", oerr.status, "err", oerr.text)
-	}
-	switch {
-	case stream != nil && oerr != nil:
-		stream.fail(oerr)
-	case stream != nil:
-		stream.finish(answer, usageOf(turns, answer), req.StreamOptions != nil && req.StreamOptions.IncludeUsage)
-	case oerr != nil:
-		oerr.write(w)
-	default:
-		msg, reason := answer.message()
-		writeJSON(w, http.StatusOK, openAICompletion{
-			ID: d.ID, Object: "chat.completion", Created: created, Model: d.Model,
-			Choices: []openAIChoice{{Message: msg, FinishReason: reason}},
-			Usage:   usageOf(turns, answer),
-		})
-	}
+	return release, nil
 }
 
-var errOpenAITimeout = errors.New("the OpenAI API step's Timeout passed")
+// Ask answers a request with a run of the step (bridge.Backend): its
+// images stay files until the run ends, which may be after the request
+// has given up.
+func (s *openAIServer) Ask(ctx context.Context, req *bridge.Request) (*bridge.Answer, error) {
+	d := openAIRun{ID: req.ID, Model: req.Model, Messages: req.Messages, ToolFields: req.Tools, Request: req.Body}
+	answer, err := s.e.openAIAsk(ctx, s, d, len(req.Spec.Names()), req.Timeout, req.KeepImages())
+	if err != nil {
+		return nil, err
+	}
+	return &answer, nil
+}
 
 // openAIAsk starts a run of server s's step for request d, which offers
-// tools tools, and waits for its OpenAI Reply's answer, calling alive now
-// and then while it waits. One request runs at a time: the next waits until
-// the run before it ends. A run that ends without an answer, or fails, is a
-// server error; no answer within timeout is 504, and the run goes on.
-// ended is called once the run has ended, or when none starts.
-func (e *Engine) openAIAsk(ctx context.Context, s *openAIServer, d openAIRun, tools int, timeout time.Duration, alive, ended func()) (openAIAnswer, *openAIErr) {
-	var none openAIAnswer
+// tools tools, and waits for its OpenAI Reply's answer (the server sends
+// the stream's keep-alives meanwhile). One request runs at a time: the
+// next waits until the run before it ends. A run that ends without an
+// answer, or fails, is a server error; no answer within timeout is 504,
+// and the run goes on. ended is called once the run has ended, or when
+// none starts.
+func (e *Engine) openAIAsk(ctx context.Context, s *openAIServer, d openAIRun, tools int, timeout time.Duration, ended func()) (bridge.Answer, *bridge.Error) {
+	var none bridge.Answer
 	started := false
 	defer func() {
 		if !started {
 			ended()
 		}
 	}()
-	tick := time.NewTicker(openAIKeepAlive)
-	defer tick.Stop()
-	gone := func(what string) *openAIErr {
-		if errors.Is(context.Cause(ctx), errOpenAITimeout) {
-			return &openAIErr{http.StatusGatewayTimeout, "server_error", "timeout", fmt.Sprintf("no answer within the Timeout (%s): %s", short(timeout), what)}
+	gone := func(what string) *bridge.Error {
+		if errors.Is(context.Cause(ctx), bridge.ErrTimeout) {
+			return &bridge.Error{Status: http.StatusGatewayTimeout, Type: "server_error", Code: "timeout", Message: fmt.Sprintf("no answer within the Timeout (%s): %s", short(timeout), what)}
 		}
-		return &openAIErr{499, "server_error", "", "the client went away: " + what} // nobody reads it
+		return &bridge.Error{Status: 499, Type: "server_error", Message: "the client went away: " + what} // nobody reads it
 	}
-	for waiting := true; waiting; {
-		select {
-		case s.busy <- struct{}{}:
-			waiting = false
-		case <-ctx.Done():
-			return none, gone("it waited all along for the request before it")
-		case <-tick.C:
-			alive()
-		}
+	select {
+	case s.busy <- struct{}{}:
+	case <-ctx.Done():
+		return none, gone("it waited all along for the request before it")
 	}
 	free := sync.OnceFunc(func() { <-s.busy })
 	w, err := e.store.GetWorkflow(s.workflow)
 	if err != nil || !w.Active {
 		free()
-		return none, &openAIErr{http.StatusServiceUnavailable, "server_error", "", "the workflow is switched off or gone"}
+		return none, &bridge.Error{Status: http.StatusServiceUnavailable, Type: "server_error", Message: "the workflow is switched off or gone"}
 	}
 	data, err := json.Marshal(d)
 	if err != nil {
 		free()
-		return none, serverError(err.Error())
+		return none, bridge.ServerError(err.Error())
 	}
-	wait := &openAIWait{answer: make(chan openAIAnswer, 1)}
+	wait := &openAIWait{answer: make(chan bridge.Answer, 1)}
 	e.oaMu.Lock()
 	e.oaWaiting[d.ID] = wait
 	e.oaMu.Unlock()
@@ -1256,17 +602,17 @@ func (e *Engine) openAIAsk(ctx context.Context, s *openAIServer, d openAIRun, to
 		delete(e.oaWaiting, d.ID)
 		e.oaMu.Unlock()
 	}()
-	trigger := fmt.Sprintf("openai api, %s, %s", d.Model, messages(len(d.Messages)))
+	trigger := fmt.Sprintf("openai api, %s, %s", d.Model, bridge.CountMessages(len(d.Messages)))
 	if tools > 0 {
 		trigger += ", " + plural(tools, "tool", "tools")
 	}
-	if n := imageCount(d.Messages); n > 0 {
+	if n := bridge.ImageCount(d.Messages); n > 0 {
 		trigger += ", " + plural(n, "image", "images")
 	}
 	run, err := e.begin(w, s.step, trigger, data)
 	if err != nil {
 		free()
-		return none, serverError("the run could not start: " + err.Error())
+		return none, bridge.ServerError("the run could not start: " + err.Error())
 	}
 	done := make(chan store.Run, 1)
 	if err := e.background(func() {
@@ -1280,30 +626,26 @@ func (e *Engine) openAIAsk(ctx context.Context, s *openAIServer, d openAIRun, to
 	}); err != nil {
 		free()
 		_, _ = e.store.FinishRun(run, v1.RunStatus_RUN_STATUS_INTERRUPTED, err.Error(), nil)
-		return none, &openAIErr{http.StatusServiceUnavailable, "server_error", "", "the tower is stopping"}
+		return none, &bridge.Error{Status: http.StatusServiceUnavailable, Type: "server_error", Message: "the tower is stopping"}
 	}
 	started = true
-	for {
+	select {
+	case answer := <-wait.answer:
+		return answer, nil
+	case fr := <-done:
 		select {
-		case answer := <-wait.answer:
+		case answer := <-wait.answer: // given just before the run ended
 			return answer, nil
-		case fr := <-done:
-			select {
-			case answer := <-wait.answer: // given just before the run ended
-				return answer, nil
-			default:
-			}
-			switch {
-			case fr.Status == v1.RunStatus_RUN_STATUS_FAILED:
-				return none, serverError(fmt.Sprintf("run %d of workflow %s failed: %s", fr.ID, w.Name, fr.Error))
-			case fr.Error != "":
-				return none, serverError(fmt.Sprintf("run %d of workflow %s ended without an answer: %s", fr.ID, w.Name, fr.Error))
-			}
-			return none, serverError(fmt.Sprintf("run %d of workflow %s ended without an OpenAI Reply: put one in the workflow, with its Answer linked", fr.ID, w.Name))
-		case <-ctx.Done():
-			return none, gone(fmt.Sprintf("run %d of workflow %s goes on in the tower", run.ID, w.Name))
-		case <-tick.C:
-			alive()
+		default:
 		}
+		switch {
+		case fr.Status == v1.RunStatus_RUN_STATUS_FAILED:
+			return none, bridge.ServerError(fmt.Sprintf("run %d of workflow %s failed: %s", fr.ID, w.Name, fr.Error))
+		case fr.Error != "":
+			return none, bridge.ServerError(fmt.Sprintf("run %d of workflow %s ended without an answer: %s", fr.ID, w.Name, fr.Error))
+		}
+		return none, bridge.ServerError(fmt.Sprintf("run %d of workflow %s ended without an OpenAI Reply: put one in the workflow, with its Answer linked", fr.ID, w.Name))
+	case <-ctx.Done():
+		return none, gone(fmt.Sprintf("run %d of workflow %s goes on in the tower", run.ID, w.Name))
 	}
 }

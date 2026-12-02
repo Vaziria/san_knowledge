@@ -14,6 +14,7 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	bridge "github.com/wargasipil/san_ai_bridge"
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/moviemov"
 	"github.com/wargasipil/san_tower/internal/store"
@@ -102,7 +103,7 @@ type Env struct {
 	// Reply; openai.go), with text or tool calls: a note to log when the
 	// answer is not sent (a second one, or a request no longer waiting), an
 	// error when no request started the run.
-	OpenAIReply func(answer openAIAnswer) (note string, err error)
+	OpenAIReply func(answer bridge.Answer) (note string, err error)
 	// FindWorkflow looks up a workflow by name, and RunWorkflow runs it
 	// from its trigger, Manual first, with data, waits for the run and
 	// records it (Workflow Tool).

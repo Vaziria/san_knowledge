@@ -1135,7 +1135,10 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
     configure port and listen host, and can connected to any ai chat
     browser node in tower ?"). OpenAI API is a trigger: while its workflow
     is switched on, the tower serves an OpenAI-compatible chat API at
-    `http://<Host>:<Port>/v1`, with tool calls and images in:
+    `http://<Host>:<Port>/v1`, with tool calls and images in. The protocol
+    now lives in the package
+    [san_ai_bridge](../../packages/san_ai_bridge/README.md), which also runs
+    standalone on the browser chats; the tower's behaviour is unchanged:
     - `GET /v1/models` lists Models (and `GET /v1/models/<id>` one);
       `POST /v1/chat/completions` takes `messages` (role system, developer,
       user, assistant (with `tool_calls`) or tool (with `tool_call_id`);

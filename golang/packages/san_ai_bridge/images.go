@@ -1,4 +1,4 @@
-package engine
+package san_ai_bridge
 
 import (
 	"bytes"
@@ -14,31 +14,29 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-
-	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 )
 
 // Images in (the user, 2026-11-03: "Can we add tool call and image ?", then
 // "Yea I follow your recommendation, go ahead": images a request sends go
 // to the chat; images the chat makes do not come back). A request's
 // image_url parts, a data: URL with the image in base64 or an http(s) link,
-// are saved as files in a folder of the request's own, removed when its run
-// ends. Each message of Messages keeps its text, with [image n] where an
-// image was, and the files of its images as images; a browser Ask sends the
-// images of the messages it sends, through San Remote, which attaches them
-// in the chat's composer before the prompt.
+// are saved as files in a folder of the request's own (SaveImages), removed
+// once the request is done with them. Each message keeps its text, with
+// [image n] where an image was, and the files of its images as Images; a
+// browser ask attaches the images of the messages it sends (AskImages),
+// through San Remote, in the chat's composer before the prompt.
 
 const (
-	// maxImage is the largest image a request may send, as San Remote's
+	// MaxImage is the largest image a request may send, as San Remote's
 	// attach takes it (ChatGPT's limit).
-	maxImage = 20 << 20
-	// maxAskImages is the most images an Ask attaches at once, as San
+	MaxImage = 20 << 20
+	// MaxAskImages is the most images an ask attaches at once, as San
 	// Remote takes them.
-	maxAskImages = 10
+	MaxAskImages = 10
 )
 
-// imageFetchTimeout bounds the download of an image a request links.
-var imageFetchTimeout = 30 * time.Second
+// ImageFetchTimeout bounds the download of an image a request links.
+var ImageFetchTimeout = 30 * time.Second
 
 // imageExts are the images the chats take, by type, with their files'
 // extension.
@@ -67,8 +65,8 @@ func partImage(raw json.RawMessage) (string, error) {
 	return strings.TrimSpace(o.URL), nil
 }
 
-// imageCount is how many image files a conversation has.
-func imageCount(turns []chatTurn) int {
+// ImageCount is how many image files a conversation has.
+func ImageCount(turns []Message) int {
 	n := 0
 	for _, t := range turns {
 		n += len(t.Images)
@@ -76,8 +74,9 @@ func imageCount(turns []chatTurn) int {
 	return n
 }
 
-// hasImages says whether a request's conversation brings images.
-func hasImages(turns []chatTurn) bool {
+// HasImages says whether a request's conversation brings images, not yet
+// saved.
+func HasImages(turns []Message) bool {
 	for _, t := range turns {
 		if len(t.refs) > 0 {
 			return true
@@ -86,17 +85,18 @@ func hasImages(turns []chatTurn) bool {
 	return false
 }
 
-// saveImages saves the images of a request's conversation as files in a new
-// folder, image-<n>.<ext>, and gives each message the files of its own:
-// a data: URL decoded, an http(s) link downloaded (imageFetchTimeout). Each
-// must be a png, jpeg, webp or gif image of at most maxImage. remove takes
-// the folder away; it is a no-op when there were no images.
-func saveImages(ctx context.Context, turns []chatTurn) (remove func(), err error) {
+// SaveImages saves the images of a request's conversation as files in a
+// new folder of the system's temp folder, image-<n>.<ext>, and gives each
+// message the files of its own: a data: URL decoded, an http(s) link
+// downloaded (ImageFetchTimeout). Each must be a png, jpeg, webp or gif
+// image of at most MaxImage. remove takes the folder away; it is a no-op
+// when there were no images.
+func SaveImages(ctx context.Context, turns []Message) (remove func(), err error) {
 	remove = func() {}
-	if !hasImages(turns) {
+	if !HasImages(turns) {
 		return remove, nil
 	}
-	dir, err := os.MkdirTemp("", "san_tower-openai-")
+	dir, err := os.MkdirTemp("", "san_ai_bridge-")
 	if err != nil {
 		return remove, err
 	}
@@ -134,7 +134,7 @@ func imageData(ctx context.Context, link string) ([]byte, error) {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return nil, fmt.Errorf("%s: give a data: URL (data:image/png;base64,...) or an http(s) link", clip(link, 60))
 	}
-	ctx, cancel := context.WithTimeout(ctx, imageFetchTimeout)
+	ctx, cancel := context.WithTimeout(ctx, ImageFetchTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, link, nil)
 	if err != nil {
@@ -148,12 +148,12 @@ func imageData(ctx context.Context, link string) ([]byte, error) {
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("download %s: %s", clip(link, 100), res.Status)
 	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxImage+1))
+	data, err := io.ReadAll(io.LimitReader(res.Body, MaxImage+1))
 	if err != nil {
 		return nil, fmt.Errorf("download: %w", err)
 	}
-	if len(data) > maxImage {
-		return nil, fmt.Errorf("%s is more than %d MB", clip(link, 100), maxImage>>20)
+	if len(data) > MaxImage {
+		return nil, fmt.Errorf("%s is more than %d MB", clip(link, 100), MaxImage>>20)
 	}
 	return data, nil
 }
@@ -170,8 +170,8 @@ func dataURL(link string) ([]byte, error) {
 		}
 		return r
 	}, b64)
-	if base64.StdEncoding.DecodedLen(len(b64)) > maxImage+3 {
-		return nil, fmt.Errorf("it is more than %d MB", maxImage>>20)
+	if base64.StdEncoding.DecodedLen(len(b64)) > MaxImage+3 {
+		return nil, fmt.Errorf("it is more than %d MB", MaxImage>>20)
 	}
 	data, err := base64.StdEncoding.DecodeString(b64)
 	if err != nil {
@@ -182,17 +182,17 @@ func dataURL(link string) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, errors.New("it is empty")
 	}
-	if len(data) > maxImage {
-		return nil, fmt.Errorf("it is more than %d MB", maxImage>>20)
+	if len(data) > MaxImage {
+		return nil, fmt.Errorf("it is more than %d MB", MaxImage>>20)
 	}
 	return data, nil
 }
 
-// withoutImageData is a request's body with the base64 of its data: URLs
-// left out ("data:image/png;base64,… (812345 characters)"), as the run's
-// Request keeps it: the images are files, and a run's data need not hold
+// WithoutImageData is a request's body with the base64 of its data: URLs
+// left out ("data:image/png;base64,… (812345 characters)"), as a run's
+// Request or a log keeps it: the images are files, and it need not hold
 // megabytes of them.
-func withoutImageData(body []byte) []byte {
+func WithoutImageData(body []byte) []byte {
 	if !bytes.Contains(body, []byte(`"data:`)) {
 		return body
 	}
@@ -227,11 +227,11 @@ func withoutImageData(body []byte) []byte {
 	return b
 }
 
-// askImages are the images an Ask sends with what it asks: those of every
-// message into a new chat, which gets the whole conversation (method 1),
-// else those of the messages after the last assistant one, the newest turn
-// (method 2). At most maxAskImages go, the newest.
-func (c *call) askImages(turns []chatTurn, whole bool) []string {
+// AskImages are the images an ask sends with what it asks: those of every
+// message into a new chat, which gets the whole conversation (whole,
+// method 1), else those of the messages after the last assistant one, the
+// newest turn (method 2). At most MaxAskImages go, the newest.
+func AskImages(turns []Message, whole bool, log Log) []string {
 	from := 0
 	if !whole {
 		for i, t := range turns {
@@ -244,12 +244,12 @@ func (c *call) askImages(turns []chatTurn, whole bool) []string {
 	for _, t := range turns[from:] {
 		images = append(images, t.Images...)
 	}
-	if len(images) > maxAskImages {
-		c.logf(v1.LogLevel_LOG_LEVEL_WARNING, "Images: the conversation has %d: only the newest %d go, as many as the chat takes at once", len(images), maxAskImages)
-		images = images[len(images)-maxAskImages:]
+	if len(images) > MaxAskImages {
+		log.Warnf("Images: the conversation has %d: only the newest %d go, as many as the chat takes at once", len(images), MaxAskImages)
+		images = images[len(images)-MaxAskImages:]
 	}
 	if len(images) > 0 {
-		c.logf(v1.LogLevel_LOG_LEVEL_INFO, "Images: %s, attached to the prompt", plural(len(images), "image", "images"))
+		log.Infof("Images: %s, attached to the prompt", plural(len(images), "image", "images"))
 	}
 	return images
 }

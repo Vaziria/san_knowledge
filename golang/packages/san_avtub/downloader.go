@@ -7,8 +7,11 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/wargasipil/san_byse"
 	"github.com/wargasipil/san_vidara"
+	"github.com/wargasipil/san_vidhide"
 )
 
 var NotSupportedDownloaderErr = errors.New("not supported downloader")
@@ -28,15 +31,19 @@ type ProgressHandler func(res *Resource, stage string, percent float64, done boo
 
 func NewDefaultEmbedVideoDowloader(
 	vidara *san_vidara.Client,
+	byse *san_byse.Client,
+	vidhide *san_vidhide.Client,
 	progress ProgressHandler,
 ) EmbedVideoDowloader {
 
 	handlerMap := map[string]EmbedVideoDowloader{
-		"vidara.to": NewVidaraHandler(vidara, progress),
+		"vidara.to":  NewVidaraHandler(vidara, progress),
+		"ystream.id": NewByseHandler(byse, progress),
+		"vstream.id": NewVidHideHandler(vidhide, progress),
 	}
 
 	return func(ctx context.Context, res *Resource, savePath string) error {
-		host := res.EmbedLink.Host
+		host := strings.TrimPrefix(strings.ToLower(res.EmbedLink.Hostname()), "www.")
 
 		handler, ok := handlerMap[host]
 		if !ok {

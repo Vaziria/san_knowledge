@@ -101,6 +101,13 @@ func NewAppRunHandler(
 						return nil
 					}
 
+					// Gone, processing, or its host's stream servers down: skip it, unsaved,
+					// so a later pass tries it again instead of this one stopping here.
+					if errors.Is(err, san_avtub.UnavailableVideoErr) {
+						slog.Warn("skip: video not available from its host", "link", res.Link, "err", err)
+						return nil
+					}
+
 					return err
 				}
 

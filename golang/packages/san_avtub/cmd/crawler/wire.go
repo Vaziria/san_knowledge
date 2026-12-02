@@ -16,6 +16,8 @@ func InitializeApp(ctx context.Context) (App, func(), error) {
 		NewIndex,
 		NewRemoteClient,
 		NewVidaraClient,
+		NewByseClient,
+		NewVidHideClient,
 		NewServiceHandler,
 		NewProgressHandler,
 		san_avtub.NewDefaultEmbedVideoDowloader,

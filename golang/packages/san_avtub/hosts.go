@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/wargasipil/san_byse"
+	"github.com/wargasipil/san_dood"
 	"github.com/wargasipil/san_vidhide"
 )
 
@@ -78,6 +79,31 @@ func NewVidHideHandler(vidhide *san_vidhide.Client, progress ProgressHandler) Em
 	}
 
 	return newHostHandler("vidhide", download, unavailable, progress)
+}
+
+// NewDoodHandler saves an embedded DoodStream video (doodstream.com) at savePath over plain
+// HTTP (an MP4), telling progress how far it is, and sets res.LocalPath to the file written.
+func NewDoodHandler(dood *san_dood.Client, progress ProgressHandler) EmbedVideoDowloader {
+	download := func(ctx context.Context, link, out string) <-chan hostProgress {
+		ch := make(chan hostProgress)
+		go func() {
+			defer close(ch)
+			for p := range dood.DownloadWithProgress(ctx, link, out) {
+				hp := hostProgress{percent: p.Percent, done: p.IsCompleted, err: p.Err}
+				if p.Downloaded != nil {
+					hp.path = p.Downloaded.Path
+				}
+				ch <- hp
+			}
+		}()
+		return ch
+	}
+
+	unavailable := []error{
+		san_dood.ErrNotFound, san_dood.ErrUnreachable, san_dood.ErrNoVideo,
+	}
+
+	return newHostHandler("dood", download, unavailable, progress)
 }
 
 // newHostHandler is the handler of a plain-HTTP host package: a file an earlier run saved

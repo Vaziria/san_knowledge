@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/wargasipil/san_byse"
+	"github.com/wargasipil/san_dood"
 	"github.com/wargasipil/san_vidara"
 	"github.com/wargasipil/san_vidhide"
 )
@@ -33,13 +34,15 @@ func NewDefaultEmbedVideoDowloader(
 	vidara *san_vidara.Client,
 	byse *san_byse.Client,
 	vidhide *san_vidhide.Client,
+	dood *san_dood.Client,
 	progress ProgressHandler,
 ) EmbedVideoDowloader {
 
 	handlerMap := map[string]EmbedVideoDowloader{
-		"vidara.to":  NewVidaraHandler(vidara, progress),
-		"ystream.id": NewByseHandler(byse, progress),
-		"vstream.id": NewVidHideHandler(vidhide, progress),
+		"vidara.to":      NewVidaraHandler(vidara, progress),
+		"ystream.id":     NewByseHandler(byse, progress),
+		"vstream.id":     NewVidHideHandler(vidhide, progress),
+		"doodstream.com": NewDoodHandler(dood, progress),
 	}
 
 	return func(ctx context.Context, res *Resource, savePath string) error {

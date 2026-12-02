@@ -61,6 +61,31 @@ func NewAppRunHandler(
 			return err
 		}
 
+		// Uploaded before but not posted yet (Vidara's thumbnail was not ready, or the post
+		// failed): check them first and post the ones that are ready now. Read them all
+		// before posting, as publish writes the index.
+		var pending []*san_avtub.Resource
+		for _, res := range db.All() {
+			if res != nil && res.VidaraUploadedLink != "" && res.MovieMovLink == "" {
+				pending = append(pending, res)
+			}
+		}
+
+		slog.Info("checking uploaded, not posted", "count", len(pending))
+		checked := make(map[string]bool, len(pending))
+		for _, res := range pending {
+			checked[res.ID] = true
+			err = publish(res)
+			if err != nil {
+				if ctx.Err() != nil {
+					return err
+				}
+
+				// One that fails does not hold up the others or the sitemap below.
+				slog.Error("post uploaded video", "link", res.Link, "err", err)
+			}
+		}
+
 		slog.Info("Iterating sitemap")
 		err = GetSitemapPosts(ctx, cfg.SiteEnpoint,
 			func(post SitemapPost) error {
@@ -74,6 +99,10 @@ func NewAppRunHandler(
 				if found {
 					if saved.MovieMovLink != "" {
 						return nil // posted already: done
+					}
+
+					if checked[saved.ID] {
+						return nil // checked above in this run
 					}
 
 					// Uploaded, then waited for its thumbnail: check it again, post it once
@@ -114,6 +143,12 @@ func NewAppRunHandler(
 				slog.Info("uploading to vidara", "link", res.Link)
 				err = uploader(ctx, res)
 				if err != nil {
+					// Under 10 MB or over 10 GB: Vidara never takes it, skip it.
+					if errors.Is(err, san_avtub.UploadSizeErr) {
+						slog.Warn("skip: Vidara does not take its size", "link", res.Link, "err", err)
+						return nil
+					}
+
 					return err
 				}
 

@@ -252,6 +252,7 @@ func xPostCommand() *cli.Command {
 			&cli.StringFlag{Name: "text", Usage: "one post's text, instead of a file"},
 			&cli.StringSliceFlag{Name: "media", Usage: "an image or video for that post (repeatable)"},
 			&cli.BoolFlag{Name: "dry-run", Usage: "show the thread as it will be sent; open nothing"},
+			&cli.BoolFlag{Name: "rehearse", Usage: "do every step in X but the last press (Post or Schedule), then discard the draft"},
 		},
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			var th *x.Thread
@@ -277,6 +278,7 @@ func xPostCommand() *cli.Command {
 				th.At = at
 			}
 			th.Now = cmd.Bool("now")
+			th.Rehearse = cmd.Bool("rehearse")
 			if err := th.Check(time.Now()); err != nil {
 				return err
 			}
@@ -287,9 +289,14 @@ func xPostCommand() *cli.Command {
 			if err != nil {
 				return clientError(cmd, err)
 			}
-			if th.Now {
+			switch {
+			case th.Rehearse && th.Now:
+				_, err = fmt.Fprintln(cmd.Root().Writer, "rehearsed: Post was not pressed; the draft was discarded")
+			case th.Rehearse:
+				_, err = fmt.Fprintln(cmd.Root().Writer, "rehearsed: "+r.Shown+"; Schedule was not pressed; the draft was discarded")
+			case th.Now:
 				_, err = fmt.Fprintln(cmd.Root().Writer, "posted")
-			} else {
+			default:
 				_, err = fmt.Fprintln(cmd.Root().Writer, "scheduled: "+r.Shown)
 			}
 			return err

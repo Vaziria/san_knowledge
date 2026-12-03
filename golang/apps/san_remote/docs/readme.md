@@ -612,6 +612,7 @@ X's API is not used: posting through it needs a paid developer plan.
 ```powershell
 bin\san_remote.exe x status                                # signed in as Warga Sipil (@archetipe_)
 bin\san_remote.exe x post --dry-run thread.md              # each post with its length in X's count; opens nothing
+bin\san_remote.exe x post --rehearse thread.md             # every step but Schedule, then the draft is discarded
 bin\san_remote.exe x post thread.md                        # scheduled: Will send on Fri, Nov 20, 2026 at 9:00 AM
 bin\san_remote.exe x post --at "2026-11-20 09:00" --text "Satu post" --media pic.png
 bin\san_remote.exe x scheduled                             # AT, TEXT, MORE ("1 more post")
@@ -652,6 +653,22 @@ The second post, under the first one.
   `--dry-run` shows each post's count.
 
 `--now` posts at once, publicly, instead of scheduling.
+
+`--rehearse` does every step in X but the last press: it fills the composer,
+attaches the media, sets and checks the time (the composer's "Will send on"
+line), checks that the button says Schedule (or Post, Post all) and can be
+pressed, then closes the composer and answers Discard, so nothing is sent
+and nothing is left in Drafts. It prints `rehearsed: Will send on ...`.
+
+**X's two web clients.** X's new web client (seen 2026-12-03) dropped the
+data-testid attributes the tool used to find its controls. The tool now
+finds each control by the old test id first and then by the new client's
+roles, English aria-labels ("Account menu", "Schedule post", "Add another
+post", "Close"), hrefs and Base UI data attributes, so both work; the new
+schedule dialog is a calendar (day buttons, a 24-hour time input). A post's
+data (reposts, download) comes from the new client's Relay store when the
+old React props are not there. The page tests (`TestPages`) run the
+helpers against saved pages of both clients in a headless Chrome.
 
 **When X says no**, the tool stops with X's own words and discards the
 draft, so nothing is left in Drafts. For example `x: X refused the post:

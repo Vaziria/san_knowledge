@@ -1,0 +1,55 @@
+<!-- X's new web client (2026-12-03): the compose dialog with its schedule
+     dialog open, a calendar: Previous month / "December 2026" / Next month,
+     a grid of day buttons ("Thursday, December 3, 2026"), a 24-hour time
+     input, and Schedule (its old word, Update, fading out). The script
+     stands in for X's: it draws the shown month and selects the day
+     clicked. -->
+<div role="dialog" data-open="" data-slot="xds-modal-surface">
+  <h2>Create post</h2>
+  <button data-slot="xds-button" aria-label="Close" type="button"><svg width="18" height="18"></svg></button>
+  <textarea aria-label="What's happening?" rows="4">TES san_remote - akan dihapus</textarea>
+  <button data-slot="xds-button" aria-label="Schedule post" aria-haspopup="dialog" aria-expanded="true" type="button"><svg width="18" height="18"></svg></button>
+  <button data-slot="xds-button" type="button"><span>Post</span></button>
+</div>
+<div data-open="" data-side="bottom" data-align="start" role="dialog" tabindex="-1" data-base-ui-focusable="">
+  <div dir="ltr">
+    <button data-slot="xds-button" aria-label="Previous month" type="button" id="prev"><svg width="18" height="18"></svg></button>
+    <button type="button" aria-label="December 2026" aria-haspopup="menu" data-slot="xds-menu-trigger" id="month"><span>December</span> <span>2026</span></button>
+    <button data-slot="xds-button" aria-label="Next month" type="button" id="next"><svg width="18" height="18"></svg></button>
+  </div>
+  <div dir="ltr"><div role="grid" tabindex="-1" id="grid"></div></div>
+  <div>GMT+7</div>
+  <div data-slot="xds-time-picker"><input data-slot="xds-input" aria-label="Enter a time" type="time" value="21:32"></div>
+  <button type="button">View Scheduled Posts</button>
+  <button type="button">Clear</button>
+  <button type="button" data-slot="xds-button"><span data-motion-pop-id="s1" style="position:absolute;opacity:0">Update</span><span>Schedule</span></button>
+</div>
+<script>
+  (() => {
+    const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    let y = 2026, m = 11, sel = '2026-11-3';
+    const grid = document.getElementById('grid');
+    const draw = () => {
+      document.getElementById('month').setAttribute('aria-label', `${names[m]} ${y}`);
+      document.getElementById('month').innerHTML = `<span>${names[m]}</span> <span>${y}</span>`;
+      grid.innerHTML = '';
+      for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+        const key = `${y}-${m}-${d}`;
+        const cell = document.createElement('div');
+        cell.setAttribute('role', 'gridcell');
+        cell.setAttribute('aria-selected', String(key === sel));
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = d;
+        b.setAttribute('aria-label', `${days[new Date(y, m, d).getDay()]}, ${names[m]} ${d}, ${y}`);
+        b.onclick = () => { sel = key; draw(); };
+        cell.append(b);
+        grid.append(cell);
+      }
+    };
+    document.getElementById('next').onclick = () => { if (++m > 11) { m = 0; y++; } window.__turned = (window.__turned ?? 0) + 1; draw(); };
+    document.getElementById('prev').onclick = () => { if (--m < 0) { m = 11; y--; } draw(); };
+    draw();
+  })();
+</script>

@@ -1,0 +1,28 @@
+<!-- X's new web client (2026-12-03): the composer after Close, with X's
+     question "Discard post?" over it (Cancel, Discard), and the schedule
+     dialog that closed before it, which a background tab keeps in the page
+     with data-closed. -->
+<div role="dialog" data-open="" data-slot="xds-modal-surface" data-nested-dialog-open="">
+  <h2>Create post</h2>
+  <button data-slot="xds-button" aria-label="Close" type="button"><svg width="18" height="18"></svg></button>
+  <button data-slot="xds-button" type="button"><span>Will send on Thu, Dec 10, 2026 at 9:00 AM</span></button>
+  <textarea aria-label="What's happening?" rows="4">TES san_remote - akan dihapus</textarea>
+  <button data-slot="xds-button" type="button" disabled=""><span data-motion-pop-id="p" style="position:absolute">Post</span><span>Schedule</span></button>
+</div>
+<div data-side="bottom" role="dialog" data-closed="" data-ending-style="">
+  <div role="grid"><div role="gridcell" aria-selected="true"><button type="button" aria-label="Thursday, December 10, 2026">10</button></div></div>
+  <input aria-label="Enter a time" type="time" value="09:00">
+  <button type="button"><span>Schedule</span></button>
+</div>
+<div data-open="" data-nested="" role="dialog" data-slot="xds-modal-surface" aria-labelledby="q" aria-describedby="d">
+  <div data-slot="xds-modal-scroller">
+    <div data-slot="xds-modal-header"><h2 id="q">Discard post?</h2><p id="d" data-slot="xds-modal-description">This can't be undone and you'll lose your post.</p></div>
+    <div data-slot="xds-modal-footer"><div data-slot="xds-modal-footer-actions">
+      <button data-slot="xds-button" type="button" id="cancel"><span>Cancel</span></button>
+      <button data-slot="xds-button" type="button" id="discard"><span>Discard</span></button>
+    </div></div>
+  </div>
+</div>
+<script>
+  for (const id of ['cancel', 'discard']) document.getElementById(id).onclick = () => { window.__pressed = id; };
+</script>

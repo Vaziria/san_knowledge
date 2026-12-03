@@ -1,0 +1,34 @@
+<!-- X's new web client (2026-12-03): a post's page
+     (/orang_lain/status/2127948018838343889): the focal post, reposted by
+     the account (its Repost button aria-pressed), its Repost menu open
+     (Undo repost, Quote), and a reply under it. Made-up names. -->
+<main>
+  <h2>Conversation</h2>
+  <div tabindex="0">
+    <article id="focal">
+      <a href="/orang_lain"><div dir="auto"><span>Orang Lain</span></div></a>
+      <a href="/orang_lain"><span dir="ltr">@orang_lain</span></a>
+      <div dir="auto" lang="in"><span>Teks asli #tes https://contoh.example/a</span></div>
+      <a href="/orang_lain/status/2127948018838343889">9:08 AM · Dec 2, 2026</a>
+      <a href="/orang_lain/status/2127948018838343889/analytics">243.4K Views</a>
+      <div data-engagement-action="retweet"><button type="button" tabindex="0" aria-haspopup="menu" aria-expanded="true" data-slot="xds-menu-trigger" aria-label="848 reposts. Reposted" aria-pressed="true" id="rt">848</button></div>
+    </article>
+  </div>
+  <div role="link" data-href="/penjawab/status/2128171782842810706" tabindex="0">
+    <article>
+      <a href="/penjawab"><div dir="auto"><span>Penjawab</span></div></a>
+      <a href="/penjawab/status/2128171782842810706">20h</a>
+      <div dir="auto" lang="in"><span>Balasan</span></div>
+      <div data-engagement-action="retweet"><button type="button" aria-haspopup="menu" aria-label="0 reposts. Repost" aria-pressed="false">0</button></div>
+    </article>
+  </div>
+</main>
+<div role="menu" data-open="" data-side="top" aria-labelledby="rt" data-slot="xds-menu-content">
+  <div><div role="menuitem" data-slot="xds-menu-item" data-highlighted="" id="undo"><span><svg width="18" height="18"></svg></span><div>Undo repost</div></div></div>
+  <div><div role="menuitem" data-slot="xds-menu-item"><span><svg width="18" height="18"></svg></span><div>Quote</div></div></div>
+</div>
+<script>
+  __fiber(document.getElementById('focal'), { tweet: { __id: __ids.original } });
+  document.getElementById('rt').onclick = () => { window.__pressed = (window.__pressed ?? []).concat('repost'); };
+  document.getElementById('undo').onclick = () => { window.__pressed = (window.__pressed ?? []).concat('undo'); };
+</script>

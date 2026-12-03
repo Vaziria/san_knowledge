@@ -1,0 +1,18 @@
+<!-- X's new web client (2026-12-03): the Scheduled tab in Edit mode: each
+     row is a label with a Base UI checkbox (span role=checkbox,
+     aria-checked) and a hidden input; Select all, Done and Delete. The
+     second row is ticked. -->
+<div data-open="" role="dialog" data-slot="xds-modal-surface">
+  <h2>Drafts</h2>
+  <button aria-label="Back" type="button"><svg width="18" height="18"></svg></button>
+  <button type="button"><span>Select all</span></button>
+  <button type="button"><span>Done</span></button>
+  <button type="button" id="del"><span>Delete</span></button>
+  <div data-slot="xds-modal-body">
+    <label for="_r_br_-1" id="_r_br_-1-label"><span data-unchecked="" role="checkbox" tabindex="0" aria-checked="false" aria-labelledby="_r_br_-1-label"></span><input id="_r_br_-1" tabindex="-1" aria-hidden="true" type="checkbox" style="position:fixed;width:1px;height:1px">
+      <div><div><div><span><span>Will send on Fri, Dec 4, 2026 at 12:20 PM</span></span></div><div>Post pertama yang terjadwal.</div></div></div></label>
+    <label for="_r_br_-2" id="_r_br_-2-label"><span data-checked="" role="checkbox" tabindex="0" aria-checked="true" aria-labelledby="_r_br_-2-label"></span><input id="_r_br_-2" tabindex="-1" aria-hidden="true" type="checkbox" checked style="position:fixed;width:1px;height:1px">
+      <div><div><div><span><span>Will send on Sat, Dec 5, 2026 at 9:07 AM</span></span></div><div>Utas kedua.</div></div></div></label>
+  </div>
+</div>
+<style>label { display: block; }</style>

@@ -1,0 +1,49 @@
+<!-- X's new web client (2026-12-03): a profile's Reposts tab
+     (/contoh_akun/reposts). A repost is an article holding the "You
+     reposted" link (to the reposter's profile) and the reposted post's own
+     article; the Relay store holds the repost. Then an ad, and a repost the
+     store does not hold (read from the page alone). Made-up names. -->
+<main>
+  <h1>Akun Contoh</h1>
+  <div role="tablist">
+    <button type="button" role="tab" aria-selected="false"><span>Posts</span></button>
+    <a role="tab" aria-selected="false" href="/contoh_akun/with_replies">Replies</a>
+    <a role="tab" aria-selected="true" href="/contoh_akun/reposts">Reposts</a>
+  </div>
+  <section aria-labelledby="s"><h2 id="s">Timeline</h2>
+    <div role="link" data-href="/orang_lain/status/2127948018838343889">
+      <article id="a1"><div><span><svg width="18" height="18"></svg></span><div><a href="/contoh_akun" data-status="active" aria-current="page">You reposted</a></div></div>
+        <article>
+          <a href="/orang_lain"><div dir="auto"><span>Orang Lain</span></div></a>
+          <a href="/orang_lain"><span dir="ltr">@orang_lain</span></a>
+          <a href="/orang_lain/status/2127948018838343889">Dec 2</a>
+          <div dir="auto" lang="in"><span>Teks asli #tes https://contoh.example/a</span></div>
+          <div data-press-control=""><video width="160" height="90"></video></div>
+          <div data-engagement-action="retweet"><button type="button" aria-haspopup="menu" aria-label="848 reposts. Reposted" aria-pressed="true">848</button></div>
+        </article>
+      </article>
+    </div>
+    <div role="link" data-href="/orang_lain/status/2120000000000000001">
+      <article id="a2">
+        <a href="/orang_lain"><div dir="auto"><span>Orang Lain</span></div></a>
+        <a href="/orang_lain/status/2120000000000000001">Ad</a>
+        <div dir="auto" lang="in"><span>Iklan</span></div>
+      </article>
+    </div>
+    <div role="link" data-href="/pihak_ketiga/status/2127711447270764782">
+      <article id="a3"><div><span><svg width="18" height="18"></svg></span><div><a href="/contoh_akun">You reposted</a></div></div>
+        <article>
+          <a href="/pihak_ketiga"><div dir="auto"><span>Pihak Ketiga</span></div></a>
+          <a href="/pihak_ketiga"><span dir="ltr">@pihak_ketiga</span></a>
+          <a href="/pihak_ketiga/status/2127711447270764782">Dec 1</a>
+          <div dir="auto" lang="en"><span>Only on the page</span></div>
+          <a href="/pihak_ketiga/status/2127711447270764782/photo/1"><img alt="Image" width="80" height="80"></a>
+        </article>
+      </article>
+    </div>
+  </section>
+</main>
+<script>
+  __fiber(document.getElementById('a1'), { tweet: { __id: __ids.repost } });
+  __fiber(document.getElementById('a2'), { promotion: { advertiser: 'x' }, tweet: { __id: __ids.ad } });
+</script>

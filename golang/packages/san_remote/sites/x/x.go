@@ -6,8 +6,10 @@
 // profile.
 //
 // X's interface must be in English: the tool reads the composer's "Will send
-// on ..." line and its Schedule button. Most controls are found by X's own
-// data-testid attributes.
+// on ..." line and its Schedule button. X's old web client marks its controls
+// with data-testid attributes; its new one (2026-12-03) dropped them, and its
+// controls are found by role, English aria-label, href and Base UI data
+// attributes instead (x.js tries the old way first, then the new one).
 //
 // The page knowledge is in x.js; the steps, their waits and their pace are in
 // Go (service.go), on san_remote/page like Threads and Facebook. X's API is not
@@ -88,6 +90,10 @@ type Thread struct {
 	// At schedules it; zero means now, which Now must then say.
 	At  time.Time
 	Now bool
+	// Rehearse does every step but the last press (Post, Post all or
+	// Schedule): the composer is filled, the media attached and the time
+	// set, then the draft is discarded. Nothing is sent and no draft kept.
+	Rehearse bool
 }
 
 // Post is one post of a thread.

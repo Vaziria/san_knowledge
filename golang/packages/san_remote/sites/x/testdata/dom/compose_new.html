@@ -1,0 +1,41 @@
+<!-- X's new web client (2026-12-03): the compose dialog (/compose/post)
+     with a thread of two posts, the second with an image tile, and the
+     submit button turning from "Post all" to "Schedule": the old words
+     stay in a data-motion-pop-id span while they fade out. -->
+<div role="dialog" data-open="" data-slot="xds-modal-surface" aria-labelledby="h">
+  <div data-slot="xds-modal-scroller">
+    <h2 id="h">Create post</h2>
+    <div data-slot="xds-modal-header">
+      <button data-slot="xds-button" aria-label="Close" type="button"><svg width="18" height="18"></svg></button>
+      <button data-slot="xds-button" type="button"><span>Drafts</span></button>
+    </div>
+    <div data-slot="xds-modal-body">
+      <div data-media-upload-dropzone="">
+        <button data-slot="xds-button" type="button"><span>Will send on Thu, Dec 10, 2026 at 9:07 AM</span></button>
+        <div><img alt="@contoh_akun" width="40" height="40">
+          <div aria-hidden="true"><div><br></div></div>
+          <textarea aria-label="What's happening?" aria-multiline="true" placeholder="What's happening?" rows="4"></textarea>
+        </div>
+        <div><img alt="@contoh_akun" width="40" height="40">
+          <textarea aria-label="What's happening?" aria-multiline="true" placeholder="What's happening?" rows="4">kedua</textarea>
+          <ul><li data-media-tile="6f04b507" data-reflowing=""><img alt="Preview of tes.png" width="64" height="64">
+            <div aria-hidden="true" inert=""><button data-slot="xds-button" aria-label="Retry tes.png" type="button"><svg width="18" height="18"></svg></button></div>
+            <button data-slot="xds-button" aria-label="Edit tes.png" type="button"><span>Edit</span></button>
+            <button data-slot="xds-button" aria-label="Remove tes.png" data-remove-media="" type="button"><svg width="18" height="18"></svg></button>
+          </li></ul>
+          <div aria-live="polite"></div>
+          <button data-slot="xds-button" aria-label="Remove post" type="button"><svg width="18" height="18"></svg></button>
+        </div>
+        <div data-truncated-item="1">
+          <button data-slot="xds-button" aria-label="Add media" type="button"><svg width="18" height="18"></svg></button>
+          <input accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov" aria-hidden="true" multiple tabindex="-1" type="file">
+        </div>
+        <div data-truncated-item="6">
+          <button data-slot="xds-button" aria-label="Schedule post" aria-haspopup="dialog" aria-expanded="false" type="button"><svg width="18" height="18"></svg></button>
+        </div>
+        <span><button data-slot="xds-button" aria-label="Add another post" type="button"><svg width="18" height="18"></svg></button></span>
+        <button data-slot="xds-button" type="button"><span data-motion-pop-id="p1" style="position:absolute;opacity:0">Post all</span><span>Schedule</span></button>
+      </div>
+    </div>
+  </div>
+</div>

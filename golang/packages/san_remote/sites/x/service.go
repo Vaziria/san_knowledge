@@ -194,7 +194,13 @@ func (s *Service) Post(ctx context.Context, th Thread) (*Result, error) {
 	}
 	defer t.Close()
 	r, err := t.post(ctx, th)
-	return r, t.Fail(err)
+	err = t.Fail(err)
+	if err != nil && th.Rehearse {
+		// A rehearsal that stopped half way leaves no draft either; after
+		// the screenshot, which shows where it stopped.
+		t.discard(ctx)
+	}
+	return r, err
 }
 
 func (t *session) post(ctx context.Context, th Thread) (*Result, error) {
@@ -211,6 +217,13 @@ func (t *session) post(ctx context.Context, th Thread) (*Result, error) {
 	for i, p := range th.Posts {
 		if i > 0 {
 			t.Log(fmt.Sprintf("adding post %d", i+1))
+			if err := t.Until(ctx, "the composer's Add post", 3*time.Minute, func() (bool, error) {
+				var ok bool
+				err := t.Call(ctx, &ok, "canAddPost")
+				return ok, err
+			}); err != nil {
+				return nil, err
+			}
 			if err := t.Press(ctx, "Add post", "addPost"); err != nil {
 				return nil, err
 			}
@@ -237,6 +250,9 @@ func (t *session) post(ctx context.Context, th Thread) (*Result, error) {
 			return nil, err
 		}
 		res.Shown, res.At, want = line, at, "Schedule"
+	}
+	if th.Rehearse {
+		return res, t.rehearsed(ctx, want)
 	}
 	if err := t.send(ctx, want); err != nil {
 		return nil, err
@@ -291,6 +307,23 @@ func (t *session) send(ctx context.Context, want string) error {
 		return fmt.Errorf("%w: %s", ErrRefused, strings.Join(refusal(st), "; "))
 	}
 	return nil
+}
+
+// rehearsed ends a rehearsal where send would press: it checks that the
+// composer's button says want and can be pressed, then discards the draft
+// and waits for the composer and X's question to be gone.
+func (t *session) rehearsed(ctx context.Context, want string) error {
+	st, err := t.state(ctx)
+	if err != nil {
+		return err
+	}
+	if st.Submit != want || !st.Enabled {
+		return fmt.Errorf("%w: the composer's button says %q (pressable: %v), not %q", ErrPage, st.Submit, st.Enabled, want)
+	}
+	t.Log("rehearsal: not pressing " + want + "; discarding the draft")
+	t.discard(ctx)
+	_, err = t.waitState(ctx, "the composer to close, discarded", 15*time.Second, func(st state) bool { return !st.Composer && !st.Sheet })
+	return err
 }
 
 // discard closes the composer and answers Discard when X asks whether to
@@ -390,11 +423,21 @@ type when struct {
 // the composer then shows, which must be at.
 func (t *session) schedule(ctx context.Context, at time.Time) (string, error) {
 	t.Log("scheduling it for " + at.Format("Mon 2 Jan 2006 15:04"))
-	if err := t.Press(ctx, "Schedule post", "openSchedule"); err != nil {
-		return "", err
-	}
-	if _, err := t.waitState(ctx, "the schedule dialog", 15*time.Second, func(st state) bool { return st.Schedule }); err != nil {
-		return "", err
+	// The new client's first click on Schedule post can go to closing
+	// something else of the composer's (2026-12-03: a thread with media,
+	// right after the last attach), so it is pressed again while the dialog
+	// stays shut.
+	for k := 0; ; k++ {
+		if err := t.Press(ctx, "Schedule post", "openSchedule"); err != nil {
+			return "", err
+		}
+		_, err := t.waitState(ctx, "the schedule dialog", 5*time.Second, func(st state) bool { return st.Schedule })
+		if err == nil {
+			break
+		}
+		if k == 2 {
+			return "", err
+		}
 	}
 	if err := t.Pause(ctx); err != nil {
 		return "", err

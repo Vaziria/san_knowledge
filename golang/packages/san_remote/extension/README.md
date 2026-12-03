@@ -207,9 +207,8 @@ point `package.json` at the folder for a while
 `git -C ../../../.. submodule update --init typescripts/packages/connectrpc-service-worker`
 and `npm ci; npm run build` there).
 
-**For now it is that `file:` folder:** worker services need 0.2.0
-(`createCallHandler`), which is not on npm yet. Once 0.2.0 is published,
-set it back to `"^0.2.0"` and run `npm install`.
+Worker services need 0.2.0 or later (`createCallHandler`), so the
+extension depends on `"^0.2.0"`.
 
 `vite.config.ts` dedupes `@connectrpc/connect` and `@bufbuild/protobuf`, so
 the bundle holds one copy of each, also when the package comes from that

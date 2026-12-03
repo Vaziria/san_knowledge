@@ -15,7 +15,7 @@
     "@connectrpc/connect": "^2.3.0",
     "@connectrpc/connect-web": "^2.3.0",
     "@emotion/react": "^11.14.0",
-    "@wargasipil/connectrpc-service-worker": "file:../../../../typescripts/packages/connectrpc-service-worker",
+    "@wargasipil/connectrpc-service-worker": "^0.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

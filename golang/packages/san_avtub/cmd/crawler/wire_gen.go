@@ -39,10 +39,19 @@ func InitializeApp(ctx context.Context) (App, func(), error) {
 		return nil, nil, err
 	}
 	postHandler := san_avtub.NewMovieMovPostHandler(san_moviemovClient)
-	appRunHandler := NewAppRunHandler(crawlerConfig, index, embedVideoDowloader, serviceHandler, videoUploader, thumbnailHandler, postHandler)
-	indexCompactHandler := NewIndexCompactHandler(crawlerConfig, index)
+	san_btreeIndex, cleanup3, err := NewXIndex(crawlerConfig)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	xConverter := NewXConverter()
+	xStep := NewXStep(crawlerConfig, san_btreeIndex, client, xConverter)
+	appRunHandler := NewAppRunHandler(crawlerConfig, index, embedVideoDowloader, serviceHandler, videoUploader, thumbnailHandler, postHandler, xStep)
+	indexCompactHandler := NewIndexCompactHandler(crawlerConfig, index, xStep)
 	app := NewApp(appRunHandler, indexCompactHandler)
 	return app, func() {
+		cleanup3()
 		cleanup2()
 		cleanup()
 	}, nil

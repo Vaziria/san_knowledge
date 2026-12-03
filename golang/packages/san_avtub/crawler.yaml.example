@@ -25,3 +25,42 @@ moviemov:
   base: https://moviemov.id/api
   email: admin@example.com
   password: change-me
+
+
+# X: an ASCII clip of each new video, posted on X before its MovieMov post
+# (CRAWLER_X_<NAME>, e.g. CRAWLER_X_ENABLED, CRAWLER_X_CAPTION). Off until enabled is true
+# AND caption is set: no clip is made and no X index is created before that.
+x:
+  enabled: false
+  # The post's text. Placeholders: {title}, {tags} (as #hashtags), {vidara} (the Vidara
+  # link), {style} (the ASCII style's name). Cut to X's 280: tags dropped first, then
+  # the title shortened.
+  caption: ""
+  # A random part this long is taken (the whole video when shorter); X takes up to 140.
+  clip_seconds: 20
+  # One is picked at random per video. Each: name, color (color, mono, green, amber),
+  # charset (standard, dense, blocks, dots, binary), cols (default 160), bg (0..1,
+  # default 0.22). Also as one line: "name=green color=green charset=standard".
+  # CRAWLER_X_STYLES takes such lines separated by commas.
+  styles:
+    - {name: green, color: green, charset: standard}
+    - {name: amber-blocks, color: amber, charset: blocks, cols: 120}
+    - {name: mono-dots, color: mono, charset: dots, cols: 200}
+    - {name: color-dense, color: color, charset: dense, cols: 240}
+    - {name: green-binary, color: green, charset: binary, cols: 140}
+    - {name: color-blocks, color: color, charset: blocks, cols: 90, bg: 0.6}
+  # The clip's encoding: longer side in pixels (0 = the source's), x264 CRF and preset,
+  # frame rate (0 = the source's). A 20 s 1280x720 clip is about 3 to 10 MB.
+  max_side: 1280
+  crf: 23
+  preset: medium
+  fps: 30
+  # San Remote's api only schedules, and X wants at least 10 minutes ahead: the post is
+  # scheduled this far ahead, on the next whole minute.
+  lead: 11m
+  # Runs that try a failed post before it is given up.
+  max_attempts: 3
+  # The X state's index (a file prefix; empty = index_dir + "-x") and where clips wait to
+  # be posted (empty = base_videos/x).
+  index_dir: ""
+  clip_dir: ""

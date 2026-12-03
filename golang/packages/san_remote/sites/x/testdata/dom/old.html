@@ -1,0 +1,35 @@
+<!-- X's old web client (until 2026-12): the controls by data-testid, as
+     x.js was written against on 2026-10-24: the account button, the
+     compose dialog (a contenteditable editor, its attachments, the Tweet
+     button), a post with its socialContext, time, tweetText, caret and
+     unretweet. -->
+<nav>
+  <a data-testid="AppTabBar_Profile_Link" href="/contoh_akun">Profile</a>
+  <a data-testid="SideNav_NewTweet_Button" href="/compose/post">Post</a>
+  <button data-testid="SideNav_AccountSwitcher_Button" type="button"><div>Akun Contoh</div><div>@contoh_akun</div></button>
+</nav>
+<div role="dialog">
+  <div data-testid="tweetTextarea_0" contenteditable="true" role="textbox">Halo</div>
+  <div data-testid="attachments"><img alt="" width="40" height="40"><img alt="" width="40" height="40"></div>
+  <div data-testid="tweetTextarea_1" contenteditable="true" role="textbox">Dua</div>
+  <input data-testid="fileInput" type="file">
+  <button data-testid="scheduleOption" type="button">Schedule</button>
+  <button data-testid="addButton" type="button">+</button>
+  <button data-testid="app-bar-close" type="button">Close</button>
+  <button data-testid="tweetButton" type="button" aria-disabled="true">Post all</button>
+</div>
+<main>
+  <article data-testid="tweet">
+    <span data-testid="socialContext">You reposted</span>
+    <a href="/orang_lain/status/2127948018838343889"><time datetime="2026-12-02T02:08:37.000Z">Dec 2</time></a>
+    <div data-testid="tweetText">Teks lama</div>
+    <button data-testid="caret" type="button">⋯</button>
+    <button data-testid="unretweet" type="button">848</button>
+  </article>
+  <article data-testid="tweet">
+    <a href="/contoh_akun/status/2128358567753159114"><time datetime="2026-12-03T05:20:00.000Z">8h</time></a>
+    <div data-testid="tweetText">Post sendiri</div>
+    <button data-testid="caret" type="button">⋯</button>
+    <button data-testid="retweet" type="button">0</button>
+  </article>
+</main>

@@ -1,0 +1,39 @@
+<!-- X's new web client (2026-12-03), home page, as probed in a signed-in
+     browser: the side bar (nav links by aria-label and href, the Post link,
+     the account button), the home composer and one post. Names and texts
+     are made up; the structure and attributes are X's. -->
+<header role="banner">
+  <nav aria-label="Primary">
+    <a aria-label="Home" href="/home" data-status="active" aria-current="page"><span>Home</span></a>
+    <a aria-label="Search and explore" href="/explore"><span>Explore</span></a>
+    <a aria-label="Profile" href="/contoh_akun"><span>Profile</span></a>
+    <button aria-label="More menu items" aria-haspopup="menu" type="button" data-slot="xds-menu-trigger"><span>More</span></button>
+  </nav>
+  <a id="sidebar-compose-post" aria-label="Post" href="/compose/post"><span>Post</span></a>
+  <button aria-label="Account menu" type="button" aria-haspopup="menu" aria-expanded="false" data-slot="xds-menu-trigger">
+    <span><div class="x-avatar"><img alt="@contoh_akun" width="40" height="40"></div></span>
+    <span><span><span dir="auto">Akun Contoh</span></span><span><span dir="ltr">@contoh_akun</span></span></span>
+  </button>
+</header>
+<main>
+  <div>
+    <textarea aria-label="What's happening?" aria-multiline="true" placeholder="What's happening?" rows="1"></textarea>
+    <input accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.mov" aria-hidden="true" multiple tabindex="-1" type="file">
+  </div>
+  <section aria-labelledby="tl"><h1 id="tl">Your Home Timeline</h1>
+    <div role="link" data-href="/orang_lain/status/2128441310856282490" tabindex="0">
+      <article>
+        <div data-post-avatar="true"><a href="/orang_lain"><img alt="@orang_lain" width="40" height="40"></a></div>
+        <a href="/orang_lain"><div dir="auto"><span>Orang Lain</span></div></a>
+        <a href="/orang_lain"><span dir="ltr">@orang_lain</span></a>
+        <a id="t1" href="/orang_lain/status/2128441310856282490">2h</a>
+        <button data-slot="xds-menu-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="More" type="button"><svg width="18" height="18"></svg></button>
+        <div dir="auto" lang="in"><span>Sebuah post contoh di linimasa.</span></div>
+        <div aria-label="8 replies, 28 reposts, 143 likes" role="group">
+          <div data-engagement-action="reply"><button aria-label="8 Replies. Reply" type="button">8</button></div>
+          <div data-engagement-action="retweet"><button type="button" aria-haspopup="menu" aria-expanded="false" data-slot="xds-menu-trigger" aria-label="28 reposts. Repost" aria-pressed="false">28</button></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>

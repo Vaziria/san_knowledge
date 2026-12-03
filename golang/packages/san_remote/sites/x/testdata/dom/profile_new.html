@@ -1,0 +1,41 @@
+<!-- X's new web client (2026-12-03): a profile (/contoh_akun) on its Posts
+     tab: the header (h1, post count), the tabs (Posts is a button, the
+     others links), two of the account's posts (one with a video), and a
+     post's More menu open (Delete first), next to a menu that closed and
+     is still in the page with data-closed. No <time>: a post's time is in
+     its id. Names and texts made up. -->
+<main>
+  <div><h1>Akun Contoh</h1><div>1,793 posts</div></div>
+  <div role="tablist">
+    <button type="button" role="tab" aria-selected="true" aria-haspopup="menu"><span>Posts</span></button>
+    <a role="tab" aria-selected="false" href="/contoh_akun/with_replies"><span>Replies</span></a>
+    <a role="tab" aria-selected="false" href="/contoh_akun/reposts"><span>Reposts</span></a>
+    <a role="tab" aria-selected="false" href="/contoh_akun/media"><span>Media</span></a>
+  </div>
+  <section aria-labelledby="s"><h2 id="s">Akun Contoh’s posts</h2>
+    <div role="link" data-href="/contoh_akun/status/2128358567753159114" tabindex="0">
+      <article>
+        <a href="/contoh_akun"><div dir="auto"><span>Akun Contoh</span></div></a>
+        <a href="/contoh_akun"><span dir="ltr">@contoh_akun</span></a>
+        <a href="/contoh_akun/status/2128358567753159114">8h</a>
+        <button data-slot="xds-menu-trigger" aria-haspopup="menu" aria-expanded="true" aria-label="More" type="button" id="more1"><svg width="18" height="18"></svg></button>
+        <div dir="auto" lang="in"><span>Post terbaru dengan tautan contoh.example/v/abc</span></div>
+        <div data-engagement-action="retweet"><button type="button" aria-haspopup="menu" aria-label="0 reposts. Repost" aria-pressed="false">0</button></div>
+        <a aria-label="View count" href="/contoh_akun/status/2128358567753159114/analytics">4</a>
+      </article>
+    </div>
+    <div role="link" data-href="/contoh_akun/status/2127996180131152230" tabindex="0">
+      <article>
+        <a href="/contoh_akun"><div dir="auto"><span>Akun Contoh</span></div></a>
+        <a href="/contoh_akun/status/2127996180131152230">Dec 2</a>
+        <div dir="auto" lang="in"><span>Post kemarin, dengan video.</span></div>
+        <div data-press-control=""><video width="160" height="90"></video></div>
+      </article>
+    </div>
+  </section>
+</main>
+<div role="menu" data-closed="" data-ending-style=""><div role="menuitem">Copy link</div></div>
+<div role="menu" data-open="" data-side="bottom" aria-labelledby="more1" data-slot="xds-menu-content">
+  <div role="menuitem" data-slot="xds-menu-item"><span><svg width="18" height="18"></svg></span><div>Delete</div></div>
+  <div role="menuitem" data-slot="xds-menu-item"><span><svg width="18" height="18"></svg></span><div>Pin to your profile</div></div>
+</div>

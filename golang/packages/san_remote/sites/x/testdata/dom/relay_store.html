@@ -1,0 +1,52 @@
+<!-- A stand-in for X's new client's Relay store (2026-12-03): posts are
+     records linked by id ({__ref}, {__refs}), modelled on records read from
+     the store of a signed-in browser (Tweet:<id> base64 ids, details,
+     legacy.retweeted_status_results, media_entities2 with video variants,
+     url_entities, core.user_results). __fiber(el, props) gives an element
+     a React fiber whose parent provides the store, as X's tree does.
+     Names, texts and ids are made up. -->
+<script>
+  (() => {
+    const T = (id) => btoa('Tweet:' + id);
+    const recs = {};
+    const put = (id, r) => { recs[id] = { __id: id, ...r }; return { __ref: id }; };
+    const user = (key, screen, name) => put('User:' + key, { __typename: 'User', core: put('client:User:' + key + ':core', { __typename: 'UserCore', screen_name: screen, name }) });
+    const results = (u) => put('UserResults:' + u.__ref, { __typename: 'UserResults', result: u });
+    const orang = results(user('1', 'orang_lain', 'Orang Lain'));
+    const contoh = results(user('2', 'contoh_akun', 'Akun Contoh'));
+    const v1 = put('client:v1', { __typename: 'ApiMediaEntityVideoVariant', bitrate: null, content_type: 'application/x-mpegURL', url: 'https://video.example/pl.m3u8' });
+    const v2 = put('client:v2', { __typename: 'ApiMediaEntityVideoVariant', bitrate: 256000, content_type: 'video/mp4', url: 'https://video.example/low.mp4' });
+    const v3 = put('client:v3', { __typename: 'ApiMediaEntityVideoVariant', bitrate: 2176000, content_type: 'video/mp4', url: 'https://video.example/best.mp4' });
+    const text = 'Teks asli #tes https://t.co/abc https://t.co/med';
+    const original = put(T('2127948018838343889'), {
+      __typename: 'Tweet',
+      rest_id: '2127948018838343889',
+      core: put('client:P1:core', { __typename: 'TweetCore', user_results: orang }),
+      details: put('client:P1:details', { __typename: 'TBirdData', full_text: text, display_text_range: [0, 31], hashtag_entities: { __refs: [put('client:P1:h0', { text: 'tes' }).__ref] }, created_at_ms: 1796177317000 }),
+      legacy: put('client:P1:legacy', { __typename: 'LegacyTweet', retweeted_status_results: null }),
+      url_entities: { __refs: [put('client:P1:u0', { url: 'https://t.co/abc', expanded_url: 'https://contoh.example/a' }).__ref] },
+      media_entities2: { __refs: [put('client:P1:m0', { __typename: 'ApiMediaEntity', type: 'video', media_url_https: 'https://pbs.example/thumb.jpg', indices: [32, 48], ext_alt_text: null, video_info: put('client:P1:m0:vi', { variants: { __refs: [v1.__ref, v2.__ref, v3.__ref] } }) }).__ref] },
+      note_tweet: null,
+    });
+    const repost = put(T('2128421281150517364'), {
+      __typename: 'Tweet',
+      rest_id: '2128421281150517364',
+      core: put('client:R1:core', { __typename: 'TweetCore', user_results: contoh }),
+      details: put('client:R1:details', { __typename: 'TBirdData', full_text: 'RT @orang_lain: Teks asli', display_text_range: [0, 25], created_at_ms: 1796290152000 }),
+      legacy: put('client:R1:legacy', { __typename: 'LegacyTweet', retweeted_status_results: put('TweetResults:P1', { __typename: 'TweetResults', result: original }) }),
+      media_entities2: { __refs: [] },
+    });
+    const ad = put(T('2120000000000000001'), {
+      __typename: 'Tweet',
+      rest_id: '2120000000000000001',
+      core: put('client:A1:core', { __typename: 'TweetCore', user_results: orang }),
+      details: put('client:A1:details', { __typename: 'TBirdData', full_text: 'Iklan', created_at_ms: 1796290152000 }),
+      legacy: put('client:A1:legacy', { __typename: 'LegacyTweet', retweeted_status_results: null }),
+    });
+    const env = { getStore: () => ({ getSource: () => ({ get: (id) => recs[id] }) }) };
+    window.__fiber = (el, props) => {
+      el.__reactFiber$fake = { memoizedProps: props, return: { memoizedProps: { className: 'x' }, return: { memoizedProps: { value: env }, return: null } } };
+    };
+    window.__ids = { original: original.__ref, repost: repost.__ref, ad: ad.__ref };
+  })();
+</script>

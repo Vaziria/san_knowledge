@@ -16,7 +16,7 @@ func (s browserService) Attach(ctx context.Context, req *connect.Request[v1.Atta
 }
 
 func (s browserService) Reply(ctx context.Context, req *connect.Request[v1.ReplyRequest]) (*connect.Response[v1.ReplyResponse], error) {
-	if err := s.h.reply(req.Msg); err != nil {
+	if err := s.h.reply(ctx, req.Msg); err != nil {
 		return nil, err
 	}
 	return connect.NewResponse(&v1.ReplyResponse{}), nil

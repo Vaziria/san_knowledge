@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file san/remote/v1/remote.proto.
  */
 export const file_san_remote_v1_remote: GenFile = /*@__PURE__*/
-  fileDesc("ChpzYW4vcmVtb3RlL3YxL3JlbW90ZS5wcm90bxINc2FuLnJlbW90ZS52MSJgCg1BdHRhY2hSZXF1ZXN0EhIKCmJyb3dzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgp1c2VyX2FnZW50GAMgASgJEhkKEWV4dGVuc2lvbl92ZXJzaW9uGAQgASgJIr4DCg5BdHRhY2hSZXNwb25zZRISCgpjb21tYW5kX2lkGAEgASgJEiMKBHBpbmcYAiABKAsyEy5zYW4ucmVtb3RlLnYxLlBpbmdIABIzCglsaXN0X3RhYnMYAyABKAsyHi5zYW4ucmVtb3RlLnYxLkxpc3RUYWJzUmVxdWVzdEgAEjEKCG9wZW5fdGFiGAQgASgLMh0uc2FuLnJlbW90ZS52MS5PcGVuVGFiUmVxdWVzdEgAEjIKCG5hdmlnYXRlGAUgASgLMh4uc2FuLnJlbW90ZS52MS5OYXZpZ2F0ZVJlcXVlc3RIABIzCgljbG9zZV90YWIYBiABKAsyHi5zYW4ucmVtb3RlLnYxLkNsb3NlVGFiUmVxdWVzdEgAEioKBGV4ZWMYByABKAsyGi5zYW4ucmVtb3RlLnYxLkV4ZWNSZXF1ZXN0SAASMwoJZm9jdXNfdGFiGAggASgLMh4uc2FuLnJlbW90ZS52MS5Gb2N1c1RhYlJlcXVlc3RIABI2CgpzY3JlZW5zaG90GAkgASgLMiAuc2FuLnJlbW90ZS52MS5TY3JlZW5zaG90UmVxdWVzdEgAQgkKB2NvbW1hbmQiBgoEUGluZyKuAwoMUmVwbHlSZXF1ZXN0EhIKCmNvbW1hbmRfaWQYASABKAkSDwoFZXJyb3IYAiABKAlIABI0CglsaXN0X3RhYnMYAyABKAsyHy5zYW4ucmVtb3RlLnYxLkxpc3RUYWJzUmVzcG9uc2VIABIyCghvcGVuX3RhYhgEIAEoCzIeLnNhbi5yZW1vdGUudjEuT3BlblRhYlJlc3BvbnNlSAASMwoIbmF2aWdhdGUYBSABKAsyHy5zYW4ucmVtb3RlLnYxLk5hdmlnYXRlUmVzcG9uc2VIABI0CgljbG9zZV90YWIYBiABKAsyHy5zYW4ucmVtb3RlLnYxLkNsb3NlVGFiUmVzcG9uc2VIABIrCgRleGVjGAcgASgLMhsuc2FuLnJlbW90ZS52MS5FeGVjUmVzcG9uc2VIABI0Cglmb2N1c190YWIYCCABKAsyHy5zYW4ucmVtb3RlLnYxLkZvY3VzVGFiUmVzcG9uc2VIABI3CgpzY3JlZW5zaG90GAkgASgLMiEuc2FuLnJlbW90ZS52MS5TY3JlZW5zaG90UmVzcG9uc2VIAEIICgZyZXN1bHQiDwoNUmVwbHlSZXNwb25zZSKDAQoHQnJvd3NlchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCnVzZXJfYWdlbnQYAyABKAkSGQoRZXh0ZW5zaW9uX3ZlcnNpb24YBCABKAkSLwoLYXR0YWNoZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIm8KA1RhYhIKCgJpZBgBIAEoBRIRCgl3aW5kb3dfaWQYAiABKAUSDQoFaW5kZXgYAyABKAUSDgoGYWN0aXZlGAQgASgIEgsKA3VybBgFIAEoCRINCgV0aXRsZRgGIAEoCRIOCgZzdGF0dXMYByABKAkiFQoTTGlzdEJyb3dzZXJzUmVxdWVzdCJAChRMaXN0QnJvd3NlcnNSZXNwb25zZRIoCghicm93c2VycxgBIAMoCzIWLnNhbi5yZW1vdGUudjEuQnJvd3NlciIiCg9MaXN0VGFic1JlcXVlc3QSDwoHYnJvd3NlchgBIAEoCSI0ChBMaXN0VGFic1Jlc3BvbnNlEiAKBHRhYnMYASADKAsyEi5zYW4ucmVtb3RlLnYxLlRhYiJ5Cg5PcGVuVGFiUmVxdWVzdBIPCgdicm93c2VyGAEgASgJEgsKA3VybBgCIAEoCRISCgpiYWNrZ3JvdW5kGAMgASgIEhIKCnRpbWVvdXRfbXMYBCABKAUSDQoFZm9jdXMYBSABKAgSEgoKbmV3X3dpbmRvdxgGIAEoCCIyCg9PcGVuVGFiUmVzcG9uc2USHwoDdGFiGAEgASgLMhIuc2FuLnJlbW90ZS52MS5UYWIiUwoPTmF2aWdhdGVSZXF1ZXN0Eg8KB2Jyb3dzZXIYASABKAkSDgoGdGFiX2lkGAIgASgFEgsKA3VybBgDIAEoCRISCgp0aW1lb3V0X21zGAQgASgFIjMKEE5hdmlnYXRlUmVzcG9uc2USHwoDdGFiGAEgASgLMhIuc2FuLnJlbW90ZS52MS5UYWIiMgoPQ2xvc2VUYWJSZXF1ZXN0Eg8KB2Jyb3dzZXIYASABKAkSDgoGdGFiX2lkGAIgASgFIhIKEENsb3NlVGFiUmVzcG9uc2UiMgoPRm9jdXNUYWJSZXF1ZXN0Eg8KB2Jyb3dzZXIYASABKAkSDgoGdGFiX2lkGAIgASgFIjMKEEZvY3VzVGFiUmVzcG9uc2USHwoDdGFiGAEgASgLMhIuc2FuLnJlbW90ZS52MS5UYWIiNAoRU2NyZWVuc2hvdFJlcXVlc3QSDwoHYnJvd3NlchgBIAEoCRIOCgZ0YWJfaWQYAiABKAUiIQoSU2NyZWVuc2hvdFJlc3BvbnNlEgsKA3BuZxgBIAEoDCJ1CgtFeGVjUmVxdWVzdBIPCgdicm93c2VyGAEgASgJEg4KBnRhYl9pZBgCIAEoBRIMCgRjb2RlGAMgASgJEiMKBXdvcmxkGAQgASgOMhQuc2FuLnJlbW90ZS52MS5Xb3JsZBISCgp0aW1lb3V0X21zGAUgASgFIkQKDEV4ZWNSZXNwb25zZRITCgtyZXN1bHRfanNvbhgBIAEoCRIfCgN0YWIYAiABKAsyEi5zYW4ucmVtb3RlLnYxLlRhYipCCgVXb3JsZBIVChFXT1JMRF9VTlNQRUNJRklFRBAAEhIKDldPUkxEX0lTT0xBVEVEEAESDgoKV09STERfTUFJThACMp0BCg5Ccm93c2VyU2VydmljZRJHCgZBdHRhY2gSHC5zYW4ucmVtb3RlLnYxLkF0dGFjaFJlcXVlc3QaHS5zYW4ucmVtb3RlLnYxLkF0dGFjaFJlc3BvbnNlMAESQgoFUmVwbHkSGy5zYW4ucmVtb3RlLnYxLlJlcGx5UmVxdWVzdBocLnNhbi5yZW1vdGUudjEuUmVwbHlSZXNwb25zZTL6BAoNUmVtb3RlU2VydmljZRJXCgxMaXN0QnJvd3NlcnMSIi5zYW4ucmVtb3RlLnYxLkxpc3RCcm93c2Vyc1JlcXVlc3QaIy5zYW4ucmVtb3RlLnYxLkxpc3RCcm93c2Vyc1Jlc3BvbnNlEksKCExpc3RUYWJzEh4uc2FuLnJlbW90ZS52MS5MaXN0VGFic1JlcXVlc3QaHy5zYW4ucmVtb3RlLnYxLkxpc3RUYWJzUmVzcG9uc2USSAoHT3BlblRhYhIdLnNhbi5yZW1vdGUudjEuT3BlblRhYlJlcXVlc3QaHi5zYW4ucmVtb3RlLnYxLk9wZW5UYWJSZXNwb25zZRJLCghOYXZpZ2F0ZRIeLnNhbi5yZW1vdGUudjEuTmF2aWdhdGVSZXF1ZXN0Gh8uc2FuLnJlbW90ZS52MS5OYXZpZ2F0ZVJlc3BvbnNlEksKCENsb3NlVGFiEh4uc2FuLnJlbW90ZS52MS5DbG9zZVRhYlJlcXVlc3QaHy5zYW4ucmVtb3RlLnYxLkNsb3NlVGFiUmVzcG9uc2USSwoIRm9jdXNUYWISHi5zYW4ucmVtb3RlLnYxLkZvY3VzVGFiUmVxdWVzdBofLnNhbi5yZW1vdGUudjEuRm9jdXNUYWJSZXNwb25zZRJRCgpTY3JlZW5zaG90EiAuc2FuLnJlbW90ZS52MS5TY3JlZW5zaG90UmVxdWVzdBohLnNhbi5yZW1vdGUudjEuU2NyZWVuc2hvdFJlc3BvbnNlEj8KBEV4ZWMSGi5zYW4ucmVtb3RlLnYxLkV4ZWNSZXF1ZXN0Ghsuc2FuLnJlbW90ZS52MS5FeGVjUmVzcG9uc2VCswEKEWNvbS5zYW4ucmVtb3RlLnYxQgtSZW1vdGVQcm90b1ABWjtnaXRodWIuY29tL3dhcmdhc2lwaWwvc2FuX3JlbW90ZS9nZW4vc2FuL3JlbW90ZS92MTtyZW1vdGV2MaICA1NSWKoCDVNhbi5SZW1vdGUuVjHKAg1TYW5cUmVtb3RlXFYx4gIZU2FuXFJlbW90ZVxWMVxHUEJNZXRhZGF0YeoCD1Nhbjo6UmVtb3RlOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+  fileDesc("ChpzYW4vcmVtb3RlL3YxL3JlbW90ZS5wcm90bxINc2FuLnJlbW90ZS52MSJyCg1BdHRhY2hSZXF1ZXN0EhIKCmJyb3dzZXJfaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgp1c2VyX2FnZW50GAMgASgJEhkKEWV4dGVuc2lvbl92ZXJzaW9uGAQgASgJEhAKCHNlcnZpY2VzGAUgAygJIpoECg5BdHRhY2hSZXNwb25zZRISCgpjb21tYW5kX2lkGAEgASgJEiMKBHBpbmcYAiABKAsyEy5zYW4ucmVtb3RlLnYxLlBpbmdIABIzCglsaXN0X3RhYnMYAyABKAsyHi5zYW4ucmVtb3RlLnYxLkxpc3RUYWJzUmVxdWVzdEgAEjEKCG9wZW5fdGFiGAQgASgLMh0uc2FuLnJlbW90ZS52MS5PcGVuVGFiUmVxdWVzdEgAEjIKCG5hdmlnYXRlGAUgASgLMh4uc2FuLnJlbW90ZS52MS5OYXZpZ2F0ZVJlcXVlc3RIABIzCgljbG9zZV90YWIYBiABKAsyHi5zYW4ucmVtb3RlLnYxLkNsb3NlVGFiUmVxdWVzdEgAEioKBGV4ZWMYByABKAsyGi5zYW4ucmVtb3RlLnYxLkV4ZWNSZXF1ZXN0SAASMwoJZm9jdXNfdGFiGAggASgLMh4uc2FuLnJlbW90ZS52MS5Gb2N1c1RhYlJlcXVlc3RIABI2CgpzY3JlZW5zaG90GAkgASgLMiAuc2FuLnJlbW90ZS52MS5TY3JlZW5zaG90UmVxdWVzdEgAEioKCHJwY19jYWxsGAogASgLMhYuc2FuLnJlbW90ZS52MS5ScGNDYWxsSAASLgoKcnBjX2NhbmNlbBgLIAEoCzIYLnNhbi5yZW1vdGUudjEuUnBjQ2FuY2VsSABCCQoHY29tbWFuZCIGCgRQaW5nItwDCgxSZXBseVJlcXVlc3QSEgoKY29tbWFuZF9pZBgBIAEoCRIPCgVlcnJvchgCIAEoCUgAEjQKCWxpc3RfdGFicxgDIAEoCzIfLnNhbi5yZW1vdGUudjEuTGlzdFRhYnNSZXNwb25zZUgAEjIKCG9wZW5fdGFiGAQgASgLMh4uc2FuLnJlbW90ZS52MS5PcGVuVGFiUmVzcG9uc2VIABIzCghuYXZpZ2F0ZRgFIAEoCzIfLnNhbi5yZW1vdGUudjEuTmF2aWdhdGVSZXNwb25zZUgAEjQKCWNsb3NlX3RhYhgGIAEoCzIfLnNhbi5yZW1vdGUudjEuQ2xvc2VUYWJSZXNwb25zZUgAEisKBGV4ZWMYByABKAsyGy5zYW4ucmVtb3RlLnYxLkV4ZWNSZXNwb25zZUgAEjQKCWZvY3VzX3RhYhgIIAEoCzIfLnNhbi5yZW1vdGUudjEuRm9jdXNUYWJSZXNwb25zZUgAEjcKCnNjcmVlbnNob3QYCSABKAsyIS5zYW4ucmVtb3RlLnYxLlNjcmVlbnNob3RSZXNwb25zZUgAEiwKCXJwY19yZXBseRgKIAEoCzIXLnNhbi5yZW1vdGUudjEuUnBjUmVwbHlIAEIICgZyZXN1bHQiDwoNUmVwbHlSZXNwb25zZSIlCgZIZWFkZXISDAoEbmFtZRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJNCgdScGNDYWxsEgwKBHBhdGgYASABKAkSJgoHaGVhZGVycxgCIAMoCzIVLnNhbi5yZW1vdGUudjEuSGVhZGVyEgwKBGJvZHkYAyABKAwiGwoJUnBjQ2FuY2VsEg4KBnJlYXNvbhgBIAEoCSKnAQoIUnBjUmVwbHkSCwoDc2VxGAEgASgNEiYKBGhlYWQYAiABKAsyFi5zYW4ucmVtb3RlLnYxLlJwY0hlYWRIABIOCgRkYXRhGAMgASgMSAASJAoDZW5kGAQgASgLMhUuc2FuLnJlbW90ZS52MS5ScGNFbmRIABIoCgVlcnJvchgFIAEoCzIXLnNhbi5yZW1vdGUudjEuUnBjRXJyb3JIAEIGCgRwYXJ0IkEKB1JwY0hlYWQSDgoGc3RhdHVzGAEgASgFEiYKB2hlYWRlcnMYAiADKAsyFS5zYW4ucmVtb3RlLnYxLkhlYWRlciIxCgZScGNFbmQSJwoIdHJhaWxlcnMYASADKAsyFS5zYW4ucmVtb3RlLnYxLkhlYWRlciIpCghScGNFcnJvchIMCgRjb2RlGAEgASgJEg8KB21lc3NhZ2UYAiABKAkilQEKB0Jyb3dzZXISCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRISCgp1c2VyX2FnZW50GAMgASgJEhkKEWV4dGVuc2lvbl92ZXJzaW9uGAQgASgJEi8KC2F0dGFjaGVkX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghzZXJ2aWNlcxgGIAMoCSJvCgNUYWISCgoCaWQYASABKAUSEQoJd2luZG93X2lkGAIgASgFEg0KBWluZGV4GAMgASgFEg4KBmFjdGl2ZRgEIAEoCBILCgN1cmwYBSABKAkSDQoFdGl0bGUYBiABKAkSDgoGc3RhdHVzGAcgASgJIhUKE0xpc3RCcm93c2Vyc1JlcXVlc3QiQAoUTGlzdEJyb3dzZXJzUmVzcG9uc2USKAoIYnJvd3NlcnMYASADKAsyFi5zYW4ucmVtb3RlLnYxLkJyb3dzZXIiIgoPTGlzdFRhYnNSZXF1ZXN0Eg8KB2Jyb3dzZXIYASABKAkiNAoQTGlzdFRhYnNSZXNwb25zZRIgCgR0YWJzGAEgAygLMhIuc2FuLnJlbW90ZS52MS5UYWIieQoOT3BlblRhYlJlcXVlc3QSDwoHYnJvd3NlchgBIAEoCRILCgN1cmwYAiABKAkSEgoKYmFja2dyb3VuZBgDIAEoCBISCgp0aW1lb3V0X21zGAQgASgFEg0KBWZvY3VzGAUgASgIEhIKCm5ld193aW5kb3cYBiABKAgiMgoPT3BlblRhYlJlc3BvbnNlEh8KA3RhYhgBIAEoCzISLnNhbi5yZW1vdGUudjEuVGFiIlMKD05hdmlnYXRlUmVxdWVzdBIPCgdicm93c2VyGAEgASgJEg4KBnRhYl9pZBgCIAEoBRILCgN1cmwYAyABKAkSEgoKdGltZW91dF9tcxgEIAEoBSIzChBOYXZpZ2F0ZVJlc3BvbnNlEh8KA3RhYhgBIAEoCzISLnNhbi5yZW1vdGUudjEuVGFiIjIKD0Nsb3NlVGFiUmVxdWVzdBIPCgdicm93c2VyGAEgASgJEg4KBnRhYl9pZBgCIAEoBSISChBDbG9zZVRhYlJlc3BvbnNlIjIKD0ZvY3VzVGFiUmVxdWVzdBIPCgdicm93c2VyGAEgASgJEg4KBnRhYl9pZBgCIAEoBSIzChBGb2N1c1RhYlJlc3BvbnNlEh8KA3RhYhgBIAEoCzISLnNhbi5yZW1vdGUudjEuVGFiIjQKEVNjcmVlbnNob3RSZXF1ZXN0Eg8KB2Jyb3dzZXIYASABKAkSDgoGdGFiX2lkGAIgASgFIiEKElNjcmVlbnNob3RSZXNwb25zZRILCgNwbmcYASABKAwidQoLRXhlY1JlcXVlc3QSDwoHYnJvd3NlchgBIAEoCRIOCgZ0YWJfaWQYAiABKAUSDAoEY29kZRgDIAEoCRIjCgV3b3JsZBgEIAEoDjIULnNhbi5yZW1vdGUudjEuV29ybGQSEgoKdGltZW91dF9tcxgFIAEoBSJECgxFeGVjUmVzcG9uc2USEwoLcmVzdWx0X2pzb24YASABKAkSHwoDdGFiGAIgASgLMhIuc2FuLnJlbW90ZS52MS5UYWIqQgoFV29ybGQSFQoRV09STERfVU5TUEVDSUZJRUQQABISCg5XT1JMRF9JU09MQVRFRBABEg4KCldPUkxEX01BSU4QAjKdAQoOQnJvd3NlclNlcnZpY2USRwoGQXR0YWNoEhwuc2FuLnJlbW90ZS52MS5BdHRhY2hSZXF1ZXN0Gh0uc2FuLnJlbW90ZS52MS5BdHRhY2hSZXNwb25zZTABEkIKBVJlcGx5Ehsuc2FuLnJlbW90ZS52MS5SZXBseVJlcXVlc3QaHC5zYW4ucmVtb3RlLnYxLlJlcGx5UmVzcG9uc2Uy+gQKDVJlbW90ZVNlcnZpY2USVwoMTGlzdEJyb3dzZXJzEiIuc2FuLnJlbW90ZS52MS5MaXN0QnJvd3NlcnNSZXF1ZXN0GiMuc2FuLnJlbW90ZS52MS5MaXN0QnJvd3NlcnNSZXNwb25zZRJLCghMaXN0VGFicxIeLnNhbi5yZW1vdGUudjEuTGlzdFRhYnNSZXF1ZXN0Gh8uc2FuLnJlbW90ZS52MS5MaXN0VGFic1Jlc3BvbnNlEkgKB09wZW5UYWISHS5zYW4ucmVtb3RlLnYxLk9wZW5UYWJSZXF1ZXN0Gh4uc2FuLnJlbW90ZS52MS5PcGVuVGFiUmVzcG9uc2USSwoITmF2aWdhdGUSHi5zYW4ucmVtb3RlLnYxLk5hdmlnYXRlUmVxdWVzdBofLnNhbi5yZW1vdGUudjEuTmF2aWdhdGVSZXNwb25zZRJLCghDbG9zZVRhYhIeLnNhbi5yZW1vdGUudjEuQ2xvc2VUYWJSZXF1ZXN0Gh8uc2FuLnJlbW90ZS52MS5DbG9zZVRhYlJlc3BvbnNlEksKCEZvY3VzVGFiEh4uc2FuLnJlbW90ZS52MS5Gb2N1c1RhYlJlcXVlc3QaHy5zYW4ucmVtb3RlLnYxLkZvY3VzVGFiUmVzcG9uc2USUQoKU2NyZWVuc2hvdBIgLnNhbi5yZW1vdGUudjEuU2NyZWVuc2hvdFJlcXVlc3QaIS5zYW4ucmVtb3RlLnYxLlNjcmVlbnNob3RSZXNwb25zZRI/CgRFeGVjEhouc2FuLnJlbW90ZS52MS5FeGVjUmVxdWVzdBobLnNhbi5yZW1vdGUudjEuRXhlY1Jlc3BvbnNlQrMBChFjb20uc2FuLnJlbW90ZS52MUILUmVtb3RlUHJvdG9QAVo7Z2l0aHViLmNvbS93YXJnYXNpcGlsL3Nhbl9yZW1vdGUvZ2VuL3Nhbi9yZW1vdGUvdjE7cmVtb3RldjGiAgNTUliqAg1TYW4uUmVtb3RlLlYxygINU2FuXFJlbW90ZVxWMeICGVNhblxSZW1vdGVcVjFcR1BCTWV0YWRhdGHqAg9TYW46OlJlbW90ZTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
 
 /**
  * @generated from message san.remote.v1.AttachRequest
@@ -42,6 +42,17 @@ export type AttachRequest = Message<"san.remote.v1.AttachRequest"> & {
    * @generated from field: string extension_version = 4;
    */
   extensionVersion: string;
+
+  /**
+   * The worker services the extension's service worker serves through the
+   * hub: full Connect service names, such as
+   * "san.remote.workertest.v1.WorkerTestService". The hub forwards a call to
+   * /<service>/<Method> only to a browser that lists its service here. Empty
+   * from an extension older than worker services.
+   *
+   * @generated from field: repeated string services = 5;
+   */
+  services: string[];
 };
 
 /**
@@ -58,7 +69,8 @@ export const AttachRequestSchema: GenMessage<AttachRequest> = /*@__PURE__*/
  */
 export type AttachResponse = Message<"san.remote.v1.AttachResponse"> & {
   /**
-   * Sent back in the ReplyRequest. Empty on a ping.
+   * Sent back in the ReplyRequest. Empty on a ping. For rpc_call and
+   * rpc_cancel it is the call's id, which every rpc_reply of it carries.
    *
    * @generated from field: string command_id = 1;
    */
@@ -115,6 +127,23 @@ export type AttachResponse = Message<"san.remote.v1.AttachResponse"> & {
      */
     value: ScreenshotRequest;
     case: "screenshot";
+  } | {
+    /**
+     * A Connect call for one of the worker services the browser announced.
+     *
+     * @generated from field: san.remote.v1.RpcCall rpc_call = 10;
+     */
+    value: RpcCall;
+    case: "rpcCall";
+  } | {
+    /**
+     * Stop the rpc_call with this command_id: its caller went away or its
+     * deadline passed. Nothing more of it is wanted.
+     *
+     * @generated from field: san.remote.v1.RpcCancel rpc_cancel = 11;
+     */
+    value: RpcCancel;
+    case: "rpcCancel";
   } | { case: undefined; value?: undefined };
 };
 
@@ -200,6 +229,14 @@ export type ReplyRequest = Message<"san.remote.v1.ReplyRequest"> & {
      */
     value: ScreenshotResponse;
     case: "screenshot";
+  } | {
+    /**
+     * One piece of an rpc_call's response.
+     *
+     * @generated from field: san.remote.v1.RpcReply rpc_reply = 10;
+     */
+    value: RpcReply;
+    case: "rpcReply";
   } | { case: undefined; value?: undefined };
 };
 
@@ -222,6 +259,220 @@ export type ReplyResponse = Message<"san.remote.v1.ReplyResponse"> & {
  */
 export const ReplyResponseSchema: GenMessage<ReplyResponse> = /*@__PURE__*/
   messageDesc(file_san_remote_v1_remote, 4);
+
+/**
+ * Header is one HTTP header line. A header with several values comes as
+ * several lines with the same name.
+ *
+ * @generated from message san.remote.v1.Header
+ */
+export type Header = Message<"san.remote.v1.Header"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string value = 2;
+   */
+  value: string;
+};
+
+/**
+ * Describes the message san.remote.v1.Header.
+ * Use `create(HeaderSchema)` to create a new message.
+ */
+export const HeaderSchema: GenMessage<Header> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 5);
+
+/**
+ * RpcCall is a Connect-protocol call a Go client made to the hub for a
+ * worker service, carried to the browser as it came.
+ *
+ * @generated from message san.remote.v1.RpcCall
+ */
+export type RpcCall = Message<"san.remote.v1.RpcCall"> & {
+  /**
+   * "/<package.Service>/<Method>".
+   *
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * The request headers: Content-Type, Connect-Protocol-Version,
+   * Connect-Timeout-Ms, San-Remote-Browser, San-Remote-Tab and the caller's
+   * own metadata. Hop-by-hop headers, Host, Cookie, Authorization and
+   * Accept-Encoding are left out.
+   *
+   * @generated from field: repeated san.remote.v1.Header headers = 2;
+   */
+  headers: Header[];
+
+  /**
+   * The whole request body: the message of a unary method, or the enveloped
+   * message of a server-streaming one. At most 4 MiB.
+   *
+   * @generated from field: bytes body = 3;
+   */
+  body: Uint8Array;
+};
+
+/**
+ * Describes the message san.remote.v1.RpcCall.
+ * Use `create(RpcCallSchema)` to create a new message.
+ */
+export const RpcCallSchema: GenMessage<RpcCall> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 6);
+
+/**
+ * RpcCancel stops a running rpc_call.
+ *
+ * @generated from message san.remote.v1.RpcCancel
+ */
+export type RpcCancel = Message<"san.remote.v1.RpcCancel"> & {
+  /**
+   * Why, for the log: "the caller went away", "deadline exceeded".
+   *
+   * @generated from field: string reason = 1;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message san.remote.v1.RpcCancel.
+ * Use `create(RpcCancelSchema)` to create a new message.
+ */
+export const RpcCancelSchema: GenMessage<RpcCancel> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 7);
+
+/**
+ * RpcReply is one piece of an rpc_call's response. The extension sends the
+ * pieces one at a time, waiting for each Reply before the next, numbered
+ * from 1 in seq. The hub refuses a piece out of order (and ends the call),
+ * and a Reply that fails means the call is over: the extension then stops
+ * the method.
+ *
+ * @generated from message san.remote.v1.RpcReply
+ */
+export type RpcReply = Message<"san.remote.v1.RpcReply"> & {
+  /**
+   * @generated from field: uint32 seq = 1;
+   */
+  seq: number;
+
+  /**
+   * @generated from oneof san.remote.v1.RpcReply.part
+   */
+  part: {
+    /**
+     * The response starts: the Connect protocol's HTTP status and headers.
+     * First, unless the call fails before it.
+     *
+     * @generated from field: san.remote.v1.RpcHead head = 2;
+     */
+    value: RpcHead;
+    case: "head";
+  } | {
+    /**
+     * A piece of the response body, at most 1 MiB.
+     *
+     * @generated from field: bytes data = 3;
+     */
+    value: Uint8Array;
+    case: "data";
+  } | {
+    /**
+     * The response is complete. Last.
+     *
+     * @generated from field: san.remote.v1.RpcEnd end = 4;
+     */
+    value: RpcEnd;
+    case: "end";
+  } | {
+    /**
+     * The call failed outside Connect's own error handling: the method is
+     * not served, the worker refused the caller, the method failed while its
+     * response was being sent. Last.
+     *
+     * @generated from field: san.remote.v1.RpcError error = 5;
+     */
+    value: RpcError;
+    case: "error";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message san.remote.v1.RpcReply.
+ * Use `create(RpcReplySchema)` to create a new message.
+ */
+export const RpcReplySchema: GenMessage<RpcReply> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 8);
+
+/**
+ * @generated from message san.remote.v1.RpcHead
+ */
+export type RpcHead = Message<"san.remote.v1.RpcHead"> & {
+  /**
+   * @generated from field: int32 status = 1;
+   */
+  status: number;
+
+  /**
+   * @generated from field: repeated san.remote.v1.Header headers = 2;
+   */
+  headers: Header[];
+};
+
+/**
+ * Describes the message san.remote.v1.RpcHead.
+ * Use `create(RpcHeadSchema)` to create a new message.
+ */
+export const RpcHeadSchema: GenMessage<RpcHead> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 9);
+
+/**
+ * @generated from message san.remote.v1.RpcEnd
+ */
+export type RpcEnd = Message<"san.remote.v1.RpcEnd"> & {
+  /**
+   * HTTP trailers; the Connect protocol sends none, so usually empty.
+   *
+   * @generated from field: repeated san.remote.v1.Header trailers = 1;
+   */
+  trailers: Header[];
+};
+
+/**
+ * Describes the message san.remote.v1.RpcEnd.
+ * Use `create(RpcEndSchema)` to create a new message.
+ */
+export const RpcEndSchema: GenMessage<RpcEnd> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 10);
+
+/**
+ * @generated from message san.remote.v1.RpcError
+ */
+export type RpcError = Message<"san.remote.v1.RpcError"> & {
+  /**
+   * A Connect code name: "unimplemented", "permission_denied", ...
+   *
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+};
+
+/**
+ * Describes the message san.remote.v1.RpcError.
+ * Use `create(RpcErrorSchema)` to create a new message.
+ */
+export const RpcErrorSchema: GenMessage<RpcError> = /*@__PURE__*/
+  messageDesc(file_san_remote_v1_remote, 11);
 
 /**
  * @generated from message san.remote.v1.Browser
@@ -251,6 +502,13 @@ export type Browser = Message<"san.remote.v1.Browser"> & {
    * @generated from field: google.protobuf.Timestamp attached_at = 5;
    */
   attachedAt?: Timestamp | undefined;
+
+  /**
+   * The worker services it serves through the hub (AttachRequest.services).
+   *
+   * @generated from field: repeated string services = 6;
+   */
+  services: string[];
 };
 
 /**
@@ -258,7 +516,7 @@ export type Browser = Message<"san.remote.v1.Browser"> & {
  * Use `create(BrowserSchema)` to create a new message.
  */
 export const BrowserSchema: GenMessage<Browser> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 5);
+  messageDesc(file_san_remote_v1_remote, 12);
 
 /**
  * @generated from message san.remote.v1.Tab
@@ -307,7 +565,7 @@ export type Tab = Message<"san.remote.v1.Tab"> & {
  * Use `create(TabSchema)` to create a new message.
  */
 export const TabSchema: GenMessage<Tab> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 6);
+  messageDesc(file_san_remote_v1_remote, 13);
 
 /**
  * @generated from message san.remote.v1.ListBrowsersRequest
@@ -320,7 +578,7 @@ export type ListBrowsersRequest = Message<"san.remote.v1.ListBrowsersRequest"> &
  * Use `create(ListBrowsersRequestSchema)` to create a new message.
  */
 export const ListBrowsersRequestSchema: GenMessage<ListBrowsersRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 7);
+  messageDesc(file_san_remote_v1_remote, 14);
 
 /**
  * @generated from message san.remote.v1.ListBrowsersResponse
@@ -337,7 +595,7 @@ export type ListBrowsersResponse = Message<"san.remote.v1.ListBrowsersResponse">
  * Use `create(ListBrowsersResponseSchema)` to create a new message.
  */
 export const ListBrowsersResponseSchema: GenMessage<ListBrowsersResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 8);
+  messageDesc(file_san_remote_v1_remote, 15);
 
 /**
  * @generated from message san.remote.v1.ListTabsRequest
@@ -354,7 +612,7 @@ export type ListTabsRequest = Message<"san.remote.v1.ListTabsRequest"> & {
  * Use `create(ListTabsRequestSchema)` to create a new message.
  */
 export const ListTabsRequestSchema: GenMessage<ListTabsRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 9);
+  messageDesc(file_san_remote_v1_remote, 16);
 
 /**
  * @generated from message san.remote.v1.ListTabsResponse
@@ -371,7 +629,7 @@ export type ListTabsResponse = Message<"san.remote.v1.ListTabsResponse"> & {
  * Use `create(ListTabsResponseSchema)` to create a new message.
  */
 export const ListTabsResponseSchema: GenMessage<ListTabsResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 10);
+  messageDesc(file_san_remote_v1_remote, 17);
 
 /**
  * @generated from message san.remote.v1.OpenTabRequest
@@ -422,7 +680,7 @@ export type OpenTabRequest = Message<"san.remote.v1.OpenTabRequest"> & {
  * Use `create(OpenTabRequestSchema)` to create a new message.
  */
 export const OpenTabRequestSchema: GenMessage<OpenTabRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 11);
+  messageDesc(file_san_remote_v1_remote, 18);
 
 /**
  * @generated from message san.remote.v1.OpenTabResponse
@@ -439,7 +697,7 @@ export type OpenTabResponse = Message<"san.remote.v1.OpenTabResponse"> & {
  * Use `create(OpenTabResponseSchema)` to create a new message.
  */
 export const OpenTabResponseSchema: GenMessage<OpenTabResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 12);
+  messageDesc(file_san_remote_v1_remote, 19);
 
 /**
  * @generated from message san.remote.v1.NavigateRequest
@@ -473,7 +731,7 @@ export type NavigateRequest = Message<"san.remote.v1.NavigateRequest"> & {
  * Use `create(NavigateRequestSchema)` to create a new message.
  */
 export const NavigateRequestSchema: GenMessage<NavigateRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 13);
+  messageDesc(file_san_remote_v1_remote, 20);
 
 /**
  * @generated from message san.remote.v1.NavigateResponse
@@ -490,7 +748,7 @@ export type NavigateResponse = Message<"san.remote.v1.NavigateResponse"> & {
  * Use `create(NavigateResponseSchema)` to create a new message.
  */
 export const NavigateResponseSchema: GenMessage<NavigateResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 14);
+  messageDesc(file_san_remote_v1_remote, 21);
 
 /**
  * @generated from message san.remote.v1.CloseTabRequest
@@ -514,7 +772,7 @@ export type CloseTabRequest = Message<"san.remote.v1.CloseTabRequest"> & {
  * Use `create(CloseTabRequestSchema)` to create a new message.
  */
 export const CloseTabRequestSchema: GenMessage<CloseTabRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 15);
+  messageDesc(file_san_remote_v1_remote, 22);
 
 /**
  * @generated from message san.remote.v1.CloseTabResponse
@@ -527,7 +785,7 @@ export type CloseTabResponse = Message<"san.remote.v1.CloseTabResponse"> & {
  * Use `create(CloseTabResponseSchema)` to create a new message.
  */
 export const CloseTabResponseSchema: GenMessage<CloseTabResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 16);
+  messageDesc(file_san_remote_v1_remote, 23);
 
 /**
  * FocusTabRequest makes a tab the active one of its window and brings the
@@ -553,7 +811,7 @@ export type FocusTabRequest = Message<"san.remote.v1.FocusTabRequest"> & {
  * Use `create(FocusTabRequestSchema)` to create a new message.
  */
 export const FocusTabRequestSchema: GenMessage<FocusTabRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 17);
+  messageDesc(file_san_remote_v1_remote, 24);
 
 /**
  * @generated from message san.remote.v1.FocusTabResponse
@@ -570,7 +828,7 @@ export type FocusTabResponse = Message<"san.remote.v1.FocusTabResponse"> & {
  * Use `create(FocusTabResponseSchema)` to create a new message.
  */
 export const FocusTabResponseSchema: GenMessage<FocusTabResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 18);
+  messageDesc(file_san_remote_v1_remote, 25);
 
 /**
  * ScreenshotRequest captures what a tab shows. The tab is made the active one
@@ -595,7 +853,7 @@ export type ScreenshotRequest = Message<"san.remote.v1.ScreenshotRequest"> & {
  * Use `create(ScreenshotRequestSchema)` to create a new message.
  */
 export const ScreenshotRequestSchema: GenMessage<ScreenshotRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 19);
+  messageDesc(file_san_remote_v1_remote, 26);
 
 /**
  * @generated from message san.remote.v1.ScreenshotResponse
@@ -612,7 +870,7 @@ export type ScreenshotResponse = Message<"san.remote.v1.ScreenshotResponse"> & {
  * Use `create(ScreenshotResponseSchema)` to create a new message.
  */
 export const ScreenshotResponseSchema: GenMessage<ScreenshotResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 20);
+  messageDesc(file_san_remote_v1_remote, 27);
 
 /**
  * @generated from message san.remote.v1.ExecRequest
@@ -653,7 +911,7 @@ export type ExecRequest = Message<"san.remote.v1.ExecRequest"> & {
  * Use `create(ExecRequestSchema)` to create a new message.
  */
 export const ExecRequestSchema: GenMessage<ExecRequest> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 21);
+  messageDesc(file_san_remote_v1_remote, 28);
 
 /**
  * @generated from message san.remote.v1.ExecResponse
@@ -679,7 +937,7 @@ export type ExecResponse = Message<"san.remote.v1.ExecResponse"> & {
  * Use `create(ExecResponseSchema)` to create a new message.
  */
 export const ExecResponseSchema: GenMessage<ExecResponse> = /*@__PURE__*/
-  messageDesc(file_san_remote_v1_remote, 22);
+  messageDesc(file_san_remote_v1_remote, 29);
 
 /**
  * @generated from enum san.remote.v1.World
@@ -720,6 +978,11 @@ export const WorldSchema: GenEnum<World> = /*@__PURE__*/
  * A browser can only make unary and server-streaming calls, so the server's
  * commands travel down the Attach stream, and the browser answers each one
  * with Reply.
+ *
+ * Worker services ride the same two RPCs: a Connect call a Go client makes
+ * to the hub for a service the extension's service worker serves comes down
+ * Attach as an rpc_call, and its response goes back as numbered rpc_reply
+ * pieces (docs/worker-services.md).
  *
  * @generated from service san.remote.v1.BrowserService
  */

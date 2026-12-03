@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+// WorkerTestService is a worker service for tests: the extension serves it
+// through the hub only in a test build (VITE_TEST_SERVICES=1 npm run build),
+// and the hub tests' fake extension serves it in Go. A production build never
+// registers it. It is also the smallest example of a worker service; see
+// docs/worker-services.md.
+package san.remote.workertest.v1;
+
+service WorkerTestService {
+  // Echo returns its text and data, with the target and the caller the
+  // worker saw.
+  rpc Echo(EchoRequest) returns (EchoResponse);
+  // Count streams the numbers 1 to `to`, waiting interval_ms before each.
+  rpc Count(CountRequest) returns (stream CountResponse);
+  // Hang waits until it is cancelled, or for duration_ms, and keeps the
+  // outcome for Outcome.
+  rpc Hang(HangRequest) returns (HangResponse);
+  // Outcome says how the Hang call with that id ended.
+  rpc Outcome(OutcomeRequest) returns (OutcomeResponse);
+  // NeedTab needs a tab (San-Remote-Tab): without one it fails
+  // invalid_argument, as every method that needs a tab does.
+  rpc NeedTab(NeedTabRequest) returns (NeedTabResponse);
+}
+
+message EchoRequest {
+  string text = 1;
+  bytes data = 2;
+}
+
+message EchoResponse {
+  string text = 1;
+  bytes data = 2;
+  // The San-Remote-Browser the worker saw; empty when none was sent.
+  string browser = 3;
+  // The San-Remote-Tab the worker saw; 0 when none was sent.
+  int32 tab = 4;
+  // The caller the worker saw (callerKey).
+  bool caller_external = 5;
+  string caller_origin = 6;
+}
+
+message CountRequest {
+  int32 to = 1;
+  int32 interval_ms = 2;
+}
+
+message CountResponse {
+  int32 number = 1;
+}
+
+message HangRequest {
+  string id = 1;
+  // 0 waits until cancelled.
+  int32 duration_ms = 2;
+}
+
+message HangResponse {}
+
+message OutcomeRequest {
+  string id = 1;
+}
+
+message OutcomeResponse {
+  // "running", "cancelled", "finished", or "" for an unknown id.
+  string state = 1;
+}
+
+message NeedTabRequest {}
+
+message NeedTabResponse {
+  int32 tab = 1;
+}

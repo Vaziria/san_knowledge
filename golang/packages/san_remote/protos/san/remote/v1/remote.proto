@@ -8,6 +8,11 @@ import "google/protobuf/timestamp.proto";
 // A browser can only make unary and server-streaming calls, so the server's
 // commands travel down the Attach stream, and the browser answers each one
 // with Reply.
+//
+// Worker services ride the same two RPCs: a Connect call a Go client makes
+// to the hub for a service the extension's service worker serves comes down
+// Attach as an rpc_call, and its response goes back as numbered rpc_reply
+// pieces (docs/worker-services.md).
 service BrowserService {
   // Attach registers the browser and streams commands to it until it goes
   // away. A ping comes first, then every 20s, which keeps the extension's
@@ -38,11 +43,18 @@ message AttachRequest {
   string name = 2;
   string user_agent = 3;
   string extension_version = 4;
+  // The worker services the extension's service worker serves through the
+  // hub: full Connect service names, such as
+  // "san.remote.workertest.v1.WorkerTestService". The hub forwards a call to
+  // /<service>/<Method> only to a browser that lists its service here. Empty
+  // from an extension older than worker services.
+  repeated string services = 5;
 }
 
 // AttachResponse is one command for the browser, or a ping.
 message AttachResponse {
-  // Sent back in the ReplyRequest. Empty on a ping.
+  // Sent back in the ReplyRequest. Empty on a ping. For rpc_call and
+  // rpc_cancel it is the call's id, which every rpc_reply of it carries.
   string command_id = 1;
   oneof command {
     Ping ping = 2;
@@ -53,6 +65,11 @@ message AttachResponse {
     ExecRequest exec = 7;
     FocusTabRequest focus_tab = 8;
     ScreenshotRequest screenshot = 9;
+    // A Connect call for one of the worker services the browser announced.
+    RpcCall rpc_call = 10;
+    // Stop the rpc_call with this command_id: its caller went away or its
+    // deadline passed. Nothing more of it is wanted.
+    RpcCancel rpc_cancel = 11;
   }
 }
 
@@ -70,10 +87,78 @@ message ReplyRequest {
     ExecResponse exec = 7;
     FocusTabResponse focus_tab = 8;
     ScreenshotResponse screenshot = 9;
+    // One piece of an rpc_call's response.
+    RpcReply rpc_reply = 10;
   }
 }
 
 message ReplyResponse {}
+
+// Header is one HTTP header line. A header with several values comes as
+// several lines with the same name.
+message Header {
+  string name = 1;
+  string value = 2;
+}
+
+// RpcCall is a Connect-protocol call a Go client made to the hub for a
+// worker service, carried to the browser as it came.
+message RpcCall {
+  // "/<package.Service>/<Method>".
+  string path = 1;
+  // The request headers: Content-Type, Connect-Protocol-Version,
+  // Connect-Timeout-Ms, San-Remote-Browser, San-Remote-Tab and the caller's
+  // own metadata. Hop-by-hop headers, Host, Cookie, Authorization and
+  // Accept-Encoding are left out.
+  repeated Header headers = 2;
+  // The whole request body: the message of a unary method, or the enveloped
+  // message of a server-streaming one. At most 4 MiB.
+  bytes body = 3;
+}
+
+// RpcCancel stops a running rpc_call.
+message RpcCancel {
+  // Why, for the log: "the caller went away", "deadline exceeded".
+  string reason = 1;
+}
+
+// RpcReply is one piece of an rpc_call's response. The extension sends the
+// pieces one at a time, waiting for each Reply before the next, numbered
+// from 1 in seq. The hub refuses a piece out of order (and ends the call),
+// and a Reply that fails means the call is over: the extension then stops
+// the method.
+message RpcReply {
+  uint32 seq = 1;
+  oneof part {
+    // The response starts: the Connect protocol's HTTP status and headers.
+    // First, unless the call fails before it.
+    RpcHead head = 2;
+    // A piece of the response body, at most 1 MiB.
+    bytes data = 3;
+    // The response is complete. Last.
+    RpcEnd end = 4;
+    // The call failed outside Connect's own error handling: the method is
+    // not served, the worker refused the caller, the method failed while its
+    // response was being sent. Last.
+    RpcError error = 5;
+  }
+}
+
+message RpcHead {
+  int32 status = 1;
+  repeated Header headers = 2;
+}
+
+message RpcEnd {
+  // HTTP trailers; the Connect protocol sends none, so usually empty.
+  repeated Header trailers = 1;
+}
+
+message RpcError {
+  // A Connect code name: "unimplemented", "permission_denied", ...
+  string code = 1;
+  string message = 2;
+}
 
 message Browser {
   string id = 1;
@@ -81,6 +166,8 @@ message Browser {
   string user_agent = 3;
   string extension_version = 4;
   google.protobuf.Timestamp attached_at = 5;
+  // The worker services it serves through the hub (AttachRequest.services).
+  repeated string services = 6;
 }
 
 message Tab {

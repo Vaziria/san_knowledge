@@ -1,7 +1,8 @@
 // Package hub is the san_remote server. Browsers attach to it through the San
 // Remote extension; the CLI and the MCP server send it commands, which it
 // passes to a browser down that browser's Attach stream and answers with the
-// browser's Reply.
+// browser's Reply. Go code also calls the worker services the extension's
+// service worker serves through it (worker.go).
 package hub
 
 import (
@@ -72,6 +73,9 @@ type browser struct {
 type pending struct {
 	browser *browser
 	reply   chan *v1.ReplyRequest
+	// rpc is set for a worker-service call, whose replies are rpc_reply
+	// pieces (worker.go).
+	rpc *rpcCall
 }
 
 func New(log *slog.Logger) *Hub {
@@ -88,25 +92,39 @@ func New(log *slog.Logger) *Hub {
 	}
 }
 
-// Mount adds the hub's two services to mux.
+// Mount adds the hub's two services to mux. It does not add the worker
+// services' route, which takes every other path: Handler has both.
 func (h *Hub) Mount(mux *http.ServeMux) {
 	mux.Handle(remotev1connect.NewBrowserServiceHandler(browserService{h}))
 	mux.Handle(remotev1connect.NewRemoteServiceHandler(remoteService{h}))
 }
 
-// Handler serves the hub's services behind Guard.
+// Handler serves the hub's services and the attached browsers' worker
+// services behind Guard. To serve it next to other routes of an app, mount
+// it under a prefix (the user, 2026-12-03, picked "a" for "if i have already
+// mux server that contain other app how can i register it"):
+//
+//	appMux.Handle("/san_remote/", http.StripPrefix("/san_remote", h.Handler()))
+//
+// The extension's Server setting and Go clients then use
+// http://host:port/san_remote. Guard covers only that subtree.
 func (h *Hub) Handler(extensionIDs ...string) http.Handler {
-	mux := http.NewServeMux()
-	h.Mount(mux)
-	return Guard(mux, extensionIDs...)
+	return Guard(h.mux(), extensionIDs...)
 }
 
 // LANHandler serves the hub's services behind GuardLAN, for a server that
 // listens on the local network too.
 func (h *Hub) LANHandler(extensionIDs ...string) http.Handler {
+	return GuardLAN(h.mux(), extensionIDs...)
+}
+
+// mux has the hub's own services, which win, and every other path for the
+// worker services (worker.go).
+func (h *Hub) mux() *http.ServeMux {
 	mux := http.NewServeMux()
 	h.Mount(mux)
-	return GuardLAN(mux, extensionIDs...)
+	mux.HandleFunc("/", h.serveWorker)
+	return mux
 }
 
 // Close ends every Attach stream, which a graceful shutdown would otherwise
@@ -217,6 +235,7 @@ func (h *Hub) attach(ctx context.Context, req *v1.AttachRequest, stream *connect
 			UserAgent:        req.GetUserAgent(),
 			ExtensionVersion: req.GetExtensionVersion(),
 			AttachedAt:       timestamppb.Now(),
+			Services:         announced(req.GetServices()),
 		},
 		send:   make(chan *v1.AttachResponse, 16),
 		ctx:    bctx,
@@ -234,7 +253,7 @@ func (h *Hub) attach(ctx context.Context, req *v1.AttachRequest, stream *connect
 		h.attached = nil
 	}
 	h.mu.Unlock()
-	h.log.Info("browser attached", "id", b.info.Id, "name", b.info.Name)
+	h.log.Info("browser attached", "id", b.info.Id, "name", b.info.Name, "services", b.info.Services)
 	defer func() {
 		h.mu.Lock()
 		if h.browsers[b.info.Id] == b {
@@ -267,12 +286,21 @@ func (h *Hub) attach(ctx context.Context, req *v1.AttachRequest, stream *connect
 	}
 }
 
-func (h *Hub) reply(req *v1.ReplyRequest) error {
+func (h *Hub) reply(ctx context.Context, req *v1.ReplyRequest) error {
 	h.mu.Lock()
 	p := h.pending[req.GetCommandId()]
 	h.mu.Unlock()
 	if p == nil {
 		return connect.NewError(connect.CodeNotFound, fmt.Errorf("no command %q is waiting (it may have timed out)", req.GetCommandId()))
+	}
+	piece, isRPC := req.GetResult().(*v1.ReplyRequest_RpcReply)
+	switch {
+	case p.rpc != nil && isRPC:
+		return p.rpc.deliver(ctx, piece.RpcReply)
+	case p.rpc != nil:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%s is a worker-service call: answer it with rpc_reply", req.GetCommandId()))
+	case isRPC:
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%s is not a worker-service call", req.GetCommandId()))
 	}
 	select {
 	case p.reply <- req:

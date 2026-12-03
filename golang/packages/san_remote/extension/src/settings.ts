@@ -7,6 +7,21 @@
 // run build), so a throwaway browser never attaches to the real hub.
 export const defaultServer: string = import.meta.env.VITE_DEFAULT_SERVER || 'http://127.0.0.1:7476';
 
+// normalizeServer checks a Server setting: an http or https URL, which may
+// have a path when the hub is mounted under a prefix on an app's own server
+// (http://127.0.0.1:8080/san_remote). It drops trailing slashes, a query and
+// a fragment; undefined when the text is not such a URL.
+export function normalizeServer(text: string): string | undefined {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return undefined;
+  }
+  if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) return undefined;
+  return url.origin + url.pathname.replace(/\/+$/, '');
+}
+
 export interface Settings {
   server: string;
   name: string;

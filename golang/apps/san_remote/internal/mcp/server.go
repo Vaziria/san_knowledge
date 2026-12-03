@@ -572,6 +572,9 @@ func (s *Server) call(ctx context.Context, name string, a args) (string, error) 
 		for _, br := range r.Msg.Browsers {
 			fmt.Fprintf(&b, "%s (id %s), attached %s, extension %s\n%s\n",
 				br.Name, br.Id, br.AttachedAt.AsTime().Local().Format("2006-01-02 15:04:05"), br.ExtensionVersion, br.UserAgent)
+			if len(br.Services) > 0 {
+				fmt.Fprintf(&b, "worker services: %s\n", strings.Join(br.Services, ", "))
+			}
 		}
 		return b.String(), nil
 	case "remote_tabs":

@@ -170,16 +170,22 @@ func runServe(ctx context.Context, cmd *cli.Command) error {
 func browsersCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "browsers",
-		Usage: "list the attached browsers",
+		Usage: "list the attached browsers, with the worker services each serves",
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			r, err := client(cmd).ListBrowsers(ctx, connect.NewRequest(&v1.ListBrowsersRequest{}))
 			if err != nil {
 				return clientError(cmd, err)
 			}
 			tw := tabwriter.NewWriter(cmd.Root().Writer, 0, 0, 2, ' ', 0)
-			fmt.Fprintln(tw, "ID\tNAME\tATTACHED\tEXTENSION")
+			fmt.Fprintln(tw, "ID\tNAME\tATTACHED\tEXTENSION\tWORKER SERVICES")
 			for _, b := range r.Msg.Browsers {
-				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", b.Id, b.Name, b.AttachedAt.AsTime().Local().Format("2006-01-02 15:04:05"), b.ExtensionVersion)
+				// "-": none, which is also what an extension older than
+				// worker services announces.
+				services := strings.Join(b.Services, ", ")
+				if services == "" {
+					services = "-"
+				}
+				fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", b.Id, b.Name, b.AttachedAt.AsTime().Local().Format("2006-01-02 15:04:05"), b.ExtensionVersion, services)
 			}
 			return tw.Flush()
 		},

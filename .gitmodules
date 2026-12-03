@@ -13,3 +13,6 @@
 [submodule "typescripts/packages/connectrpc-service-worker"]
 	path = typescripts/packages/connectrpc-service-worker
 	url = https://github.com/wargasipil/connectrpc-service-worker.git
+[submodule "php/packages/connectrpc-laravel"]
+	path = php/packages/connectrpc-laravel
+	url = https://github.com/wargasipil/connectrpc-laravel.git

@@ -102,10 +102,12 @@ func NewIndex(
 
 type IndexCompactHandler cli.ActionFunc
 
-// NewIndexCompactHandler is the `compact` command: it compacts the index's data files.
+// NewIndexCompactHandler is the `compact` command: it compacts the index's data files, and
+// the X index's when the X step is on.
 func NewIndexCompactHandler(
 	cfg *CrawlerConfig,
 	db *san_btree.Index[string, *san_avtub.Resource],
+	xs *XStep,
 ) IndexCompactHandler {
 	return func(ctx context.Context, c *cli.Command) error {
 		slog.Info("compacting index", "path", cfg.IndexDir)
@@ -116,6 +118,15 @@ func NewIndexCompactHandler(
 		}
 
 		slog.Info("index compacted", "entries", db.Len())
+
+		if xs.On() {
+			slog.Info("compacting x index", "path", cfg.X.IndexDir)
+
+			err = xs.Compact()
+			if err != nil {
+				return fmt.Errorf("compact x index %s: %w", cfg.X.IndexDir, err)
+			}
+		}
 
 		return nil
 	}

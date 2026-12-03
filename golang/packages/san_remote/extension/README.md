@@ -27,9 +27,11 @@ in `chrome://extensions`: an unpacked extension reads its manifest only then.
 
 ## The services in the service worker
 
-The worker serves two Connect services over `chrome.runtime` ports, with
+The worker serves Connect services over `chrome.runtime` ports, with
 [@wargasipil/connectrpc-service-worker](../../../../typescripts/packages/connectrpc-service-worker/README.md)
-(no HTTP: callers use `createServiceWorkerTransport()` instead of a URL).
+(no HTTP: callers use `createServiceWorkerTransport()` instead of a URL),
+and its worker services also to Go code through the hub (see
+[Worker services](#worker-services) below).
 
 - **ExtensionService** (`protos/san/remote/extension/v1/extension.proto`,
   TypeScript only): for the extension's own popup and side panel. `GetStatus`
@@ -45,8 +47,67 @@ The worker serves two Connect services over `chrome.runtime` ports, with
   fails comes back `aborted` with its message, as through the hub. A
   request's `browser` field is ignored here: it is this browser.
 
-The hub link itself is unchanged: the worker attaches to `san_remote serve`
-with `BrowserService.Attach` and answers each command with `Reply`.
+- **Worker services** (none in a production build yet; a test build adds
+  `WorkerTestService`): the services registered in `workerServices()` in
+  `src/background/services.ts`.
+
+The hub link itself is unchanged for the commands: the worker attaches to
+`san_remote serve` with `BrowserService.Attach` and answers each command
+with `Reply`. The Server setting may have a path, for a hub mounted under a
+prefix on another server (`http://127.0.0.1:8080/san_remote`).
+
+## Worker services
+
+A worker service is a Connect service this worker serves to Go code through
+the hub: Go calls the hub with a generated connect-go client, the hub sends
+the call down the Attach stream as an `rpc_call`, and the worker answers
+with numbered `rpc_reply` pieces through `Reply`. The full guide (adding
+one, calling it from Go, errors, limits) is
+[golang/packages/san_remote/docs/worker-services.md](../docs/worker-services.md).
+
+- **Register** a service in `workerServices()` in
+  `src/background/services.ts`. When the worker attaches it announces every
+  service registered there (`AttachRequest.services`, from
+  `announcedServices` in `tunnel.ts`); RemoteService, BrowserService and
+  ExtensionService are never announced. The hub forwards calls only for
+  announced services, so after adding one, rebuild and press **Reload**.
+- **Running a call** (`src/background/tunnel.ts`): `serveCall` runs the
+  `rpc_call` through `createCallHandler` from
+  `@wargasipil/connectrpc-service-worker`, built in `index.ts` from the same
+  routes, request gate and interceptors as the ports. The caller is the hub
+  (`callerKey`: `external: true`, the hub server's origin), so the request
+  gate refuses ExtensionService to it as to websites. The response goes back
+  one Reply at a time (head, data of at most 1 MiB, end or error); a Reply
+  that fails, the hub's `rpc_cancel`, or the Attach stream ending aborts the
+  method's `ctx.signal`. Each call shows in the side panel as `worker`.
+- **The target** (`src/background/target.ts`): the `readTarget` interceptor
+  reads the `San-Remote-Browser` and `San-Remote-Tab` headers into
+  `targetKey`, `{ browser?: string; tab?: number }`, for every method,
+  through the hub and over ports. A method that needs a tab calls
+  `requireTab(ctx)`, which fails `invalid_argument` when no tab was sent; it
+  never falls back to the active tab.
+
+```ts
+import type { ServiceImpl } from '@connectrpc/connect';
+import { requireTab, targetKey } from './target';
+
+export const tabTools: ServiceImpl<typeof TabToolsService> = {
+  async title(_req, ctx) {
+    const tab = await chrome.tabs.get(requireTab(ctx));
+    return { title: tab.title ?? '' };
+  },
+  whoAsked(_req, ctx) {
+    return { browser: ctx.values.get(targetKey).browser ?? '' };
+  },
+};
+```
+
+### The test build flag
+
+`VITE_TEST_SERVICES=1` builds `WorkerTestService` in (`src/background/testing.ts`,
+for the end-to-end test). `vite.config.ts` defines the flag as a constant,
+so `npm run build` without it leaves the test service out of the bundle
+entirely; check with `grep -rl x-echo dist` (no output).
 
 ### Calling from a website
 
@@ -100,7 +161,11 @@ Each website call shows in the side panel next to the hub's commands, marked
     reattaches.
   - `commands.ts` runs the commands, for both ways in (`carryOut`): tabs
     through `chrome.tabs`, code through `chrome.userScripts.execute`.
-  - `services.ts` ExtensionService and RemoteService over ports.
+  - `services.ts` ExtensionService and RemoteService over ports, and the
+    worker services (`workerServices()`).
+  - `tunnel.ts` runs the worker-service calls that come through the hub.
+  - `target.ts` `targetKey`, `readTarget` and `requireTab`.
+  - `testing.ts` `WorkerTestService`, in test builds only.
   - `access.ts` who may call: `allowLoopback` and the request gate that
     keeps ExtensionService to the extension's own pages.
   - `status.ts` the link to the hub, for GetStatus and WatchStatus.
@@ -115,7 +180,11 @@ Each website call shows in the side panel next to the hub's commands, marked
 - `src/log.ts`: the command log behind the panel. Only the worker writes it,
   and keeps it in `chrome.storage.session`, so it survives a restart of the
   worker.
-- `src/settings.ts`: settings in `chrome.storage.local`. `defaultServer` is
+- `e2e/browser.mjs`: the browser half of the worker-services end-to-end
+  test (`golang/apps/san_remote/e2e/worker_test.go` starts it): Playwright's
+  Chromium with a test build loaded, and a command to stop the worker.
+- `src/settings.ts`: settings in `chrome.storage.local`; `normalizeServer`
+  checks the Server setting (an http or https URL, with a path or not). `defaultServer` is
   `http://127.0.0.1:7476` unless the build sets `VITE_DEFAULT_SERVER`: a test
   build points it at a throwaway `san_remote serve`, so a test browser never
   attaches to the real hub.
@@ -138,6 +207,10 @@ point `package.json` at the folder for a while
 `git -C ../../../.. submodule update --init typescripts/packages/connectrpc-service-worker`
 and `npm ci; npm run build` there).
 
+**For now it is that `file:` folder:** worker services need 0.2.0
+(`createCallHandler`), which is not on npm yet. Once 0.2.0 is published,
+set it back to `"^0.2.0"` and run `npm install`.
+
 `vite.config.ts` dedupes `@connectrpc/connect` and `@bufbuild/protobuf`, so
 the bundle holds one copy of each, also when the package comes from that
 folder with its own `node_modules`.
@@ -151,6 +224,12 @@ attached"):
 ```bash
 VITE_DEFAULT_SERVER=http://127.0.0.1:17476 npx vite build --outDir <scratch>/dist-test
 ```
+
+Add `VITE_TEST_SERVICES=1` for a build that serves `WorkerTestService`, and
+a path to the server for a hub mounted under a prefix
+(`VITE_DEFAULT_SERVER=http://127.0.0.1:7586/san_remote`, what the
+worker-services end-to-end test uses; how to run it is in
+[docs/worker-services.md](../docs/worker-services.md#testing-your-service)).
 
 Load it in Playwright's Chromium with `launchPersistentContext` and
 `--load-extension`. Allow User Scripts is off there too; turn it on from a

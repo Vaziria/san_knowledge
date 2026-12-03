@@ -7,6 +7,9 @@ managed:
 plugins:
   # ExtensionService (san.remote.extension.v1) is served by the extension's
   # service worker to its own pages, so it is TypeScript only.
+  # A worker service (a service the extension's worker serves to Go through
+  # the hub, such as san.remote.workertest.v1) is in neither exclude list:
+  # Go code calls it, the extension implements it (docs/worker-services.md).
   - local: protoc-gen-go
     out: gen
     opt: paths=source_relative

@@ -7,7 +7,9 @@
 // new site gets its wrapper without hand work.
 //
 // BrowserService is left out: it is the extension's side of the hub, not
-// something a Go program calls.
+// something a Go program calls. So are worker services (generated for the
+// extension too, under extension/src/gen): Go calls them at the hub with
+// san_remote.Worker, not through the api's Client (docs/worker-services.md).
 package main
 
 import (
@@ -50,7 +52,7 @@ func main() {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(p, ".connect.go") {
+		if d.IsDir() || !strings.HasSuffix(p, ".connect.go") || workerService(p) {
 			return nil
 		}
 		s, err := parse(p)
@@ -76,6 +78,19 @@ func main() {
 		n += len(s.methods)
 	}
 	fmt.Printf("sites_gen.go: %d services, %d methods\n", len(svcs), n)
+}
+
+// workerService says whether the connect file p (gen/<pkg path>/<x>connect/
+// <f>.connect.go) is a worker service's: its package is generated for the
+// extension too. RemoteService (san/remote/v1) is the one service both have
+// that the api serves.
+func workerService(p string) bool {
+	rel, err := filepath.Rel("gen", filepath.Dir(filepath.Dir(p)))
+	if err != nil || filepath.ToSlash(rel) == "san/remote/v1" {
+		return false
+	}
+	_, err = os.Stat(filepath.Join("extension", "src", "gen", rel))
+	return err == nil
 }
 
 func parse(p string) ([]service, error) {

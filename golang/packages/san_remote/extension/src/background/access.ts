@@ -30,8 +30,10 @@ export function allowLoopback(origin: string): boolean {
 }
 
 // requestGate keeps ExtensionService to the extension's own pages: not
-// websites, and not content scripts, which run inside web pages (their
-// origin is the page's).
+// websites, not content scripts, which run inside web pages (their origin is
+// the page's), and not the hub: calls tunnelled through it (tunnel.ts) come
+// as an external caller with the hub server's origin, and the worker never
+// announces ExtensionService to it either.
 export function requestGate(ctx: HandlerContext): void {
   if (ctx.service.typeName !== ExtensionService.typeName) return;
   const caller = ctx.values.get(callerKey);

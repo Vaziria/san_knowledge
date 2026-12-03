@@ -13,11 +13,12 @@ import (
 
 // idleWatch tells how long `serve` has gone unused, for `serve --idle`.
 //
-// Use is a call to RemoteService: what the CLI, the MCP server and the api
-// send. The extension's BrowserService (its Attach stream, its pings, its
-// replies) is not use, since an attached browser calls it all the time.
-// While a call is still running the server is never idle, however long the
-// call takes.
+// Use is a call to RemoteService (what the CLI, the MCP server and the api
+// send) or to a worker service (Go code calling a service of the
+// extension's worker through the hub). The extension's BrowserService (its
+// Attach stream, its pings, its replies) is not use, since an attached
+// browser calls it all the time. While a call is still running the server
+// is never idle, however long the call takes.
 type idleWatch struct {
 	now func() time.Time
 
@@ -30,11 +31,11 @@ func newIdleWatch(now func() time.Time) *idleWatch {
 	return &idleWatch{now: now, last: now()}
 }
 
-// wrap counts the calls to RemoteService that go through next.
+// wrap counts the calls that go through next, except the extension's.
 func (w *idleWatch) wrap(next http.Handler) http.Handler {
-	prefix := "/" + remotev1connect.RemoteServiceName + "/"
+	extension := "/" + remotev1connect.BrowserServiceName + "/"
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, prefix) {
+		if strings.HasPrefix(r.URL.Path, extension) {
 			next.ServeHTTP(rw, r)
 			return
 		}

@@ -1,12 +1,14 @@
 import { type Client, ConnectError, createClient } from '@connectrpc/connect';
 import { createConnectTransport } from '@connectrpc/connect-web';
-import { serveServiceWorker } from '@wargasipil/connectrpc-service-worker';
+import { createCallHandler, serveServiceWorker } from '@wargasipil/connectrpc-service-worker';
 import { type AttachResponse, BrowserService } from '../gen/san/remote/v1/remote_pb';
 import { browserId, loadSettings } from '../settings';
 import { allowLoopback, requestGate } from './access';
 import { carryOut } from './commands';
 import { routes } from './services';
 import { setLink } from './status';
+import { readTarget } from './target';
+import { announcedServices, cancelAll, cancelCall, serveCall } from './tunnel';
 
 // The service worker attaches to san_remote and runs the commands that come
 // down the Attach stream. Chrome stops an idle worker after 30s, and any
@@ -19,7 +21,15 @@ import { setLink } from './status';
 // same commands, to websites on this computer's loopback (access.ts). This
 // runs first, at the top level: a call that wakes a stopped worker only
 // reaches listeners added while the script first runs.
-serveServiceWorker({ routes: routes(() => void attach()), allowOrigins: allowLoopback, requestGate });
+//
+// The worker services (services.ts) are also served to Go code through the
+// hub (tunnel.ts): the worker announces them when it attaches, and runs the
+// rpc_calls that come down the Attach stream through hubCalls, a handler
+// with the same routes, gate and interceptors as the ports.
+const serveOptions = { routes: routes(() => void attach()), requestGate, interceptors: [readTarget] };
+serveServiceWorker({ ...serveOptions, allowOrigins: allowLoopback });
+const hubCalls = createCallHandler(serveOptions);
+const announced = announcedServices(hubCalls);
 
 let current: AbortController | undefined;
 let retry: ReturnType<typeof setTimeout> | undefined;
@@ -43,6 +53,7 @@ async function attach(): Promise<void> {
         name,
         userAgent: navigator.userAgent,
         extensionVersion: chrome.runtime.getManifest().version,
+        services: announced,
       },
       { signal: abort.signal },
     );
@@ -54,6 +65,14 @@ async function attach(): Promise<void> {
         await setLink({ state: 'connected', server, since, lastPing: Date.now() });
         continue;
       }
+      if (msg.command.case === 'rpcCall') {
+        void serveCall(client, hubCalls, announced, msg.commandId, msg.command.value, server);
+        continue;
+      }
+      if (msg.command.case === 'rpcCancel') {
+        cancelCall(msg.commandId, msg.command.value.reason);
+        continue;
+      }
       void answer(client, msg);
     }
     error = 'the server closed the connection';
@@ -61,6 +80,8 @@ async function attach(): Promise<void> {
     error = ConnectError.from(e).message;
   } finally {
     if (current === abort) current = undefined;
+    // The hub dropped this link's calls; nothing more of them can reach it.
+    cancelAll('the link to the hub closed');
   }
   if (abort.signal.aborted) return; // the settings changed, and a new attach has started
   await setLink({ state: 'disconnected', server, since: Date.now(), error });

@@ -3,21 +3,42 @@ import { Code, ConnectError, type ConnectRouter, type HandlerContext, type Servi
 import { callerKey } from '@wargasipil/connectrpc-service-worker';
 import { ExtensionService } from '../gen/san/remote/extension/v1/extension_pb';
 import { ListBrowsersResponseSchema, RemoteService } from '../gen/san/remote/v1/remote_pb';
+import { WorkerTestService } from '../gen/san/remote/workertest/v1/workertest_pb';
 import { clearLog as clear, type From, logDone, logFeed, logStart, snapshot } from '../log';
 import { type Command, type Result, carryOut, thisBrowser } from './commands';
 import { currentStatus, statusFeed } from './status';
+import { workerTest } from './testing';
 
-// The services the worker serves over chrome.runtime ports, with
-// @wargasipil/connectrpc-service-worker (started in index.ts). Who may call
-// which is decided in access.ts.
+// The services the worker serves, with @wargasipil/connectrpc-service-worker
+// (started in index.ts): over chrome.runtime ports, and the worker services
+// also to Go code through the hub (tunnel.ts). Who may call which is decided
+// in access.ts.
 
-// routes registers both services. reattach attaches to the hub now, unless an
+// A test build (VITE_TEST_SERVICES=1) also serves WorkerTestService.
+// vite.config.ts defines the flag as a constant, so a production bundle
+// drops the branch and testing.ts with it.
+const testServices = import.meta.env.VITE_TEST_SERVICES === '1';
+
+// routes registers every service. reattach attaches to the hub now, unless an
 // attach is already running (index.ts).
 export function routes(reattach: () => void) {
   return (router: ConnectRouter) => {
     router.service(RemoteService, remote);
     router.service(ExtensionService, extension(reattach));
+    workerServices(router);
   };
+}
+
+// workerServices registers the worker services: Connect services Go code
+// calls through the hub (golang/packages/san_remote/docs/worker-services.md).
+// Register yours here. The worker announces each one to the hub when it
+// attaches, and the hub forwards calls only for announced services. A method
+// reads the browser and tab the caller picked with
+// ctx.values.get(targetKey), or requireTab(ctx) when it needs a tab
+// (target.ts). Pages of the extension and loopback websites may call them
+// over ports too, as RemoteService.
+function workerServices(router: ConnectRouter): void {
+  if (testServices) router.service(WorkerTestService, workerTest);
 }
 
 // RemoteService for websites: the hub's commands, run in this browser by the

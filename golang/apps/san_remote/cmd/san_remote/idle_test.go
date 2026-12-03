@@ -29,7 +29,7 @@ func (c *fakeClock) add(d time.Duration) {
 	c.t = c.t.Add(d)
 }
 
-func TestIdleWatchCountsRemoteServiceOnly(t *testing.T) {
+func TestIdleWatchCountsCommandsOnly(t *testing.T) {
 	clock := &fakeClock{t: time.Date(2026, 11, 2, 22, 0, 0, 0, time.UTC)}
 	w := newIdleWatch(clock.now)
 	h := w.wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
@@ -56,6 +56,16 @@ func TestIdleWatchCountsRemoteServiceOnly(t *testing.T) {
 	clock.add(3 * time.Minute)
 	if got := w.idleFor(); got != 3*time.Minute {
 		t.Fatalf("3m after the call idle = %v, want 3m", got)
+	}
+
+	// So is a call to a worker service.
+	call("/san.remote.workertest.v1.WorkerTestService/Echo")
+	if got := w.idleFor(); got != 0 {
+		t.Fatalf("after a worker-service call idle = %v, want 0", got)
+	}
+	clock.add(3 * time.Minute)
+	if got := w.idleFor(); got != 3*time.Minute {
+		t.Fatalf("3m after the worker call idle = %v, want 3m", got)
 	}
 }
 

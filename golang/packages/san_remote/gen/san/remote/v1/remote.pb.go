@@ -85,8 +85,14 @@ type AttachRequest struct {
 	Name             string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	UserAgent        string `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	ExtensionVersion string `protobuf:"bytes,4,opt,name=extension_version,json=extensionVersion,proto3" json:"extension_version,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The worker services the extension's service worker serves through the
+	// hub: full Connect service names, such as
+	// "san.remote.workertest.v1.WorkerTestService". The hub forwards a call to
+	// /<service>/<Method> only to a browser that lists its service here. Empty
+	// from an extension older than worker services.
+	Services      []string `protobuf:"bytes,5,rep,name=services,proto3" json:"services,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AttachRequest) Reset() {
@@ -147,10 +153,18 @@ func (x *AttachRequest) GetExtensionVersion() string {
 	return ""
 }
 
+func (x *AttachRequest) GetServices() []string {
+	if x != nil {
+		return x.Services
+	}
+	return nil
+}
+
 // AttachResponse is one command for the browser, or a ping.
 type AttachResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Sent back in the ReplyRequest. Empty on a ping.
+	// Sent back in the ReplyRequest. Empty on a ping. For rpc_call and
+	// rpc_cancel it is the call's id, which every rpc_reply of it carries.
 	CommandId string `protobuf:"bytes,1,opt,name=command_id,json=commandId,proto3" json:"command_id,omitempty"`
 	// Types that are valid to be assigned to Command:
 	//
@@ -162,6 +176,8 @@ type AttachResponse struct {
 	//	*AttachResponse_Exec
 	//	*AttachResponse_FocusTab
 	//	*AttachResponse_Screenshot
+	//	*AttachResponse_RpcCall
+	//	*AttachResponse_RpcCancel
 	Command       isAttachResponse_Command `protobuf_oneof:"command"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -283,6 +299,24 @@ func (x *AttachResponse) GetScreenshot() *ScreenshotRequest {
 	return nil
 }
 
+func (x *AttachResponse) GetRpcCall() *RpcCall {
+	if x != nil {
+		if x, ok := x.Command.(*AttachResponse_RpcCall); ok {
+			return x.RpcCall
+		}
+	}
+	return nil
+}
+
+func (x *AttachResponse) GetRpcCancel() *RpcCancel {
+	if x != nil {
+		if x, ok := x.Command.(*AttachResponse_RpcCancel); ok {
+			return x.RpcCancel
+		}
+	}
+	return nil
+}
+
 type isAttachResponse_Command interface {
 	isAttachResponse_Command()
 }
@@ -319,6 +353,17 @@ type AttachResponse_Screenshot struct {
 	Screenshot *ScreenshotRequest `protobuf:"bytes,9,opt,name=screenshot,proto3,oneof"`
 }
 
+type AttachResponse_RpcCall struct {
+	// A Connect call for one of the worker services the browser announced.
+	RpcCall *RpcCall `protobuf:"bytes,10,opt,name=rpc_call,json=rpcCall,proto3,oneof"`
+}
+
+type AttachResponse_RpcCancel struct {
+	// Stop the rpc_call with this command_id: its caller went away or its
+	// deadline passed. Nothing more of it is wanted.
+	RpcCancel *RpcCancel `protobuf:"bytes,11,opt,name=rpc_cancel,json=rpcCancel,proto3,oneof"`
+}
+
 func (*AttachResponse_Ping) isAttachResponse_Command() {}
 
 func (*AttachResponse_ListTabs) isAttachResponse_Command() {}
@@ -334,6 +379,10 @@ func (*AttachResponse_Exec) isAttachResponse_Command() {}
 func (*AttachResponse_FocusTab) isAttachResponse_Command() {}
 
 func (*AttachResponse_Screenshot) isAttachResponse_Command() {}
+
+func (*AttachResponse_RpcCall) isAttachResponse_Command() {}
+
+func (*AttachResponse_RpcCancel) isAttachResponse_Command() {}
 
 type Ping struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -384,6 +433,7 @@ type ReplyRequest struct {
 	//	*ReplyRequest_Exec
 	//	*ReplyRequest_FocusTab
 	//	*ReplyRequest_Screenshot
+	//	*ReplyRequest_RpcReply
 	Result        isReplyRequest_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -505,6 +555,15 @@ func (x *ReplyRequest) GetScreenshot() *ScreenshotResponse {
 	return nil
 }
 
+func (x *ReplyRequest) GetRpcReply() *RpcReply {
+	if x != nil {
+		if x, ok := x.Result.(*ReplyRequest_RpcReply); ok {
+			return x.RpcReply
+		}
+	}
+	return nil
+}
+
 type isReplyRequest_Result interface {
 	isReplyRequest_Result()
 }
@@ -542,6 +601,11 @@ type ReplyRequest_Screenshot struct {
 	Screenshot *ScreenshotResponse `protobuf:"bytes,9,opt,name=screenshot,proto3,oneof"`
 }
 
+type ReplyRequest_RpcReply struct {
+	// One piece of an rpc_call's response.
+	RpcReply *RpcReply `protobuf:"bytes,10,opt,name=rpc_reply,json=rpcReply,proto3,oneof"`
+}
+
 func (*ReplyRequest_Error) isReplyRequest_Result() {}
 
 func (*ReplyRequest_ListTabs) isReplyRequest_Result() {}
@@ -557,6 +621,8 @@ func (*ReplyRequest_Exec) isReplyRequest_Result() {}
 func (*ReplyRequest_FocusTab) isReplyRequest_Result() {}
 
 func (*ReplyRequest_Screenshot) isReplyRequest_Result() {}
+
+func (*ReplyRequest_RpcReply) isReplyRequest_Result() {}
 
 type ReplyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -594,6 +660,459 @@ func (*ReplyResponse) Descriptor() ([]byte, []int) {
 	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{4}
 }
 
+// Header is one HTTP header line. A header with several values comes as
+// several lines with the same name.
+type Header struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Value         string                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Header) Reset() {
+	*x = Header{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Header) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Header) ProtoMessage() {}
+
+func (x *Header) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Header.ProtoReflect.Descriptor instead.
+func (*Header) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Header) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Header) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+// RpcCall is a Connect-protocol call a Go client made to the hub for a
+// worker service, carried to the browser as it came.
+type RpcCall struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// "/<package.Service>/<Method>".
+	Path string `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	// The request headers: Content-Type, Connect-Protocol-Version,
+	// Connect-Timeout-Ms, San-Remote-Browser, San-Remote-Tab and the caller's
+	// own metadata. Hop-by-hop headers, Host, Cookie, Authorization and
+	// Accept-Encoding are left out.
+	Headers []*Header `protobuf:"bytes,2,rep,name=headers,proto3" json:"headers,omitempty"`
+	// The whole request body: the message of a unary method, or the enveloped
+	// message of a server-streaming one. At most 4 MiB.
+	Body          []byte `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcCall) Reset() {
+	*x = RpcCall{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcCall) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcCall) ProtoMessage() {}
+
+func (x *RpcCall) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcCall.ProtoReflect.Descriptor instead.
+func (*RpcCall) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *RpcCall) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *RpcCall) GetHeaders() []*Header {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+func (x *RpcCall) GetBody() []byte {
+	if x != nil {
+		return x.Body
+	}
+	return nil
+}
+
+// RpcCancel stops a running rpc_call.
+type RpcCancel struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Why, for the log: "the caller went away", "deadline exceeded".
+	Reason        string `protobuf:"bytes,1,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcCancel) Reset() {
+	*x = RpcCancel{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcCancel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcCancel) ProtoMessage() {}
+
+func (x *RpcCancel) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcCancel.ProtoReflect.Descriptor instead.
+func (*RpcCancel) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RpcCancel) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+// RpcReply is one piece of an rpc_call's response. The extension sends the
+// pieces one at a time, waiting for each Reply before the next, numbered
+// from 1 in seq. The hub refuses a piece out of order (and ends the call),
+// and a Reply that fails means the call is over: the extension then stops
+// the method.
+type RpcReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Seq   uint32                 `protobuf:"varint,1,opt,name=seq,proto3" json:"seq,omitempty"`
+	// Types that are valid to be assigned to Part:
+	//
+	//	*RpcReply_Head
+	//	*RpcReply_Data
+	//	*RpcReply_End
+	//	*RpcReply_Error
+	Part          isRpcReply_Part `protobuf_oneof:"part"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcReply) Reset() {
+	*x = RpcReply{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcReply) ProtoMessage() {}
+
+func (x *RpcReply) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcReply.ProtoReflect.Descriptor instead.
+func (*RpcReply) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RpcReply) GetSeq() uint32 {
+	if x != nil {
+		return x.Seq
+	}
+	return 0
+}
+
+func (x *RpcReply) GetPart() isRpcReply_Part {
+	if x != nil {
+		return x.Part
+	}
+	return nil
+}
+
+func (x *RpcReply) GetHead() *RpcHead {
+	if x != nil {
+		if x, ok := x.Part.(*RpcReply_Head); ok {
+			return x.Head
+		}
+	}
+	return nil
+}
+
+func (x *RpcReply) GetData() []byte {
+	if x != nil {
+		if x, ok := x.Part.(*RpcReply_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *RpcReply) GetEnd() *RpcEnd {
+	if x != nil {
+		if x, ok := x.Part.(*RpcReply_End); ok {
+			return x.End
+		}
+	}
+	return nil
+}
+
+func (x *RpcReply) GetError() *RpcError {
+	if x != nil {
+		if x, ok := x.Part.(*RpcReply_Error); ok {
+			return x.Error
+		}
+	}
+	return nil
+}
+
+type isRpcReply_Part interface {
+	isRpcReply_Part()
+}
+
+type RpcReply_Head struct {
+	// The response starts: the Connect protocol's HTTP status and headers.
+	// First, unless the call fails before it.
+	Head *RpcHead `protobuf:"bytes,2,opt,name=head,proto3,oneof"`
+}
+
+type RpcReply_Data struct {
+	// A piece of the response body, at most 1 MiB.
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3,oneof"`
+}
+
+type RpcReply_End struct {
+	// The response is complete. Last.
+	End *RpcEnd `protobuf:"bytes,4,opt,name=end,proto3,oneof"`
+}
+
+type RpcReply_Error struct {
+	// The call failed outside Connect's own error handling: the method is
+	// not served, the worker refused the caller, the method failed while its
+	// response was being sent. Last.
+	Error *RpcError `protobuf:"bytes,5,opt,name=error,proto3,oneof"`
+}
+
+func (*RpcReply_Head) isRpcReply_Part() {}
+
+func (*RpcReply_Data) isRpcReply_Part() {}
+
+func (*RpcReply_End) isRpcReply_Part() {}
+
+func (*RpcReply_Error) isRpcReply_Part() {}
+
+type RpcHead struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        int32                  `protobuf:"varint,1,opt,name=status,proto3" json:"status,omitempty"`
+	Headers       []*Header              `protobuf:"bytes,2,rep,name=headers,proto3" json:"headers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcHead) Reset() {
+	*x = RpcHead{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcHead) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcHead) ProtoMessage() {}
+
+func (x *RpcHead) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcHead.ProtoReflect.Descriptor instead.
+func (*RpcHead) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *RpcHead) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *RpcHead) GetHeaders() []*Header {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+type RpcEnd struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// HTTP trailers; the Connect protocol sends none, so usually empty.
+	Trailers      []*Header `protobuf:"bytes,1,rep,name=trailers,proto3" json:"trailers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcEnd) Reset() {
+	*x = RpcEnd{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcEnd) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcEnd) ProtoMessage() {}
+
+func (x *RpcEnd) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcEnd.ProtoReflect.Descriptor instead.
+func (*RpcEnd) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RpcEnd) GetTrailers() []*Header {
+	if x != nil {
+		return x.Trailers
+	}
+	return nil
+}
+
+type RpcError struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A Connect code name: "unimplemented", "permission_denied", ...
+	Code          string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Message       string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcError) Reset() {
+	*x = RpcError{}
+	mi := &file_san_remote_v1_remote_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcError) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcError) ProtoMessage() {}
+
+func (x *RpcError) ProtoReflect() protoreflect.Message {
+	mi := &file_san_remote_v1_remote_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcError.ProtoReflect.Descriptor instead.
+func (*RpcError) Descriptor() ([]byte, []int) {
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *RpcError) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *RpcError) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type Browser struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -601,13 +1120,15 @@ type Browser struct {
 	UserAgent        string                 `protobuf:"bytes,3,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
 	ExtensionVersion string                 `protobuf:"bytes,4,opt,name=extension_version,json=extensionVersion,proto3" json:"extension_version,omitempty"`
 	AttachedAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=attached_at,json=attachedAt,proto3" json:"attached_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The worker services it serves through the hub (AttachRequest.services).
+	Services      []string `protobuf:"bytes,6,rep,name=services,proto3" json:"services,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Browser) Reset() {
 	*x = Browser{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[5]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -619,7 +1140,7 @@ func (x *Browser) String() string {
 func (*Browser) ProtoMessage() {}
 
 func (x *Browser) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[5]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -632,7 +1153,7 @@ func (x *Browser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Browser.ProtoReflect.Descriptor instead.
 func (*Browser) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{5}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Browser) GetId() string {
@@ -670,6 +1191,13 @@ func (x *Browser) GetAttachedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Browser) GetServices() []string {
+	if x != nil {
+		return x.Services
+	}
+	return nil
+}
+
 type Tab struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -686,7 +1214,7 @@ type Tab struct {
 
 func (x *Tab) Reset() {
 	*x = Tab{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[6]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +1226,7 @@ func (x *Tab) String() string {
 func (*Tab) ProtoMessage() {}
 
 func (x *Tab) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[6]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +1239,7 @@ func (x *Tab) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tab.ProtoReflect.Descriptor instead.
 func (*Tab) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{6}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Tab) GetId() int32 {
@@ -771,7 +1299,7 @@ type ListBrowsersRequest struct {
 
 func (x *ListBrowsersRequest) Reset() {
 	*x = ListBrowsersRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[7]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +1311,7 @@ func (x *ListBrowsersRequest) String() string {
 func (*ListBrowsersRequest) ProtoMessage() {}
 
 func (x *ListBrowsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[7]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,7 +1324,7 @@ func (x *ListBrowsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBrowsersRequest.ProtoReflect.Descriptor instead.
 func (*ListBrowsersRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{7}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{14}
 }
 
 type ListBrowsersResponse struct {
@@ -808,7 +1336,7 @@ type ListBrowsersResponse struct {
 
 func (x *ListBrowsersResponse) Reset() {
 	*x = ListBrowsersResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[8]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +1348,7 @@ func (x *ListBrowsersResponse) String() string {
 func (*ListBrowsersResponse) ProtoMessage() {}
 
 func (x *ListBrowsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[8]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +1361,7 @@ func (x *ListBrowsersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBrowsersResponse.ProtoReflect.Descriptor instead.
 func (*ListBrowsersResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{8}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListBrowsersResponse) GetBrowsers() []*Browser {
@@ -852,7 +1380,7 @@ type ListTabsRequest struct {
 
 func (x *ListTabsRequest) Reset() {
 	*x = ListTabsRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[9]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -864,7 +1392,7 @@ func (x *ListTabsRequest) String() string {
 func (*ListTabsRequest) ProtoMessage() {}
 
 func (x *ListTabsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[9]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -877,7 +1405,7 @@ func (x *ListTabsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTabsRequest.ProtoReflect.Descriptor instead.
 func (*ListTabsRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{9}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListTabsRequest) GetBrowser() string {
@@ -896,7 +1424,7 @@ type ListTabsResponse struct {
 
 func (x *ListTabsResponse) Reset() {
 	*x = ListTabsResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[10]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1436,7 @@ func (x *ListTabsResponse) String() string {
 func (*ListTabsResponse) ProtoMessage() {}
 
 func (x *ListTabsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[10]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1449,7 @@ func (x *ListTabsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTabsResponse.ProtoReflect.Descriptor instead.
 func (*ListTabsResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{10}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListTabsResponse) GetTabs() []*Tab {
@@ -950,7 +1478,7 @@ type OpenTabRequest struct {
 
 func (x *OpenTabRequest) Reset() {
 	*x = OpenTabRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[11]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -962,7 +1490,7 @@ func (x *OpenTabRequest) String() string {
 func (*OpenTabRequest) ProtoMessage() {}
 
 func (x *OpenTabRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[11]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -975,7 +1503,7 @@ func (x *OpenTabRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenTabRequest.ProtoReflect.Descriptor instead.
 func (*OpenTabRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{11}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *OpenTabRequest) GetBrowser() string {
@@ -1029,7 +1557,7 @@ type OpenTabResponse struct {
 
 func (x *OpenTabResponse) Reset() {
 	*x = OpenTabResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[12]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1041,7 +1569,7 @@ func (x *OpenTabResponse) String() string {
 func (*OpenTabResponse) ProtoMessage() {}
 
 func (x *OpenTabResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[12]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1054,7 +1582,7 @@ func (x *OpenTabResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenTabResponse.ProtoReflect.Descriptor instead.
 func (*OpenTabResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{12}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *OpenTabResponse) GetTab() *Tab {
@@ -1077,7 +1605,7 @@ type NavigateRequest struct {
 
 func (x *NavigateRequest) Reset() {
 	*x = NavigateRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[13]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1089,7 +1617,7 @@ func (x *NavigateRequest) String() string {
 func (*NavigateRequest) ProtoMessage() {}
 
 func (x *NavigateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[13]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1102,7 +1630,7 @@ func (x *NavigateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateRequest.ProtoReflect.Descriptor instead.
 func (*NavigateRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{13}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *NavigateRequest) GetBrowser() string {
@@ -1142,7 +1670,7 @@ type NavigateResponse struct {
 
 func (x *NavigateResponse) Reset() {
 	*x = NavigateResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[14]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1154,7 +1682,7 @@ func (x *NavigateResponse) String() string {
 func (*NavigateResponse) ProtoMessage() {}
 
 func (x *NavigateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[14]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1167,7 +1695,7 @@ func (x *NavigateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NavigateResponse.ProtoReflect.Descriptor instead.
 func (*NavigateResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{14}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *NavigateResponse) GetTab() *Tab {
@@ -1188,7 +1716,7 @@ type CloseTabRequest struct {
 
 func (x *CloseTabRequest) Reset() {
 	*x = CloseTabRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[15]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1200,7 +1728,7 @@ func (x *CloseTabRequest) String() string {
 func (*CloseTabRequest) ProtoMessage() {}
 
 func (x *CloseTabRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[15]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1213,7 +1741,7 @@ func (x *CloseTabRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseTabRequest.ProtoReflect.Descriptor instead.
 func (*CloseTabRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{15}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CloseTabRequest) GetBrowser() string {
@@ -1238,7 +1766,7 @@ type CloseTabResponse struct {
 
 func (x *CloseTabResponse) Reset() {
 	*x = CloseTabResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[16]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1250,7 +1778,7 @@ func (x *CloseTabResponse) String() string {
 func (*CloseTabResponse) ProtoMessage() {}
 
 func (x *CloseTabResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[16]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1263,7 +1791,7 @@ func (x *CloseTabResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CloseTabResponse.ProtoReflect.Descriptor instead.
 func (*CloseTabResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{16}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{23}
 }
 
 // FocusTabRequest makes a tab the active one of its window and brings the
@@ -1279,7 +1807,7 @@ type FocusTabRequest struct {
 
 func (x *FocusTabRequest) Reset() {
 	*x = FocusTabRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[17]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1291,7 +1819,7 @@ func (x *FocusTabRequest) String() string {
 func (*FocusTabRequest) ProtoMessage() {}
 
 func (x *FocusTabRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[17]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1304,7 +1832,7 @@ func (x *FocusTabRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FocusTabRequest.ProtoReflect.Descriptor instead.
 func (*FocusTabRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{17}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *FocusTabRequest) GetBrowser() string {
@@ -1330,7 +1858,7 @@ type FocusTabResponse struct {
 
 func (x *FocusTabResponse) Reset() {
 	*x = FocusTabResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[18]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1342,7 +1870,7 @@ func (x *FocusTabResponse) String() string {
 func (*FocusTabResponse) ProtoMessage() {}
 
 func (x *FocusTabResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[18]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1883,7 @@ func (x *FocusTabResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FocusTabResponse.ProtoReflect.Descriptor instead.
 func (*FocusTabResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{18}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *FocusTabResponse) GetTab() *Tab {
@@ -1377,7 +1905,7 @@ type ScreenshotRequest struct {
 
 func (x *ScreenshotRequest) Reset() {
 	*x = ScreenshotRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[19]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1389,7 +1917,7 @@ func (x *ScreenshotRequest) String() string {
 func (*ScreenshotRequest) ProtoMessage() {}
 
 func (x *ScreenshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[19]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1402,7 +1930,7 @@ func (x *ScreenshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenshotRequest.ProtoReflect.Descriptor instead.
 func (*ScreenshotRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{19}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ScreenshotRequest) GetBrowser() string {
@@ -1428,7 +1956,7 @@ type ScreenshotResponse struct {
 
 func (x *ScreenshotResponse) Reset() {
 	*x = ScreenshotResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[20]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1440,7 +1968,7 @@ func (x *ScreenshotResponse) String() string {
 func (*ScreenshotResponse) ProtoMessage() {}
 
 func (x *ScreenshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[20]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1453,7 +1981,7 @@ func (x *ScreenshotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScreenshotResponse.ProtoReflect.Descriptor instead.
 func (*ScreenshotResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{20}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ScreenshotResponse) GetPng() []byte {
@@ -1478,7 +2006,7 @@ type ExecRequest struct {
 
 func (x *ExecRequest) Reset() {
 	*x = ExecRequest{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[21]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1490,7 +2018,7 @@ func (x *ExecRequest) String() string {
 func (*ExecRequest) ProtoMessage() {}
 
 func (x *ExecRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[21]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1503,7 +2031,7 @@ func (x *ExecRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecRequest.ProtoReflect.Descriptor instead.
 func (*ExecRequest) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{21}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ExecRequest) GetBrowser() string {
@@ -1553,7 +2081,7 @@ type ExecResponse struct {
 
 func (x *ExecResponse) Reset() {
 	*x = ExecResponse{}
-	mi := &file_san_remote_v1_remote_proto_msgTypes[22]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1565,7 +2093,7 @@ func (x *ExecResponse) String() string {
 func (*ExecResponse) ProtoMessage() {}
 
 func (x *ExecResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_san_remote_v1_remote_proto_msgTypes[22]
+	mi := &file_san_remote_v1_remote_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1578,7 +2106,7 @@ func (x *ExecResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecResponse.ProtoReflect.Descriptor instead.
 func (*ExecResponse) Descriptor() ([]byte, []int) {
-	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{22}
+	return file_san_remote_v1_remote_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ExecResponse) GetResultJson() string {
@@ -1599,14 +2127,15 @@ var File_san_remote_v1_remote_proto protoreflect.FileDescriptor
 
 const file_san_remote_v1_remote_proto_rawDesc = "" +
 	"\n" +
-	"\x1asan/remote/v1/remote.proto\x12\rsan.remote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8e\x01\n" +
+	"\x1asan/remote/v1/remote.proto\x12\rsan.remote.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xaa\x01\n" +
 	"\rAttachRequest\x12\x1d\n" +
 	"\n" +
 	"browser_id\x18\x01 \x01(\tR\tbrowserId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"user_agent\x18\x03 \x01(\tR\tuserAgent\x12+\n" +
-	"\x11extension_version\x18\x04 \x01(\tR\x10extensionVersion\"\x92\x04\n" +
+	"\x11extension_version\x18\x04 \x01(\tR\x10extensionVersion\x12\x1a\n" +
+	"\bservices\x18\x05 \x03(\tR\bservices\"\x82\x05\n" +
 	"\x0eAttachResponse\x12\x1d\n" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\x12)\n" +
@@ -1619,9 +2148,13 @@ const file_san_remote_v1_remote_proto_rawDesc = "" +
 	"\tfocus_tab\x18\b \x01(\v2\x1e.san.remote.v1.FocusTabRequestH\x00R\bfocusTab\x12B\n" +
 	"\n" +
 	"screenshot\x18\t \x01(\v2 .san.remote.v1.ScreenshotRequestH\x00R\n" +
-	"screenshotB\t\n" +
+	"screenshot\x123\n" +
+	"\brpc_call\x18\n" +
+	" \x01(\v2\x16.san.remote.v1.RpcCallH\x00R\arpcCall\x129\n" +
+	"\n" +
+	"rpc_cancel\x18\v \x01(\v2\x18.san.remote.v1.RpcCancelH\x00R\trpcCancelB\t\n" +
 	"\acommand\"\x06\n" +
-	"\x04Ping\"\x83\x04\n" +
+	"\x04Ping\"\xbb\x04\n" +
 	"\fReplyRequest\x12\x1d\n" +
 	"\n" +
 	"command_id\x18\x01 \x01(\tR\tcommandId\x12\x16\n" +
@@ -1634,9 +2167,35 @@ const file_san_remote_v1_remote_proto_rawDesc = "" +
 	"\tfocus_tab\x18\b \x01(\v2\x1f.san.remote.v1.FocusTabResponseH\x00R\bfocusTab\x12C\n" +
 	"\n" +
 	"screenshot\x18\t \x01(\v2!.san.remote.v1.ScreenshotResponseH\x00R\n" +
-	"screenshotB\b\n" +
+	"screenshot\x126\n" +
+	"\trpc_reply\x18\n" +
+	" \x01(\v2\x17.san.remote.v1.RpcReplyH\x00R\brpcReplyB\b\n" +
 	"\x06result\"\x0f\n" +
-	"\rReplyResponse\"\xb6\x01\n" +
+	"\rReplyResponse\"2\n" +
+	"\x06Header\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"b\n" +
+	"\aRpcCall\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12/\n" +
+	"\aheaders\x18\x02 \x03(\v2\x15.san.remote.v1.HeaderR\aheaders\x12\x12\n" +
+	"\x04body\x18\x03 \x01(\fR\x04body\"#\n" +
+	"\tRpcCancel\x12\x16\n" +
+	"\x06reason\x18\x01 \x01(\tR\x06reason\"\xc4\x01\n" +
+	"\bRpcReply\x12\x10\n" +
+	"\x03seq\x18\x01 \x01(\rR\x03seq\x12,\n" +
+	"\x04head\x18\x02 \x01(\v2\x16.san.remote.v1.RpcHeadH\x00R\x04head\x12\x14\n" +
+	"\x04data\x18\x03 \x01(\fH\x00R\x04data\x12)\n" +
+	"\x03end\x18\x04 \x01(\v2\x15.san.remote.v1.RpcEndH\x00R\x03end\x12/\n" +
+	"\x05error\x18\x05 \x01(\v2\x17.san.remote.v1.RpcErrorH\x00R\x05errorB\x06\n" +
+	"\x04part\"R\n" +
+	"\aRpcHead\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\x05R\x06status\x12/\n" +
+	"\aheaders\x18\x02 \x03(\v2\x15.san.remote.v1.HeaderR\aheaders\";\n" +
+	"\x06RpcEnd\x121\n" +
+	"\btrailers\x18\x01 \x03(\v2\x15.san.remote.v1.HeaderR\btrailers\"8\n" +
+	"\bRpcError\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"\xd2\x01\n" +
 	"\aBrowser\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -1644,7 +2203,8 @@ const file_san_remote_v1_remote_proto_rawDesc = "" +
 	"user_agent\x18\x03 \x01(\tR\tuserAgent\x12+\n" +
 	"\x11extension_version\x18\x04 \x01(\tR\x10extensionVersion\x12;\n" +
 	"\vattached_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"attachedAt\"\xa0\x01\n" +
+	"attachedAt\x12\x1a\n" +
+	"\bservices\x18\x06 \x03(\tR\bservices\"\xa0\x01\n" +
 	"\x03Tab\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x1b\n" +
 	"\twindow_id\x18\x02 \x01(\x05R\bwindowId\x12\x14\n" +
@@ -1739,7 +2299,7 @@ func file_san_remote_v1_remote_proto_rawDescGZIP() []byte {
 }
 
 var file_san_remote_v1_remote_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_san_remote_v1_remote_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_san_remote_v1_remote_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_san_remote_v1_remote_proto_goTypes = []any{
 	(World)(0),                    // 0: san.remote.v1.World
 	(*AttachRequest)(nil),         // 1: san.remote.v1.AttachRequest
@@ -1747,75 +2307,91 @@ var file_san_remote_v1_remote_proto_goTypes = []any{
 	(*Ping)(nil),                  // 3: san.remote.v1.Ping
 	(*ReplyRequest)(nil),          // 4: san.remote.v1.ReplyRequest
 	(*ReplyResponse)(nil),         // 5: san.remote.v1.ReplyResponse
-	(*Browser)(nil),               // 6: san.remote.v1.Browser
-	(*Tab)(nil),                   // 7: san.remote.v1.Tab
-	(*ListBrowsersRequest)(nil),   // 8: san.remote.v1.ListBrowsersRequest
-	(*ListBrowsersResponse)(nil),  // 9: san.remote.v1.ListBrowsersResponse
-	(*ListTabsRequest)(nil),       // 10: san.remote.v1.ListTabsRequest
-	(*ListTabsResponse)(nil),      // 11: san.remote.v1.ListTabsResponse
-	(*OpenTabRequest)(nil),        // 12: san.remote.v1.OpenTabRequest
-	(*OpenTabResponse)(nil),       // 13: san.remote.v1.OpenTabResponse
-	(*NavigateRequest)(nil),       // 14: san.remote.v1.NavigateRequest
-	(*NavigateResponse)(nil),      // 15: san.remote.v1.NavigateResponse
-	(*CloseTabRequest)(nil),       // 16: san.remote.v1.CloseTabRequest
-	(*CloseTabResponse)(nil),      // 17: san.remote.v1.CloseTabResponse
-	(*FocusTabRequest)(nil),       // 18: san.remote.v1.FocusTabRequest
-	(*FocusTabResponse)(nil),      // 19: san.remote.v1.FocusTabResponse
-	(*ScreenshotRequest)(nil),     // 20: san.remote.v1.ScreenshotRequest
-	(*ScreenshotResponse)(nil),    // 21: san.remote.v1.ScreenshotResponse
-	(*ExecRequest)(nil),           // 22: san.remote.v1.ExecRequest
-	(*ExecResponse)(nil),          // 23: san.remote.v1.ExecResponse
-	(*timestamppb.Timestamp)(nil), // 24: google.protobuf.Timestamp
+	(*Header)(nil),                // 6: san.remote.v1.Header
+	(*RpcCall)(nil),               // 7: san.remote.v1.RpcCall
+	(*RpcCancel)(nil),             // 8: san.remote.v1.RpcCancel
+	(*RpcReply)(nil),              // 9: san.remote.v1.RpcReply
+	(*RpcHead)(nil),               // 10: san.remote.v1.RpcHead
+	(*RpcEnd)(nil),                // 11: san.remote.v1.RpcEnd
+	(*RpcError)(nil),              // 12: san.remote.v1.RpcError
+	(*Browser)(nil),               // 13: san.remote.v1.Browser
+	(*Tab)(nil),                   // 14: san.remote.v1.Tab
+	(*ListBrowsersRequest)(nil),   // 15: san.remote.v1.ListBrowsersRequest
+	(*ListBrowsersResponse)(nil),  // 16: san.remote.v1.ListBrowsersResponse
+	(*ListTabsRequest)(nil),       // 17: san.remote.v1.ListTabsRequest
+	(*ListTabsResponse)(nil),      // 18: san.remote.v1.ListTabsResponse
+	(*OpenTabRequest)(nil),        // 19: san.remote.v1.OpenTabRequest
+	(*OpenTabResponse)(nil),       // 20: san.remote.v1.OpenTabResponse
+	(*NavigateRequest)(nil),       // 21: san.remote.v1.NavigateRequest
+	(*NavigateResponse)(nil),      // 22: san.remote.v1.NavigateResponse
+	(*CloseTabRequest)(nil),       // 23: san.remote.v1.CloseTabRequest
+	(*CloseTabResponse)(nil),      // 24: san.remote.v1.CloseTabResponse
+	(*FocusTabRequest)(nil),       // 25: san.remote.v1.FocusTabRequest
+	(*FocusTabResponse)(nil),      // 26: san.remote.v1.FocusTabResponse
+	(*ScreenshotRequest)(nil),     // 27: san.remote.v1.ScreenshotRequest
+	(*ScreenshotResponse)(nil),    // 28: san.remote.v1.ScreenshotResponse
+	(*ExecRequest)(nil),           // 29: san.remote.v1.ExecRequest
+	(*ExecResponse)(nil),          // 30: san.remote.v1.ExecResponse
+	(*timestamppb.Timestamp)(nil), // 31: google.protobuf.Timestamp
 }
 var file_san_remote_v1_remote_proto_depIdxs = []int32{
 	3,  // 0: san.remote.v1.AttachResponse.ping:type_name -> san.remote.v1.Ping
-	10, // 1: san.remote.v1.AttachResponse.list_tabs:type_name -> san.remote.v1.ListTabsRequest
-	12, // 2: san.remote.v1.AttachResponse.open_tab:type_name -> san.remote.v1.OpenTabRequest
-	14, // 3: san.remote.v1.AttachResponse.navigate:type_name -> san.remote.v1.NavigateRequest
-	16, // 4: san.remote.v1.AttachResponse.close_tab:type_name -> san.remote.v1.CloseTabRequest
-	22, // 5: san.remote.v1.AttachResponse.exec:type_name -> san.remote.v1.ExecRequest
-	18, // 6: san.remote.v1.AttachResponse.focus_tab:type_name -> san.remote.v1.FocusTabRequest
-	20, // 7: san.remote.v1.AttachResponse.screenshot:type_name -> san.remote.v1.ScreenshotRequest
-	11, // 8: san.remote.v1.ReplyRequest.list_tabs:type_name -> san.remote.v1.ListTabsResponse
-	13, // 9: san.remote.v1.ReplyRequest.open_tab:type_name -> san.remote.v1.OpenTabResponse
-	15, // 10: san.remote.v1.ReplyRequest.navigate:type_name -> san.remote.v1.NavigateResponse
-	17, // 11: san.remote.v1.ReplyRequest.close_tab:type_name -> san.remote.v1.CloseTabResponse
-	23, // 12: san.remote.v1.ReplyRequest.exec:type_name -> san.remote.v1.ExecResponse
-	19, // 13: san.remote.v1.ReplyRequest.focus_tab:type_name -> san.remote.v1.FocusTabResponse
-	21, // 14: san.remote.v1.ReplyRequest.screenshot:type_name -> san.remote.v1.ScreenshotResponse
-	24, // 15: san.remote.v1.Browser.attached_at:type_name -> google.protobuf.Timestamp
-	6,  // 16: san.remote.v1.ListBrowsersResponse.browsers:type_name -> san.remote.v1.Browser
-	7,  // 17: san.remote.v1.ListTabsResponse.tabs:type_name -> san.remote.v1.Tab
-	7,  // 18: san.remote.v1.OpenTabResponse.tab:type_name -> san.remote.v1.Tab
-	7,  // 19: san.remote.v1.NavigateResponse.tab:type_name -> san.remote.v1.Tab
-	7,  // 20: san.remote.v1.FocusTabResponse.tab:type_name -> san.remote.v1.Tab
-	0,  // 21: san.remote.v1.ExecRequest.world:type_name -> san.remote.v1.World
-	7,  // 22: san.remote.v1.ExecResponse.tab:type_name -> san.remote.v1.Tab
-	1,  // 23: san.remote.v1.BrowserService.Attach:input_type -> san.remote.v1.AttachRequest
-	4,  // 24: san.remote.v1.BrowserService.Reply:input_type -> san.remote.v1.ReplyRequest
-	8,  // 25: san.remote.v1.RemoteService.ListBrowsers:input_type -> san.remote.v1.ListBrowsersRequest
-	10, // 26: san.remote.v1.RemoteService.ListTabs:input_type -> san.remote.v1.ListTabsRequest
-	12, // 27: san.remote.v1.RemoteService.OpenTab:input_type -> san.remote.v1.OpenTabRequest
-	14, // 28: san.remote.v1.RemoteService.Navigate:input_type -> san.remote.v1.NavigateRequest
-	16, // 29: san.remote.v1.RemoteService.CloseTab:input_type -> san.remote.v1.CloseTabRequest
-	18, // 30: san.remote.v1.RemoteService.FocusTab:input_type -> san.remote.v1.FocusTabRequest
-	20, // 31: san.remote.v1.RemoteService.Screenshot:input_type -> san.remote.v1.ScreenshotRequest
-	22, // 32: san.remote.v1.RemoteService.Exec:input_type -> san.remote.v1.ExecRequest
-	2,  // 33: san.remote.v1.BrowserService.Attach:output_type -> san.remote.v1.AttachResponse
-	5,  // 34: san.remote.v1.BrowserService.Reply:output_type -> san.remote.v1.ReplyResponse
-	9,  // 35: san.remote.v1.RemoteService.ListBrowsers:output_type -> san.remote.v1.ListBrowsersResponse
-	11, // 36: san.remote.v1.RemoteService.ListTabs:output_type -> san.remote.v1.ListTabsResponse
-	13, // 37: san.remote.v1.RemoteService.OpenTab:output_type -> san.remote.v1.OpenTabResponse
-	15, // 38: san.remote.v1.RemoteService.Navigate:output_type -> san.remote.v1.NavigateResponse
-	17, // 39: san.remote.v1.RemoteService.CloseTab:output_type -> san.remote.v1.CloseTabResponse
-	19, // 40: san.remote.v1.RemoteService.FocusTab:output_type -> san.remote.v1.FocusTabResponse
-	21, // 41: san.remote.v1.RemoteService.Screenshot:output_type -> san.remote.v1.ScreenshotResponse
-	23, // 42: san.remote.v1.RemoteService.Exec:output_type -> san.remote.v1.ExecResponse
-	33, // [33:43] is the sub-list for method output_type
-	23, // [23:33] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	17, // 1: san.remote.v1.AttachResponse.list_tabs:type_name -> san.remote.v1.ListTabsRequest
+	19, // 2: san.remote.v1.AttachResponse.open_tab:type_name -> san.remote.v1.OpenTabRequest
+	21, // 3: san.remote.v1.AttachResponse.navigate:type_name -> san.remote.v1.NavigateRequest
+	23, // 4: san.remote.v1.AttachResponse.close_tab:type_name -> san.remote.v1.CloseTabRequest
+	29, // 5: san.remote.v1.AttachResponse.exec:type_name -> san.remote.v1.ExecRequest
+	25, // 6: san.remote.v1.AttachResponse.focus_tab:type_name -> san.remote.v1.FocusTabRequest
+	27, // 7: san.remote.v1.AttachResponse.screenshot:type_name -> san.remote.v1.ScreenshotRequest
+	7,  // 8: san.remote.v1.AttachResponse.rpc_call:type_name -> san.remote.v1.RpcCall
+	8,  // 9: san.remote.v1.AttachResponse.rpc_cancel:type_name -> san.remote.v1.RpcCancel
+	18, // 10: san.remote.v1.ReplyRequest.list_tabs:type_name -> san.remote.v1.ListTabsResponse
+	20, // 11: san.remote.v1.ReplyRequest.open_tab:type_name -> san.remote.v1.OpenTabResponse
+	22, // 12: san.remote.v1.ReplyRequest.navigate:type_name -> san.remote.v1.NavigateResponse
+	24, // 13: san.remote.v1.ReplyRequest.close_tab:type_name -> san.remote.v1.CloseTabResponse
+	30, // 14: san.remote.v1.ReplyRequest.exec:type_name -> san.remote.v1.ExecResponse
+	26, // 15: san.remote.v1.ReplyRequest.focus_tab:type_name -> san.remote.v1.FocusTabResponse
+	28, // 16: san.remote.v1.ReplyRequest.screenshot:type_name -> san.remote.v1.ScreenshotResponse
+	9,  // 17: san.remote.v1.ReplyRequest.rpc_reply:type_name -> san.remote.v1.RpcReply
+	6,  // 18: san.remote.v1.RpcCall.headers:type_name -> san.remote.v1.Header
+	10, // 19: san.remote.v1.RpcReply.head:type_name -> san.remote.v1.RpcHead
+	11, // 20: san.remote.v1.RpcReply.end:type_name -> san.remote.v1.RpcEnd
+	12, // 21: san.remote.v1.RpcReply.error:type_name -> san.remote.v1.RpcError
+	6,  // 22: san.remote.v1.RpcHead.headers:type_name -> san.remote.v1.Header
+	6,  // 23: san.remote.v1.RpcEnd.trailers:type_name -> san.remote.v1.Header
+	31, // 24: san.remote.v1.Browser.attached_at:type_name -> google.protobuf.Timestamp
+	13, // 25: san.remote.v1.ListBrowsersResponse.browsers:type_name -> san.remote.v1.Browser
+	14, // 26: san.remote.v1.ListTabsResponse.tabs:type_name -> san.remote.v1.Tab
+	14, // 27: san.remote.v1.OpenTabResponse.tab:type_name -> san.remote.v1.Tab
+	14, // 28: san.remote.v1.NavigateResponse.tab:type_name -> san.remote.v1.Tab
+	14, // 29: san.remote.v1.FocusTabResponse.tab:type_name -> san.remote.v1.Tab
+	0,  // 30: san.remote.v1.ExecRequest.world:type_name -> san.remote.v1.World
+	14, // 31: san.remote.v1.ExecResponse.tab:type_name -> san.remote.v1.Tab
+	1,  // 32: san.remote.v1.BrowserService.Attach:input_type -> san.remote.v1.AttachRequest
+	4,  // 33: san.remote.v1.BrowserService.Reply:input_type -> san.remote.v1.ReplyRequest
+	15, // 34: san.remote.v1.RemoteService.ListBrowsers:input_type -> san.remote.v1.ListBrowsersRequest
+	17, // 35: san.remote.v1.RemoteService.ListTabs:input_type -> san.remote.v1.ListTabsRequest
+	19, // 36: san.remote.v1.RemoteService.OpenTab:input_type -> san.remote.v1.OpenTabRequest
+	21, // 37: san.remote.v1.RemoteService.Navigate:input_type -> san.remote.v1.NavigateRequest
+	23, // 38: san.remote.v1.RemoteService.CloseTab:input_type -> san.remote.v1.CloseTabRequest
+	25, // 39: san.remote.v1.RemoteService.FocusTab:input_type -> san.remote.v1.FocusTabRequest
+	27, // 40: san.remote.v1.RemoteService.Screenshot:input_type -> san.remote.v1.ScreenshotRequest
+	29, // 41: san.remote.v1.RemoteService.Exec:input_type -> san.remote.v1.ExecRequest
+	2,  // 42: san.remote.v1.BrowserService.Attach:output_type -> san.remote.v1.AttachResponse
+	5,  // 43: san.remote.v1.BrowserService.Reply:output_type -> san.remote.v1.ReplyResponse
+	16, // 44: san.remote.v1.RemoteService.ListBrowsers:output_type -> san.remote.v1.ListBrowsersResponse
+	18, // 45: san.remote.v1.RemoteService.ListTabs:output_type -> san.remote.v1.ListTabsResponse
+	20, // 46: san.remote.v1.RemoteService.OpenTab:output_type -> san.remote.v1.OpenTabResponse
+	22, // 47: san.remote.v1.RemoteService.Navigate:output_type -> san.remote.v1.NavigateResponse
+	24, // 48: san.remote.v1.RemoteService.CloseTab:output_type -> san.remote.v1.CloseTabResponse
+	26, // 49: san.remote.v1.RemoteService.FocusTab:output_type -> san.remote.v1.FocusTabResponse
+	28, // 50: san.remote.v1.RemoteService.Screenshot:output_type -> san.remote.v1.ScreenshotResponse
+	30, // 51: san.remote.v1.RemoteService.Exec:output_type -> san.remote.v1.ExecResponse
+	42, // [42:52] is the sub-list for method output_type
+	32, // [32:42] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_san_remote_v1_remote_proto_init() }
@@ -1832,6 +2408,8 @@ func file_san_remote_v1_remote_proto_init() {
 		(*AttachResponse_Exec)(nil),
 		(*AttachResponse_FocusTab)(nil),
 		(*AttachResponse_Screenshot)(nil),
+		(*AttachResponse_RpcCall)(nil),
+		(*AttachResponse_RpcCancel)(nil),
 	}
 	file_san_remote_v1_remote_proto_msgTypes[3].OneofWrappers = []any{
 		(*ReplyRequest_Error)(nil),
@@ -1842,6 +2420,13 @@ func file_san_remote_v1_remote_proto_init() {
 		(*ReplyRequest_Exec)(nil),
 		(*ReplyRequest_FocusTab)(nil),
 		(*ReplyRequest_Screenshot)(nil),
+		(*ReplyRequest_RpcReply)(nil),
+	}
+	file_san_remote_v1_remote_proto_msgTypes[8].OneofWrappers = []any{
+		(*RpcReply_Head)(nil),
+		(*RpcReply_Data)(nil),
+		(*RpcReply_End)(nil),
+		(*RpcReply_Error)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1849,7 +2434,7 @@ func file_san_remote_v1_remote_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_san_remote_v1_remote_proto_rawDesc), len(file_san_remote_v1_remote_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   23,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

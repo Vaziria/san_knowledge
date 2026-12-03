@@ -16,6 +16,23 @@ func runCLI(t *testing.T, stdin string, args ...string) (string, error) {
 	return out.String(), err
 }
 
+// browsers lists each browser's worker services, "-" for none.
+func TestBrowsersServices(t *testing.T) {
+	_, url := hubtest.Start(t)
+	hubtest.AttachWorker(t, url, "b1", "Chrome", hubtest.WorkerTestServices, hubtest.NewWorkerTest().Handler())
+	hubtest.Attach(t, url, "b2", "Edge", nil)
+	out, err := runCLI(t, "", "--server", url, "browsers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 3 || !strings.Contains(lines[0], "WORKER SERVICES") ||
+		!strings.Contains(lines[1], "Chrome") || !strings.HasSuffix(lines[1], hubtest.WorkerTestServices[0]) ||
+		!strings.Contains(lines[2], "Edge") || !strings.HasSuffix(lines[2], "-") {
+		t.Errorf("browsers:\n%s", out)
+	}
+}
+
 func TestCommands(t *testing.T) {
 	_, url := hubtest.Start(t)
 	hubtest.Attach(t, url, "b1", "Chrome", nil)

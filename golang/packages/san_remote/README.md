@@ -8,11 +8,14 @@ reusable service and SDK client that can use in other golang code").
 
 ```
 your Go code ──sdk (Connect)──▶ site services (api, :7478) ──▶ hub (serve, :7476) ◀── extension ──▶ tab
+your Go code ──worker service (Connect)──────────────────────▶ hub (serve, :7476) ◀── extension's service worker
 a web page on loopback ──RemoteService over chrome.runtime ports──────────────────────▶ extension ──▶ tab
 ```
 
 - **The hub** (`hub/`, served on 127.0.0.1:7476): the extension attaches to
-  it and runs the JavaScript and tab commands it sends.
+  it and runs the JavaScript and tab commands it sends. It also carries
+  calls to **worker services**, Connect services the extension's service
+  worker serves ([docs/worker-services.md](docs/worker-services.md)).
 - **The site services** (`sites/<site>/`, each with its injected `.js`, on
   `page/` and `attach/`; `api/` serves them over Connect on
   127.0.0.1:7478): Threads, X, Facebook, Vidara, Medium, LinkedIn, TikTok,
@@ -29,7 +32,10 @@ a web page on loopback ──RemoteService over chrome.runtime ports────
   is TypeScript only: `buf.gen.yaml` keeps it out of the Go plugins.
 - **`extension/`**: the Chrome/Edge extension (TypeScript, Vite). Its own
   empty `go.mod` keeps Go tooling out of its `node_modules`.
-- **`hubtest/`, `pagetest/`**: fake browsers and pages for tests.
+- **`hubtest/`, `pagetest/`**: fake browsers and pages for tests
+  (`hubtest.AttachWorker`: a fake browser serving worker services).
+- **`docs/`**: [worker-services.md](docs/worker-services.md), the guide to
+  worker services.
 - **`hls/`**: an HLS playlist parser (master streams, media segments,
   duration), standard library only: the one Vidara's download here and
   the san_vidara package both use.
@@ -154,6 +160,40 @@ itself, as the CLI does, can use a site package directly (a
 `sites/threads.Service` on a hub's RemoteService client; see the app's
 `cmd/san_remote/threads.go`).
 
+An app with its own `http.ServeMux` can serve the hub next to its routes,
+under a prefix; the extension's Server setting and Go clients then add the
+prefix (`http://127.0.0.1:8080/san_remote`):
+
+```go
+appMux.Handle("/san_remote/", http.StripPrefix("/san_remote", h.Handler()))
+```
+
+`Guard` (loopback Host, only the extension attaches, no web page Origin)
+covers that subtree only. A full server with it is in
+[docs/worker-services.md](docs/worker-services.md#mount-san-remote-on-your-own-server).
+
+### Worker services
+
+A worker service is a Connect service the extension's service worker
+serves; Go calls it at the hub with a generated connect-go client, and the
+hub carries the call down the browser's Attach stream. The browser and tab
+go along from the context as Connect headers (`San-Remote-Browser`,
+`San-Remote-Tab`):
+
+```go
+client := thingv1connect.NewThingServiceClient(san_remote.HTTPClient(http.DefaultClient), san_remote.DefaultHubURL)
+// or: client := san_remote.Worker("", thingv1connect.NewThingServiceClient)
+ctx = san_remote.WithTarget(ctx, san_remote.Target{Browser: "Chrome", Tab: 123})
+res, err := client.Exec(ctx, connect.NewRequest(&thingv1.ExecRequest{...}))
+```
+
+The worker announces its services when it attaches (`san_remote browsers`
+lists them); the hub answers `unimplemented` at once for any other. Unary
+and server-streaming methods; cancelling and deadlines reach the worker.
+How to add one (proto, `buf generate`, the TypeScript, Reload), the errors,
+limits, security and tests:
+**[docs/worker-services.md](docs/worker-services.md)**.
+
 ## From a web page, through the extension
 
 The extension's service worker serves RemoteService itself too (`ListTabs`,
@@ -177,6 +217,11 @@ go generate                         # after an RPC is added: rewrites sites_gen.
 buf generate                        # after a proto change: Go in gen/, TS in extension/src/gen/
 cd extension && npm ci && npm run build   # the extension, into extension/dist (Load unpacked there)
 ```
+
+A new worker service needs its proto (in neither of `buf.gen.yaml`'s
+exclude lists, so both Go and TypeScript are generated), its TypeScript in
+`extension/src/background/` registered in `services.ts`, and a rebuild and
+Reload of the extension: [docs/worker-services.md](docs/worker-services.md#add-a-worker-service-step-by-step).
 
 A new site also needs: its `sites/<site>` package, its proto (and its
 package in `buf.gen.yaml`'s `exclude_types`), its service in `api/` and in

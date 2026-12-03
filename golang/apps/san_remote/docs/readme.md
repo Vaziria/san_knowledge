@@ -71,7 +71,7 @@ Google for "cute cat" in your browser (see Development).
 ```powershell
 bin\san_remote.exe serve                          # the server; 127.0.0.1:7476
 bin\san_remote.exe serve --idle 15m               # and stop after 15 minutes with no command
-bin\san_remote.exe browsers                       # attached browsers
+bin\san_remote.exe browsers                       # attached browsers, with the worker services each serves
 bin\san_remote.exe tabs                           # id, window, active, title, url
 bin\san_remote.exe exec 'return document.title'   # in the active tab
 bin\san_remote.exe exec --tab 123 --world main --timeout 10s 'return window.ytInitialData?.responseContext'
@@ -1716,6 +1716,25 @@ person picks them in the composer:
 - Images work in Temporary and incognito chats as in kept ones. Images the
   chat makes are not read back.
 
+## Worker services
+
+Go code can also call Connect services that the extension serves from its
+own service worker, through `serve`: worker services. The call goes to the
+hub (`http://127.0.0.1:7476`, not the api's 7478) with a generated
+connect-go client, and the browser and tab go along as Connect headers
+from the context:
+
+```go
+client := thingv1connect.NewThingServiceClient(san_remote.HTTPClient(http.DefaultClient), san_remote.DefaultHubURL)
+ctx = san_remote.WithTarget(ctx, san_remote.Target{Browser: "Chrome", Tab: 123})
+res, err := client.Exec(ctx, connect.NewRequest(&thingv1.ExecRequest{...}))
+```
+
+`browsers` shows what each browser serves in its WORKER SERVICES column
+(`-`: none, or an extension older than worker services: Reload it). How to
+add one, the errors and the limits:
+[golang/packages/san_remote/docs/worker-services.md](../../../packages/san_remote/docs/worker-services.md).
+
 ## Debug panel
 
 The extension keeps a log of every command the server sends and the reply
@@ -1724,7 +1743,8 @@ side panel menu (San Remote). It stays to the right of the page while you
 browse.
 
 Each entry shows:
-- the kind (`exec`, `openTab`, `navigate`, `closeTab`, `listTabs`)
+- the kind (`exec`, `openTab`, `navigate`, `closeTab`, `listTabs`, or
+  `worker` for a worker-service call, with its method, browser and tab)
 - running, ok or error, and how long it took
 - the time and a one-line summary: tab, world, url
 - the code, or the command as JSON
@@ -1749,10 +1769,10 @@ logged.
 | `serve --idle` | stop after this long with no command, such as `15m` (see below) | `0`, never |
 | `api --listen` | address the API listens on, loopback only | `127.0.0.1:7478` |
 | `api --log-level` | debug (each site step), info, warn, error | `info` |
-| `--server`, `$SAN_REMOTE_SERVER` | where the CLI and MCP find `serve` | `http://127.0.0.1:7476` |
+| `--server`, `$SAN_REMOTE_SERVER` | where the CLI and MCP find `serve`; with the prefix when San Remote is mounted under one (`http://127.0.0.1:8080/san_remote`) | `http://127.0.0.1:7476` |
 | `--browser`, `$SAN_REMOTE_BROWSER` | browser id or name, when several are attached | |
 | `--timeout` (exec, open, navigate) | how long to wait for the browser | `30s` |
-| extension popup: Server | where the extension finds `serve` | `http://127.0.0.1:7476` |
+| extension popup: Server | where the extension finds `serve`: an http or https URL, which may have a path for a hub mounted under a prefix on another program's server (`http://127.0.0.1:8080/san_remote`) | `http://127.0.0.1:7476` |
 | extension popup: Browser name | name shown in `browsers`, used by `--browser` | `Chrome` or `Edge` |
 
 Changing the server or the name in the popup reconnects at once.
@@ -1761,9 +1781,10 @@ Changing the server or the name in the popup reconnects at once.
 15 minute"). With `--idle 15m`, `serve` stops by itself once 15 minutes have
 passed with no command, and the extension shows it disconnected until the
 next `serve`.
-- A command is a call to RemoteService: from the CLI, the MCP server or the
-  api. The extension's own calls (attaching, its pings, its replies) are not,
-  since an attached browser makes them all the time.
+- A command is a call to RemoteService (from the CLI, the MCP server or the
+  api) or to a worker service. The extension's own calls (attaching, its
+  pings, its replies) are not, since an attached browser makes them all the
+  time.
 - A command still running keeps it up, however long it takes, such as a
   TikTok post waiting on its content check. The 15 minutes count from when
   the last command ended.
@@ -1936,6 +1957,13 @@ not been reloaded yet.
   an incognito chat.
 
   Each cleanup removes what its test made, even when a step fails.
+- `TestWorkerServices` (`SAN_REMOTE_WORKER_E2E=1`, not `SAN_REMOTE_E2E`)
+  touches no account and not your browser: it starts its own server on
+  127.0.0.1:7586 (an app route plus San Remote under `/san_remote`), loads a
+  test build of the extension into Playwright's Chromium
+  (`extension/e2e/browser.mjs`) and calls the test worker service from Go.
+  The build and the command are in
+  [worker-services.md](../../../packages/san_remote/docs/worker-services.md#testing-your-service).
 
 **A throwaway browser.** To test the extension without your own browser,
 start a headless Chrome on a temp profile with `--remote-debugging-pipe
@@ -2035,5 +2063,8 @@ The layout of the code is in the design doc.
   the package: embedding the service and the client SDK
 - [golang/packages/san_remote/extension/README.md](../../../packages/san_remote/extension/README.md):
   the extension's files
+- [golang/packages/san_remote/docs/worker-services.md](../../../packages/san_remote/docs/worker-services.md):
+  worker services, Connect services of the extension's worker called from Go,
+  and mounting San Remote under a prefix on your own server
 - [docs/external_repo/san_gpt.md](../../../../docs/external_repo/san_gpt.md):
   the CDP approach this is the alternative to

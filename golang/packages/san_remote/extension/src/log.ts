@@ -19,7 +19,7 @@ import { AttachResponseSchema, ReplyRequestSchema, World } from './gen/san/remot
 
 export interface LogEntry {
   id: string; // the hub's command id, or one made for a website call
-  kind: string; // exec, openTab, navigate, closeTab, listTabs, focusTab, screenshot, listBrowsers
+  kind: string; // exec, openTab, navigate, closeTab, listTabs, focusTab, screenshot, listBrowsers, worker (a worker-service call through the hub)
   path?: 'hub' | 'website'; // how it came; entries saved before websites could call have none: the hub
   origin?: string; // a website call's caller
   at: number; // when it arrived, in ms

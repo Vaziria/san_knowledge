@@ -345,7 +345,26 @@ globalThis.__sanX = (() => {
       mediaOf(composer())
         .filter((a) => owner(a.el) === i)
         .reduce((n, a) => n + a.n, 0),
-    openSchedule: () => press(tid(composer(), 'scheduleOption') ?? ariaButton(composer(), 'Schedule post')),
+    // openSchedule presses Schedule post. With a tall video attached the new
+    // client's toolbar runs out of room and folds Schedule post into its More
+    // menu (2026-12-03: the button is there but 0x0): then More is pressed and
+    // the menu's Schedule item after it.
+    async openSchedule() {
+      const direct = tid(composer(), 'scheduleOption') ?? ariaButton(composer(), 'Schedule post');
+      if (direct) return press(direct);
+      const scheduleItem = () => menuItems().find((m) => /^\s*schedule/i.test(m.innerText || m.getAttribute('aria-label') || ''));
+      let item = scheduleItem();
+      if (!item) {
+        const more = ariaButton(composer(), 'More');
+        if (!more) return false;
+        press(more);
+        for (let i = 0; i < 20 && !item; i++) {
+          await new Promise((r) => setTimeout(r, 100));
+          item = scheduleItem();
+        }
+      }
+      return press(item);
+    },
     // setWhen sets the schedule dialog to the time, and returns what it then
     // holds. The new client's calendar turns month by month.
     async setWhen(year, month, day, hour, minute, ampm) {

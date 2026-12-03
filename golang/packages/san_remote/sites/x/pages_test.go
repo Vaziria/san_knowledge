@@ -159,7 +159,7 @@ return { signedIn: st.signedIn, signedOut: st.signedOut, lang: st.lang, composer
 		code: `const S = __sanX, st = S.state();
 const pasted = S.paste(0, 'TES san_remote - akan dihapus');
 return { composer: st.composer, posts: st.posts, submit: st.submit, enabled: st.enabled, line: st.line, pasted, text0: S.text(0), text1: S.text(1),
-  media: [S.media(0), S.media(1)], canAdd: S.canAddPost(), add: S.addPost(), schedule: S.openSchedule(), drafts: S.openDrafts(), close: S.close() };`,
+  media: [S.media(0), S.media(1)], canAdd: S.canAddPost(), add: S.addPost(), schedule: await S.openSchedule(), drafts: S.openDrafts(), close: S.close() };`,
 		want: `{"composer":true,"posts":2,"submit":"Schedule","enabled":true,"line":"Will send on Thu, Dec 10, 2026 at 9:07 AM","pasted":true,
   "text0":"TES san_remote - akan dihapus","text1":"kedua","media":[0,1],"canAdd":true,"add":true,"schedule":true,"drafts":true,"close":true}`,
 	}, {
@@ -258,7 +258,7 @@ return { ps: S.postState('2'), post, tab: S.repostsTab('nobody'), loaded: S.prof
 		name: "old client", path: "/home", fixtures: []string{"old.html"},
 		code: `const S = __sanX, st = S.state();
 return { signedIn: st.signedIn, composer: st.composer, posts: st.posts, submit: st.submit, enabled: st.enabled, account: S.account(), text0: S.text(0),
-  media: [S.media(0), S.media(1)], canAdd: S.canAddPost(), open: S.openComposer(), schedule: S.openSchedule(), profile: S.openProfile(),
+  media: [S.media(0), S.media(1)], canAdd: S.canAddPost(), open: S.openComposer(), schedule: await S.openSchedule(), profile: S.openProfile(),
   list: S.posts('contoh_akun'), reposts: S.posts('orang_lain'), ps: S.postState('2127948018838343889'), ps2: S.postState('2128358567753159114'),
   menu: S.postMenu('/contoh_akun/status/2128358567753159114'), close: S.close() };`,
 		want: `{"signedIn":true,"composer":true,"posts":2,"submit":"Post all","enabled":false,"account":{"name":"Akun Contoh","handle":"contoh_akun"},"text0":"Halo",

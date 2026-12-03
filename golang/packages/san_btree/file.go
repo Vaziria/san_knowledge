@@ -22,7 +22,9 @@ type mfile struct {
 }
 
 // faultFunc is a test hook called before every write, sync, resize and file
-// creation (op "write", "sync", "resize", "create"), with the file's path.
+// creation (op "write", "sync", "resize", "create"), and before Migrate's
+// renames and deletes ("rename" with the target, "remove"), with the
+// file's path.
 // An error fails that step; errTorn on a write writes half the bytes first.
 type faultFunc func(op, path string) error
 

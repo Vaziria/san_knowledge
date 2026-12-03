@@ -159,6 +159,11 @@ func openCore(base string, ex expect, opts []Option) (*core, error) {
 	if err := os.MkdirAll(filepath.Dir(base), 0o755); err != nil {
 		return nil, err
 	}
+	// A Migrate that stopped after its new files were complete: swap them
+	// in first.
+	if err := finishMigration(base, &o); err != nil {
+		return nil, err
+	}
 	idxPath := base + ".index"
 	if _, err := os.Stat(idxPath); errors.Is(err, os.ErrNotExist) {
 		seqs, err := listDataFiles(base)

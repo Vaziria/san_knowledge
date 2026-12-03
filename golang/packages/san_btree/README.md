@@ -56,6 +56,11 @@ func (ix *Index[K, V]) Compact() error
 func (ix *Index[K, V]) Rebuild() error
 func (ix *Index[K, V]) Stats() Stats
 
+// Changing V: copy the index into the new type once (see Migrate below).
+func Migrate[K Key, Old, New any](fname string, fn func(k K, old Old) (New, error), opts ...Option) error
+func ByName[K Key, Old, New any](k K, old Old) (New, error) // a ready-made fn: fields by name
+var ErrSkip error                                            // returned by fn: leave the entry out
+
 // Iterators (iter.Seq2): copies, in key order or last key first.
 func (ix *Index[K, V]) All() iter.Seq2[K, V]
 func (ix *Index[K, V]) Backward() iter.Seq2[K, V]
@@ -112,7 +117,8 @@ st := idx.Stats()    // file sizes, mapped bytes, keys, garbage per data file
 Errors to test with `errors.Is`: `ErrClosed`, `ErrInUse` ("index file in
 use"), `ErrNotFound`, `ErrBadKey` (NaN), `ErrKeyTooLong`,
 `ErrValueTooLarge`, `ErrBadValueType`, `ErrTypeMismatch`, `ErrCorrupt`,
-`ErrBroken`, `ErrBadOption`.
+`ErrBroken`, `ErrBadOption`. `ErrSkip` is not returned by the index: a
+Migrate fn returns it.
 
 Options, each fixed when the files are created and kept in the meta
 (opening existing files with a different explicit option is
@@ -213,7 +219,8 @@ Pointers and slices:
 - The type description includes everything reachable, so a struct from
   another package (`url.URL`) ties the files to that package's fields: if
   a Go upgrade adds a field to `url.URL`, the index opens with
-  `ErrTypeMismatch` and has to be rebuilt from its source.
+  `ErrTypeMismatch` and has to be migrated (see Migrate, with a copy of
+  the old `url.URL` as Old's field).
 
 The layout is picked by `V` when the index opens (the user chose "C"):
 
@@ -500,6 +507,78 @@ anywhere else is `ErrCorrupt` and changes nothing. For a damaged tree; a
 lost index file is rebuilt by `NewIndex` by itself; for an index whose
 metas are both damaged, delete `fname.index` and open again.
 
+## Changing the value type: Migrate
+
+The files stay tied to the `V` they were made with: adding, removing,
+renaming or reordering a field, or changing its type, makes `NewIndex`
+return `ErrTypeMismatch` (the layout hash in the meta covers field names,
+kinds, sizes and offsets). Nothing is read as the wrong type. To change
+`V`, copy the index into the new type once (the user, 2026-12-03: "a is
+enough"; schema evolution inside the files was the other option):
+
+```go
+type ResourceV1 struct { … } // the old fields, exactly as they were
+
+err := san_btree.Migrate(dir, san_btree.ByName[string, *ResourceV1, *Resource])
+
+// or with your own conversion, leaving some entries out:
+err = san_btree.Migrate(dir, func(k string, o *ResourceV1) (*Resource, error) {
+	if o == nil {
+		return nil, san_btree.ErrSkip
+	}
+	return &Resource{ID: o.ID, Count: int64(o.Count)}, nil
+})
+```
+
+- **The index must be closed.** Migrate opens it itself (`ErrInUse` when
+  a program has it open), so stop the program, migrate, then start it
+  with the new type.
+- **A wrong `Old`** (not the type the files were made with) is
+  `ErrTypeMismatch` and changes nothing. Type names do not count, so a
+  copy of the old struct under another name opens the old files.
+- **`fn`** gets every entry in key order, as a fresh copy. `ErrSkip`
+  leaves the entry out; any other error stops Migrate with nothing changed
+  (the error names the key).
+- **`ByName`** copies fields with the same name, into nested structs,
+  pointers, slices and arrays, unexported fields too (a copied `url.URL`
+  with its `Userinfo`). A field only in New stays zero, a field only in
+  Old is dropped, the order does not matter, and numbers, bools and strings
+  copy between types of one kind (`type Status int32` and `int32`). A
+  changed kind (`int32` to `int64`, `string` to `*string`) or array length
+  is an error naming the field (`Resource.Count is int32 in Old and int64
+  in New`): write the fn for that.
+- **Options:** the new index keeps the old chunk size and data file size;
+  `ChunkSize` and `DataFileSize` given to Migrate change them.
+- **Disk:** the new index is built beside the old one, so for a while both
+  are on disk. It has no garbage: Migrate also compacts.
+- **Key type:** stays the same (`K`). For a new key type, copy by hand from
+  one index into another.
+
+Steps, crash-safe at each:
+
+1. Open the old index (its lock keeps every other open out), delete what
+   an interrupted Migrate left (`fname~new.*`, `fname.migrate.tmp`).
+2. Create `fname~new.index` and `fname~new_<n>.data` with New's type and
+   copy the entries into it, 4096 per commit.
+3. Check the counts: every key of the old index read, and the new index
+   holds every key kept. Close it.
+4. Write `fname.migrate` (through a synced `.tmp` and a rename): it names
+   the new data files and has a crc32. From here the new files are the
+   index.
+5. Close the old index; move each `fname~new_<n>.data` to
+   `fname_<n>.data` and `fname~new.index` to `fname.index` (replacing the
+   old files), delete the old data files the new index does not have, then
+   `fname.migrate`.
+6. Open the result with New and check its key count once more.
+
+A crash before step 4 leaves the old index as it was (and the `~new` files,
+deleted by the next Migrate). A crash in step 5 leaves `fname.migrate`:
+`NewIndex` (and Migrate) find it first and finish the swap before opening;
+each move is done only when its source is still there, so it can run any
+number of times. A damaged marker, or one naming a file that is in neither
+place, is `ErrCorrupt` with nothing touched. While one process finishes a
+swap it holds a lock on the marker; another open gets `ErrInUse`.
+
 ## mmap
 
 Through `github.com/edsrzf/mmap-go`, Windows and Linux:
@@ -652,6 +731,20 @@ SAN_BTREE_BIG=1 SAN_BTREE_BIG_GB=4 go test -run BiggerThanMemory -v ./...   # op
   of every read kind against a writer (`go test -race`).
 - Bigger than memory: opt-in (above); Get, scans and writes still work
   and the Go heap stays flat.
+- Migrate (migrate_test.go): ByName with fields added, dropped and
+  reordered over 3000 keys with garbage, several commits and data files
+  (options kept, nil and empty slices kept apart, only the index files
+  left); an own fn with ErrSkip and a changed kind; the san_avtub
+  Resource shape moved from a copied old `url.URL` (Userinfo's unexported
+  fields included) to `*url.URL`; refusals that change nothing (no index,
+  wrong Old, nil fn, a map in New, an fn error, an open index); explicit
+  options; ByName's rules and errors. Crashes: every file step of a
+  Migrate fails in turn, once as an error (the cleanup runs) and once as
+  a crash (every step after it fails too, so nothing is cleaned up); up
+  to the marker's rename the old index is whole and a second Migrate
+  works, after it the next open finishes the swap; the index takes writes
+  and only its own files are left. A damaged marker, one naming a missing
+  file, and a locked one.
 
 Test-only options (unexported, in helpers_test.go): `withGrowCap` (the
 1 GB index doubling cap), `withNoSync`, `withFault` (fails file step N).

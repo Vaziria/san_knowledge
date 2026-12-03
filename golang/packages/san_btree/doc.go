@@ -19,6 +19,10 @@
 // out a pointer into the mapped file. Files made before pointers and
 // slices were allowed open unchanged.
 //
+// The files stay tied to V: a changed struct opens with ErrTypeMismatch.
+// Migrate copies an index into a new V once (ByName copies the fields by
+// name), swapping the new files in crash-safely.
+//
 // Every write is copy-on-write and ends in a commit (records synced, new
 // nodes synced, then one of two metas written and synced), so a crash leaves
 // the last commit or the one before. Many goroutines may read while one

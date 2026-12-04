@@ -1,9 +1,9 @@
 # Release San Tower and the San Remote extension when a version tag (v1.0.0)
 # is pushed: the tower's build.ps1 builds the UI, vets and tests the tower and
 # builds its Windows and Linux binaries, stamped with the tag; the extension
-# is built from golang/packages/san_remote/extension. A GitHub release of the tag
-# then gets a Windows bundle (the tower, start.bat, the extension, README), a
-# Linux bundle and the extension alone.
+# is built from golang/packages/san_remote/extension (the bridge's submodule).
+# A GitHub release of the tag then gets a Windows bundle (the tower, start.bat,
+# the extension, README), a Linux bundle and the extension alone.
 name: Release San Tower
 
 on:
@@ -16,11 +16,17 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      # The browser bridge is a submodule (wargasipil/san_remote, public):
+      # the tower is built on it and the extension is in it. Only it: the
+      # other submodules are not needed here.
+      - name: Check out the San Remote bridge
+        run: git submodule update --init golang/packages/san_remote
       - uses: actions/setup-go@v5
         with:
           go-version-file: golang/apps/san_tower/go.mod
           cache-dependency-path: |
             golang/apps/san_tower/go.sum
+            golang/apps/san_remote_apps/go.sum
             golang/packages/san_remote/go.sum
             golang/packages/san_message/go.sum
       - uses: actions/setup-node@v4

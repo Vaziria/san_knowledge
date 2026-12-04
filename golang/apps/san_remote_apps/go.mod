@@ -6,7 +6,7 @@ require (
 	connectrpc.com/connect v1.21.1
 	github.com/urfave/cli/v3 v3.14.0
 	github.com/wargasipil/san_hls v0.0.0
-	github.com/wargasipil/san_remote v0.0.0
+	github.com/wargasipil/san_remote v0.1.0
 	github.com/wargasipil/san_remote/cli v0.0.0
 	github.com/yuin/goldmark v1.8.6
 	google.golang.org/protobuf v1.36.12

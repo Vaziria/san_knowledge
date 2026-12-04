@@ -57,7 +57,7 @@ require (
 	github.com/wargasipil/san_config v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_dood v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_moviemov v0.0.0-00010101000000-000000000000
-	github.com/wargasipil/san_remote v0.0.0
+	github.com/wargasipil/san_remote v0.1.0
 	github.com/wargasipil/san_remote_apps v0.0.0
 	github.com/wargasipil/san_vidara v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_vidhide v0.0.0-00010101000000-000000000000

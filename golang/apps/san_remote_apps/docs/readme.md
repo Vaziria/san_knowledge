@@ -1808,7 +1808,10 @@ go generate                                     # after an RPC is added: rewrite
 A site's proto change needs no extension rebuild: the extension knows no
 site. A change to the bridge (the hub, `page`, the extension) is made in
 `golang/packages/san_remote`, with its own build and the extension's
-Reload.
+Reload. That folder is a submodule (the repository `wargasipil/san_remote`):
+commit and push the change there, then commit the new submodule pointer in
+san_knowledge with the change here that uses it. In a fresh clone, run
+`git submodule update --init golang/packages/san_remote` first.
 
 **Tests.**
 - `go test ./...` runs the site services, the API, the CLI and the MCP tools

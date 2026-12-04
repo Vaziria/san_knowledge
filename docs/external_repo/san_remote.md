@@ -25,9 +25,10 @@ This document is the design and the reasons behind it.
      worker services, the `page` toolkit, the `server` package and a typed
      client SDK, with its command line as the module
      `github.com/wargasipil/san_remote/cli` in `cli/` (the `san_remote`
-     binary). It knows no site. Its own repository is
-     `wargasipil/san_remote`, to be mounted at the same path as a
-     submodule.
+     binary). It knows no site. It lives in its own repository,
+     `wargasipil/san_remote`, mounted here at the same path as a
+     submodule since 2026-12-04 (the user: "do submodule switch"), so the
+     `replace` lines of the modules built on it did not change.
    - **San Remote Apps**, the module `github.com/wargasipil/san_remote_apps`
      in `./golang/apps/san_remote_apps`: every site service with its
      injected script (`sites/<site>`), their protos, the api, the `server`
@@ -321,6 +322,11 @@ it carry them.
 - **The new repository starts with one import commit** naming the
   san_knowledge commit it came from: the layout changed too much for the
   old history to read sensibly there, and it stays in san_knowledge.
+- **The bridge is a submodule** of san_knowledge at its old path. A change
+  to it is committed and pushed in `wargasipil/san_remote` first; then
+  san_knowledge commits the new submodule pointer, together with whatever
+  San Remote Apps or the tower needed for it. Another clone runs
+  `git submodule update --init golang/packages/san_remote` once.
 
 ## Protocol.
 

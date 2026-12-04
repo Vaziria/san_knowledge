@@ -21,7 +21,9 @@ tower's workflows.
 
 Module `github.com/wargasipil/san_remote_apps`. It is built on the browser
 bridge, the module `github.com/wargasipil/san_remote` in
-[golang/packages/san_remote](../../packages/san_remote/README.md) (the hub,
+[golang/packages/san_remote](../../packages/san_remote/README.md), a
+submodule of the repository
+[wargasipil/san_remote](https://github.com/wargasipil/san_remote) (the hub,
 the extension, the tab and JavaScript commands, the page toolkit, the
 command line as a package), which knows no site (the user, 2026-12-04:
 "handling site like X, thread and other should not be there"). This app is

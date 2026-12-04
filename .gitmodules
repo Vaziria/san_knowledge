@@ -19,3 +19,6 @@
 [submodule "golang/packages/san_acceptance"]
 	path = golang/packages/san_acceptance
 	url = https://github.com/wargasipil/san_acceptance.git
+[submodule "golang/packages/san_remote"]
+	path = golang/packages/san_remote
+	url = https://github.com/wargasipil/san_remote.git

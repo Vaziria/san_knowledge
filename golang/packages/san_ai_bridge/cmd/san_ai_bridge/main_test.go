@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1/chatgptv1connect"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1/chatgptv1connect"
 
 	bridge "github.com/wargasipil/san_ai_bridge"
 )

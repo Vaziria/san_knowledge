@@ -35,17 +35,18 @@ connect rpc context"); the [decisions](#decisions) are at the end.
 
 San Remote already has two ways to make the browser do things:
 
-| | Site services (`sites/<site>/`) | RemoteService (`Exec`, `OpenTab`, ...) | Worker services |
+| | Site services (San Remote Apps' `sites/<site>/`) | RemoteService (`Exec`, `OpenTab`, ...) | Worker services |
 |---|---|---|---|
-| Where the logic runs | Go, in `san_remote api` (7478) | the extension, one fixed command each | the extension, your own TypeScript |
+| Where the logic runs | Go, in `san_remote_apps api` (7478) | the extension, one fixed command each | the extension, your own TypeScript |
 | What it reaches | a page, through `Exec` of injected JavaScript | tabs and JavaScript in a page | every `chrome.*` API of the extension, plus pages |
 | Typed API | yes (proto per site) | yes (fixed) | yes (your proto) |
-| Called at | the api, `san_remote.NewClient` | the hub or the api | the hub, `san_remote.Worker` |
+| Called at | the api, `san_remote_apps.NewClient` | the hub (`san_remote.NewClient`) or the api | the hub, `san_remote.Worker` |
 | Adding one needs | Go + injected JS, rebuild the CLI or tower | nothing (fixed set) | TypeScript + proto, rebuild and Reload the extension |
 
 Use a **site service** for a website flow (post, schedule, read) driven by
-JavaScript in the page: it stays in Go, where the tower and the CLI test
-it. Use a **worker service** when the work belongs in the extension:
+JavaScript in the page: it stays in Go, in San Remote Apps
+(`golang/apps/san_remote_apps` in the san_knowledge repo), built on this
+package's `page`, where the tower and the CLI test it. Use a **worker service** when the work belongs in the extension:
 something only the extension's APIs can do (`chrome.downloads`,
 `chrome.cookies`, `chrome.debugger`, `chrome.tabs` events, `chrome.storage`),
 state that lives in the service worker, a stream of browser events, or a
@@ -101,9 +102,9 @@ ports. A browser can't hold a client stream open to the hub, so
 client-streaming and bidirectional methods are not supported.
 
 The ports: the hub is `san_remote serve` on **7476** (or the tower's
-Browser Remote Server, or the san_avtub crawler, on the same port). The
-site services' api on **7478** does not carry worker services: the call
-must reach the process that holds the browsers' Attach streams.
+Browser Remote Server, or the san_avtub crawler, on the same port). San
+Remote Apps' api on **7478** does not carry worker services: the call must
+reach the process that holds the browsers' Attach streams.
 
 ## Add a worker service, step by step
 
@@ -155,10 +156,10 @@ any new package, so **add nothing to it**:
 
 - the Go plugins (`protoc-gen-go`, `protoc-gen-connect-go`) exclude only
   `san.remote.extension.v1`;
-- `protoc-gen-es` excludes the site packages (`san.remote.threads.v1`, ...).
+- `protoc-gen-es` excludes nothing (the site services' protos are not in
+  this package: they are San Remote Apps', Go only).
 
-Leave the new package out of both lists. (A site service, the other kind,
-is the one you add to the `protoc-gen-es` list.)
+Leave the new package out of the Go plugins' list.
 
 ```bash
 cd golang/packages/san_remote/extension
@@ -169,9 +170,9 @@ This writes `gen/san/remote/tabtools/v1/` (Go: messages and the
 `tabtoolsv1connect` client) and `extension/src/gen/san/remote/tabtools/v1/`
 (TypeScript). `buf generate` rewrites every generated file, so afterwards
 `git checkout --` the gen folders of the other packages that show as
-changed only by line endings. `go generate` in this package (the site SDK's
-wrappers) leaves worker services out by itself: a package generated for
-the extension too is not wrapped in the api's `Client`.
+changed only by line endings. `go generate` in this package (the client
+SDK's RemoteService wrapper) leaves worker services out by itself: a
+package generated for the extension too is not wrapped in `Client`.
 
 ### 3. Implement it in the extension
 
@@ -299,9 +300,9 @@ tools = san_remote.Worker("", tabtoolsv1connect.NewTabToolsServiceClient, connec
 | `san_remote.BrowserHeader`, `san_remote.TabHeader` | The header names, for setting them per request with `req.Header().Set(...)`. |
 
 - **Which URL.** The hub: `san_remote serve`, the tower's Browser Remote
-  Server and the san_avtub crawler all serve it on 7476. The api on 7478
-  (`san_remote.DefaultURL`, `NewClient`) serves the site services only;
-  worker-service calls there fail.
+  Server and the san_avtub crawler all serve it on 7476. San Remote Apps'
+  api on 7478 (`san_remote_apps.DefaultURL`) serves the site services
+  only; worker-service calls there fail.
 - **Deadlines and cancelling.** Use the context as usual. A deadline goes to
   the worker as `Connect-Timeout-Ms`, where the method's `ctx.signal` aborts
   when it passes; cancelling the context makes the hub send an `rpc_cancel`,
@@ -509,7 +510,7 @@ with `createRouterTransport` and set the target the way `readTarget` would,
 with an interceptor (`req.contextValues.set(targetKey, { tab: 7 })`), or
 send the headers.
 
-**End to end.** `golang/apps/san_remote/e2e/worker_test.go` runs the real
+**End to end.** `e2e/worker_test.go` in this package runs the real
 extension in Playwright's Chromium against a throwaway server that has an
 app route and San Remote under `/san_remote`, and calls `WorkerTestService`
 from Go: unary, a 3 MiB body, a stream, cancel, deadline, `requireTab`,
@@ -522,7 +523,7 @@ cd golang/packages/san_remote/extension
 npm install                     # playwright-core is a devDependency
 VITE_DEFAULT_SERVER=http://127.0.0.1:7586/san_remote VITE_TEST_SERVICES=1 \
   npx vite build --outDir "$TMPDIR/sr-ext-test" --emptyOutDir
-cd ../../../apps/san_remote
+cd ..
 SAN_REMOTE_WORKER_E2E=1 SAN_REMOTE_E2E_EXTENSION="$TMPDIR/sr-ext-test" \
   go test -count=1 -run TestWorkerServices -v -timeout 5m ./e2e
 ```

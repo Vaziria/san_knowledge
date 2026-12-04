@@ -43,7 +43,7 @@ type ConnectionType = 'sanRemote' | 'telegramBot' | 'whatsapp' | 'binance' | 'ex
 // typeHelp says what a connection of each type is, over its tab's list.
 const typeHelp: Record<ConnectionType, string> = {
   sanRemote:
-    '`san_remote api`, which posts to Threads, X, Facebook, Vidara and the other sites, and asks ChatGPT, Gemini, Grok and Claude, through your browser.',
+    '`san_remote_apps api`, which posts to Threads, X, Facebook, Vidara and the other sites, and asks ChatGPT, Gemini, Grok and Claude, through your browser.',
   telegramBot: 'A bot from @BotFather, which the tower reads and sends Telegram messages as.',
   whatsapp: 'Your WhatsApp account, linked by scanning a QR code as WhatsApp Web is.',
   binance: 'A Binance futures account, through an API key, which the Finance steps read and trade on.',
@@ -101,7 +101,7 @@ const pngURL = (png: Uint8Array) => {
 
 // Connections lists the tower's connections to other programs
 // (ConnectionService), which workflow steps use, and creates, edits, tests
-// and deletes them. The types are San Remote, `san_remote api`, which posts
+// and deletes them. The types are San Remote, `san_remote_apps api`, which posts
 // through the user's own browser, Telegram Bot, a bot from @BotFather,
 // WhatsApp, Binance, a futures account through an API key, and GitHub, an
 // account through a personal access token. A tab per
@@ -746,7 +746,7 @@ function ConnectionDialog({
         <>
           <FormField
             label="URL"
-            help="Where `san_remote api` listens. Start it with `san_remote api` (it needs `san_remote serve`)."
+            help="Where `san_remote_apps api` listens. Start it with `san_remote_apps api` (it needs `san_remote serve`)."
           >
             <Input fontFamily="mono" value={url} onChange={(e) => setUrl(e.currentTarget.value)} />
           </FormField>

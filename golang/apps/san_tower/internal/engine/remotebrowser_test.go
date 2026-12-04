@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
+	threadsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/threads/v1"
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/store"
 	"google.golang.org/protobuf/types/known/structpb"

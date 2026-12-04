@@ -1,6 +1,6 @@
 // Command san_ai_bridge serves an OpenAI-compatible chat API whose answers
 // come from the browser chats (ChatGPT, Gemini, Claude on claude.ai, Grok
-// on grok.com) in San's Chrome, through a running san_remote api: any
+// on grok.com) in San's Chrome, through a running san_remote_apps api: any
 // OpenAI client (Hermes, the openai SDKs, curl) can use them as a model.
 //
 //	san_ai_bridge serve                      # http://127.0.0.1:7481/v1, kept chats
@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/urfave/cli/v3"
-	"github.com/wargasipil/san_remote"
+	"github.com/wargasipil/san_remote_apps"
 
 	bridge "github.com/wargasipil/san_ai_bridge"
 )
@@ -30,7 +30,7 @@ import (
 var version = "dev"
 
 // The defaults. Port 7481 is clear of San's tools: 7476 san_remote serve,
-// 7477 the tower, 7478 san_remote api, 7480 the tower's OpenAI API step.
+// 7477 the tower, 7478 san_remote_apps api, 7480 the tower's OpenAI API step.
 const (
 	defaultListen  = "127.0.0.1:7481"
 	defaultTimeout = 10 * time.Minute
@@ -60,7 +60,7 @@ func app(out, logs io.Writer) *cli.Command {
 				Usage: "serve the API at http://<listen>/v1 until Ctrl+C",
 				Flags: []cli.Flag{
 					&cli.StringFlag{Name: "listen", Value: defaultListen, Usage: "host:port to listen on; anything but loopback lets others on the network use the browser accounts"},
-					&cli.StringFlag{Name: "remote", Value: san_remote.DefaultURL, Usage: "the san_remote api"},
+					&cli.StringFlag{Name: "remote", Value: san_remote_apps.DefaultURL, Usage: "the san_remote_apps api"},
 					&cli.StringFlag{Name: "browser", Usage: "the attached browser's name or id (default: the only one attached)"},
 					&cli.StringFlag{Name: "key", Usage: "API key every request must bring as Authorization: Bearer <key> (default: none)", Sources: cli.EnvVars("SAN_AI_BRIDGE_KEY")},
 					&cli.DurationFlag{Name: "timeout", Value: defaultTimeout, Usage: "how long a request may wait for its answer"},
@@ -120,7 +120,7 @@ func serve(ctx context.Context, cmd *cli.Command, logs io.Writer) error {
 			return err
 		}
 	}
-	remote := san_remote.NewClient(cmd.String("remote"), san_remote.WithBrowser(cmd.String("browser")))
+	remote := san_remote_apps.NewClient(cmd.String("remote"), san_remote_apps.WithBrowser(cmd.String("browser")))
 	b := bridge.NewBrowser(bridge.BrowserConfig{Remote: remote, Temporary: temporary, Sessions: sessions, Log: log})
 	key := cmd.String("key")
 	srv := bridge.NewServer(b, bridge.Config{

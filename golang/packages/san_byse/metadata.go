@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wargasipil/san_remote/hls"
+	hls "github.com/wargasipil/san_hls"
 )
 
 // The kinds of source a video has (Metadata.SourceKind).

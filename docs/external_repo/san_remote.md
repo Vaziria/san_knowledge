@@ -11,29 +11,52 @@ It is the extension that
 built as a general tool rather than for one site.
 
 How to install and use it is in
-[golang/apps/san_remote/docs/readme.md](../../golang/apps/san_remote/docs/readme.md).
+[golang/packages/san_remote/docs/readme.md](../../golang/packages/san_remote/docs/readme.md)
+(the bridge) and
+[golang/apps/san_remote_apps/docs/readme.md](../../golang/apps/san_remote_apps/docs/readme.md)
+(the sites).
 This document is the design and the reasons behind it.
 
 ## General.
-1. The server is written in Go: the module `github.com/wargasipil/san_remote`,
-   Go 1.26, in `./golang/packages/san_remote`, a reusable package with the
-   service and a typed client SDK (the user, 2026-11-29: "the responsibility
-   San remote in packages is provide reusable service and SDK client that
-   can use in other golang code"). The CLI and MCP server are the app
-   `github.com/wargasipil/san_remote_app` in `./golang/apps/san_remote`, on
-   top of it. Ordinary folders, not submodules. Until 2026-11-29 all of it
-   was the app, with the site services under `internal/` (the history below
-   names those old paths: `internal/threads` is now `sites/threads`,
-   `internal/page` is `page`).
+1. The server is written in Go, in two parts since 2026-12-04 (see
+   [Bridge and apps](#bridge-and-apps)):
+   - **The bridge**, the module `github.com/wargasipil/san_remote`, Go 1.26,
+     in `./golang/packages/san_remote`: the hub, the extension, RemoteService,
+     worker services, the `page` toolkit, the `server` package and a typed
+     client SDK, with its command line as the module
+     `github.com/wargasipil/san_remote/cli` in `cli/` (the `san_remote`
+     binary). It knows no site. Its own repository is
+     `wargasipil/san_remote`, to be mounted at the same path as a
+     submodule.
+   - **San Remote Apps**, the module `github.com/wargasipil/san_remote_apps`
+     in `./golang/apps/san_remote_apps`: every site service with its
+     injected script (`sites/<site>`), their protos, the api, the `server`
+     package the tower embeds, the site client SDK, and the
+     `san_remote_apps` binary (the bridge's commands plus the sites') with
+     the sites' MCP tools.
+
+   Until 2026-11-29 all of it was the app `golang/apps/san_remote`, with the
+   site services under `internal/`; from then until 2026-12-04 the package
+   held the sites too (the user, 2026-11-29: "the responsibility San remote
+   in packages is provide reusable service and SDK client that can use in
+   other golang code"). The history below names the paths of its time:
+   `internal/threads`, then `sites/threads` of the package, is now
+   `sites/threads` of San Remote Apps; `internal/page` is the bridge's
+   `page`.
 2. The extension lives in `./golang/packages/san_remote/extension`:
    TypeScript, React + Chakra UI for its popup, built by Vite, Manifest V3,
    Chrome or Edge 135+.
 3. The extension and the server talk Connect RPC (connect-go, connect-es
-   v2) with buf. The proto is in `golang/packages/san_remote/protos`, and one
-   `buf generate` writes both the Go code and the TypeScript client.
+   v2) with buf. The bridge's protos are in `golang/packages/san_remote/protos`,
+   and one `buf generate` there writes both the Go code and the TypeScript
+   client. The site services' protos are San Remote Apps'
+   (`golang/apps/san_remote_apps/protos`, Go only); they kept their
+   `san.remote.<site>.v1` package names, so their Connect paths did not
+   change with the split.
 4. JavaScript runs through `chrome.userScripts.execute`.
-5. Commands come from the CLI and from an MCP server (`san_remote mcp`,
-   registered in `.mcp.json` as `san_remote`).
+5. Commands come from the CLI and from an MCP server (`san_remote_apps
+   mcp`, registered in `.mcp.json` as `san_remote`: the bridge's server
+   with the sites' tools added).
 6. The browser is the user's real one, wherever the extension is installed,
    not a `browser_profiles/` profile.
 7. It is local only for now: the server listens on `127.0.0.1:7476`.
@@ -66,22 +89,50 @@ This document is the design and the reasons behind it.
 ## Layout.
 
 ```
-golang/packages/san_remote/           the service as a Go module (github.com/wargasipil/san_remote)
-  client.go, errors.go, sites_gen.go  the typed client SDK: NewClient, one accessor per service
-  server/          server.go          serve + api in one process: what the tower embeds
-  protos/san/remote/v1/remote.proto   BrowserService (extension) + RemoteService (CLI, MCP)
-  protos/san/remote/threads/v1/       the Threads service's data (messages only, no RPCs)
+golang/packages/san_remote/           the bridge as a Go module (github.com/wargasipil/san_remote)
+  client.go, errors.go, remote_gen.go the client SDK: NewClient, Remote(), Call/Stream, WithErrorDetail
+  target.go                           worker services: Target, HTTPClient, Worker
+  server/          server.go          the hub in another program (HubAddr, NewHub)
+  protos/san/remote/v1/remote.proto   BrowserService (extension) + RemoteService (CLI, MCP, SDK)
+  protos/san/remote/extension/v1/     ExtensionService (the popup and panel; TypeScript only)
+  protos/san/remote/workertest/v1/    the test worker service
   gen/                                buf output (protoc-gen-go, protoc-gen-connect-go)
   hub/             hub.go             browsers, pending commands, Attach loop, the guard
                    service.go         the generated handlers, pass-through to the hub
+                   worker.go          worker-service calls down the Attach stream
                    client.go          RemoteService client, "not running" error
   hubtest/                            fake browsers that attach over Connect, for tests
-  pagetest/                           a fake page that keeps the files a service stages, for each
-                                      site's TestStageWholeFile (a file over several pieces arrives whole)
   page/            page.go            a site service's tab: call into the site's script, waits,
                                       pace, front, screenshot; the browser through RemoteService
-  plaintext/          plaintext.go    markdown written as a post's plain text (goldmark), for the
+  pagetest/                           a fake page that keeps the files a service stages
+  e2e/                                a Google search and worker services, against real browsers
+  cli/                                its own module (github.com/wargasipil/san_remote/cli)
+    commands/                         serve (with --idle), browsers, tabs, exec, open, navigate,
+                                      close, focus, screenshot, mcp; Flags, Commands(Options)
+    mcp/                              the MCP server: remote_* tools, plus a program's Tools
+    cmd/san_remote/                   the san_remote binary
+  build.sh / build.ps1                vet, test (package and cli/), build both binaries
+  extension/                          (an empty go.mod keeps Go tooling out of node_modules)
+    public/manifest.json              MV3; `key` pins the extension id
+    src/background/  index.ts         service worker: Attach loop, keepalive, reattach, logging
+                     commands.ts      tabs through chrome.tabs, code through userScripts
+                     tunnel.ts        worker-service calls from the hub
+    src/popup/                        React + Chakra: status, warnings, settings, opens the panel
+    src/sidepanel/                    React + Chakra: the debug log of commands and replies
+    src/log.ts                        the command log in chrome.storage.session
+    src/settings.ts                   settings, the status the worker writes
+    src/ui.tsx                        mounting a page in Chakra, the status badge
+    src/gen/                          protoc-gen-es output
+
+golang/apps/san_remote_apps/          the sites (github.com/wargasipil/san_remote_apps)
+  client.go, errors.go, sites_gen.go  the site client SDK: the bridge's Client with one accessor per site,
+                                      ErrNotSignedIn, ErrCooldown, ErrSlotsFull, ErrNotLive
+  server/          server.go          hub + api in one process (API, LANAPI, APIAddr): what the tower embeds
+  protos/san/remote/<site>/v1/        the site services (packages san.remote.<site>.v1)
+  gen/                                buf output, Go only
+  plaintext/       plaintext.go       markdown written as a post's plain text (goldmark), for the
                                       Threads, X, Facebook and TikTok post files
+  attach/                             the images an ask sends with its prompt
   sites/threads/    thread.go         the thread markdown, its checks, the request
                    threads.js         what is known of Threads' pages (isolated world)
                    session.go         Threads' page state, its waits, the home page
@@ -89,7 +140,7 @@ golang/packages/san_remote/           the service as a Go module (github.com/war
   sites/vidara/    vidara.go          the upload's checks, links and codes, the types
                    vidara.js          what is known of Vidara's pages and its player (isolated world)
                    service.go         status, upload, videos, delete
-                   download.go        download: the player's HLS stream, saved and remuxed
+                   download.go        download: the player's HLS stream (san_hls), saved and remuxed
   sites/facebook/    facebook.go      the post markdown, its checks, Facebook's date and time labels
                    facebook.js        what is known of Facebook's and Business Suite's pages (isolated world)
                    service.go         status, post (profile, Page, group), posts, delete
@@ -120,29 +171,18 @@ golang/packages/san_remote/           the service as a Go module (github.com/war
                    claude.js          the prompt box, incognito, the answers (isolated world)
                    copy.js            the answer's Copy button, caught in the page's own world
                    service.go         status, ask
-  api/             api.go, sites.go,  `san_remote api`: the site services over Connect
+  sites/...                           youtube, instagram, telegram, shopee, gmaps, trends, grok
+  api/             api.go, sites.go,  `san_remote_apps api`: the site services over Connect
                    gemini.go,
                    claude.go
-golang/apps/san_remote/               the CLI and MCP app on it (github.com/wargasipil/san_remote_app)
-  internal/mcp/                       MCP server: remote_*, threads_*, vidara_*, facebook_*, x_*,
-                                      medium_*, linkedin_*, tiktok_*, chatgpt_*, gemini_* and
-                                      claude_* tools
-  cmd/san_remote/                     urfave/cli v3 tree: serve, browsers, tabs, exec, open,
-                                      navigate, close, focus, screenshot, threads, vidara, facebook, x,
-                                      medium, linkedin, tiktok, chatgpt, gemini, claude, mcp, api
-  e2e/                                tests against the real browser (SAN_REMOTE_E2E=1)
-  build.sh / build.ps1                vet, test, build both binaries
+  internal/mcp/                       the sites' MCP tools (threads_*, vidara_*, ...), as a cli/mcp.Tools
+  cmd/san_remote_apps/                the bridge's commands (cli/commands) plus threads, vidara,
+                                      facebook, x, medium, linkedin, tiktok, youtube, instagram,
+                                      telegram, shopee, gmaps, trends, chatgpt, gemini, grok, claude, api
+  e2e/                                the sites against the real browser (SAN_REMOTE_E2E=1)
+  build.sh / build.ps1                vet, test (the bridge and this), build both binaries
 
-golang/packages/san_remote/extension/  (an empty go.mod keeps Go tooling out of node_modules)
-  public/manifest.json                MV3; `key` pins the extension id
-  src/background/  index.ts           service worker: Attach loop, keepalive, reattach, logging
-                   commands.ts        tabs through chrome.tabs, code through userScripts
-  src/popup/                          React + Chakra: status, warnings, settings, opens the panel
-  src/sidepanel/                      React + Chakra: the debug log of commands and replies
-  src/log.ts                          the command log in chrome.storage.session
-  src/settings.ts                     settings, the status the worker writes
-  src/ui.tsx                          mounting a page in Chakra, the status badge
-  src/gen/                            protoc-gen-es output
+golang/packages/san_hls/              the HLS playlist parser (github.com/wargasipil/san_hls), standard library only
 ```
 
 ## Design decisions.
@@ -175,8 +215,9 @@ a `oneof` of `AttachResponse`. The answers are the response messages, in a
 `oneof` of `ReplyRequest`. So there is no second set of types, and the hub
 is a pass-through.
 
-**One server, many senders.** `san_remote mcp` is a client, not the
-server: every Claude Code session starts its own MCP process, and several
+**One server, many senders.** `san_remote_apps mcp` (like the bridge's
+`san_remote mcp`) is a client, not the server: every Claude Code session
+starts its own MCP process, and several
 servers would fight over the port and the browser. `serve` runs on its own,
 and the MCP server says plainly when it isn't running.
 
@@ -238,6 +279,48 @@ its folder path. The public key in `manifest.json` (`key`) fixes it to
 `kmlmiiljeiakjbilabmpdiegmoagkmkg` in every install, Chrome or Edge, so the
 server can check it. The private key was not kept, because nothing is ever
 packed into a `.crx`.
+
+## Bridge and apps.
+
+On 2026-12-04 the package was split in two (the user: "the responsebility
+of packages/san_remote is bridge browser to cli or library so we can remote
+browser, handling site like X, thread and other should not be there"; "in
+golang apps make it san_remote_apps"), and the bridge got a repository of
+its own, `wargasipil/san_remote`, which the user made that day. The reason
+behind the line: "later we use san_remote for remote other extension that
+have connectrpc service worker", "so whoever extension can use san_remote
+as bridge". A bridge that holds sites would make every extension that uses
+it carry them.
+
+- **Where the line runs.** The bridge: the hub, the extension, RemoteService,
+  worker services, the `server` package (the hub only), the client SDK, and
+  the command line. San Remote Apps: everything that names a site.
+- **`page` stays in the bridge** (agreed with the user's go-ahead on the
+  recommendations, 2026-12-04): it names no site, and whoever writes site
+  automation on the bridge needs it.
+- **The HLS parser became `san_hls`**: it is neither the bridge nor a site,
+  and four of the five video-host packages that read playlists need nothing
+  else from San Remote.
+- **One program for daily use**: `san_remote_apps` has the bridge's commands
+  too (through `cli/commands`), so `.mcp.json` keeps one `san_remote`
+  server. The bridge's own `san_remote` binary is for whoever uses only the
+  bridge.
+- **The command line in its own module** inside the bridge's repository
+  (the user chose two modules over one): the package's users do not get
+  urfave/cli, and `cli/commands` and `cli/mcp` are packages other programs
+  build on (`Options.MCPTools`, `mcp.Tools`).
+- **The site protos kept their package names** (`san.remote.<site>.v1`):
+  only their Go import paths changed, so a tower and an api built on either
+  side of the split still talk.
+- **Error kinds by what they are.** The kinds by Connect code stay in the
+  bridge (`ErrRateLimited` too: ResourceExhausted is a code, not a site);
+  the finer refusals that read a site's words (not signed in, Shopee's
+  cooldown, full slots, not live) moved to San Remote Apps, added through
+  the bridge client's `WithErrorDetail`. San Remote Apps re-exports the
+  bridge's kinds and options, so its users need one import.
+- **The new repository starts with one import commit** naming the
+  san_knowledge commit it came from: the layout changed too much for the
+  old history to read sensibly there, and it stays in san_knowledge.
 
 ## Protocol.
 
@@ -348,7 +431,7 @@ MCP server. It reaches the browser through `serve`'s RemoteService
   (`PostRequest`, `ScheduledPost`, …) as plain messages.
 - **Other programs (2026-10-24).** The tower's workflows needed the site
   services over gRPC. Putting them back in `serve` would bring back the
-  restarts, so `san_remote api` is a process of its own, a client of
+  restarts, so `san_remote_apps api` is a process of its own, a client of
   `serve` like the CLI and MCP, with ThreadsService, XService,
   FacebookService and VidaraService, and RemoteService passed through. It
   only schedules posts, as the user chose for workflow steps. Vidara's
@@ -1021,7 +1104,7 @@ account sease, Free):
     a Temporary chat answered a list and a code block as markdown (19 s). The
     first try returned before the answer began, which led to waiting for the
     answer's text to hold still. `e2e.TestChatGPTAsk` passed (19 s). Through
-    a scratch `san_remote api`, ChatGPTService.Ask answered "Merah".
+    a scratch `san_remote_apps api`, ChatGPTService.Ask answered "Merah".
 - **2026-10-25, Gemini, in the user's Chrome** (the user approved one test
   prompt in a Temporary chat): the page read in a background tab; "Reply
   with only the word: ok" sent only once the tab came to the front, and
@@ -1062,6 +1145,12 @@ account sease, Free):
 
 ## Open questions.
 
+- **Any extension on the bridge** (the user, 2026-12-04: "so whoever
+  extension can use san_remote as bridge"). Proposed, not built: each
+  extension attaches to the hub itself with a small npm library from the
+  bridge's repository (the attach and tunnel code, now inside San Remote's
+  extension), `serve` accepts an explicit list of extension ids (never any
+  extension), and a call names the extension next to the browser and tab.
 - **From another machine** (the Pi, heri-office-2 over VPN): this needs a
   token and TLS. The Origin check only protects against browsers.
 - **Trusted input.** Sites that check `isTrusted` would need

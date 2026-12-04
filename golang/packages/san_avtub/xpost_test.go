@@ -18,10 +18,10 @@ import (
 	"connectrpc.com/connect"
 	"github.com/wargasipil/san_ascii"
 	"github.com/wargasipil/san_btree"
-	"github.com/wargasipil/san_remote"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/x/v1/xv1connect"
-	"github.com/wargasipil/san_remote/sites/x"
+	"github.com/wargasipil/san_remote_apps"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1/xv1connect"
+	"github.com/wargasipil/san_remote_apps/sites/x"
 )
 
 func seeded(n uint64) *rand.Rand { return rand.New(rand.NewPCG(n, n+1)) }
@@ -239,13 +239,13 @@ func (f *fakeX) SchedulePost(_ context.Context, req *connect.Request[xv1.Schedul
 	return connect.NewResponse(&xv1.SchedulePostResponse{Shown: "Will send on Thu, Dec 3, 2026 at 10:12 AM", At: req.Msg.At}), nil
 }
 
-func newFakeX(t *testing.T) (*fakeX, *san_remote.Client) {
+func newFakeX(t *testing.T) (*fakeX, *san_remote_apps.Client) {
 	f := &fakeX{}
 	mux := http.NewServeMux()
 	mux.Handle(xv1connect.NewXServiceHandler(f))
 	srv := httptest.NewServer(mux) // 127.0.0.1
 	t.Cleanup(srv.Close)
-	return f, san_remote.NewClient(srv.URL, san_remote.WithBrowser("Chrome"))
+	return f, san_remote_apps.NewClient(srv.URL, san_remote_apps.WithBrowser("Chrome"))
 }
 
 func TestXPostHandler(t *testing.T) {

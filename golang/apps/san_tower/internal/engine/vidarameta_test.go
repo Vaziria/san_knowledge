@@ -301,7 +301,7 @@ func metadataJSON(t *testing.T, s *v1.StepRun) string {
 }
 
 // Reading the link, the pages and the HLS playlists is tested in
-// san_vidara and san_remote/hls, where that code is.
+// san_vidara and san_hls, where that code is.
 
 // Duration Minutes as MovieMov takes it (rounded, at least 1), Duration
 // Text as a player shows it, numbers without trailing zeros.

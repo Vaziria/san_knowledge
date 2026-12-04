@@ -10,7 +10,7 @@
 //     Metadata.
 //   - Through a browser, by San Remote (the user, 2026-11-29: "if San
 //     vidara need browser it's okay use San remote as dependency"): Upload,
-//     List, Download and Status call a running san_remote api's
+//     List, Download and Status call a running san_remote_apps api's
 //     VidaraService through the san_remote SDK. Without WithRemote they
 //     return ErrNoRemote.
 //
@@ -34,7 +34,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/wargasipil/san_remote"
+	"github.com/wargasipil/san_remote_apps"
 )
 
 // Vidara's main site, whose /v/<code> is read when the link's own site
@@ -95,7 +95,7 @@ func (e *kindError) Is(target error) bool { return target == e.kind }
 // browser. The zero value is not usable: make one with New.
 type Client struct {
 	http     *http.Client
-	remote   *san_remote.Client
+	remote   *san_remote_apps.Client
 	thumbMax int64
 }
 
@@ -106,9 +106,9 @@ type Option func(*Client)
 // with DefaultTimeout per answer). Tests point its transport at a fake.
 func WithHTTPClient(hc *http.Client) Option { return func(c *Client) { c.http = hc } }
 
-// WithRemote gives the browser part a running san_remote api to call
-// (san_remote.NewClient(url, san_remote.WithBrowser(...))).
-func WithRemote(r *san_remote.Client) Option { return func(c *Client) { c.remote = r } }
+// WithRemote gives the browser part a running san_remote_apps api to call
+// (san_remote_apps.NewClient(url, san_remote_apps.WithBrowser(...))).
+func WithRemote(r *san_remote_apps.Client) Option { return func(c *Client) { c.remote = r } }
 
 // WithThumbnailMax sets the most bytes Thumbnail reads (default
 // DefaultThumbnailMax); more is ErrTooLarge.
@@ -127,4 +127,4 @@ func New(opts ...Option) *Client {
 }
 
 // Remote is the San Remote client given with WithRemote, nil without one.
-func (c *Client) Remote() *san_remote.Client { return c.remote }
+func (c *Client) Remote() *san_remote_apps.Client { return c.remote }

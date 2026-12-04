@@ -22,9 +22,9 @@ import (
 	"github.com/wargasipil/san_avtub"
 	"github.com/wargasipil/san_btree"
 	"github.com/wargasipil/san_config"
-	"github.com/wargasipil/san_remote"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/x/v1/xv1connect"
+	"github.com/wargasipil/san_remote_apps"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1/xv1connect"
 )
 
 // events is the order things happened in, across the fakes: "<step> <title>".
@@ -190,7 +190,7 @@ func newHarness(t *testing.T, mod func(c *XConfig), titles ...string) *harness {
 	mux.Handle(xv1connect.NewXServiceHandler(h.x))
 	remoteSrv := httptest.NewServer(mux) // 127.0.0.1
 	t.Cleanup(remoteSrv.Close)
-	remote := san_remote.NewClient(remoteSrv.URL)
+	remote := san_remote_apps.NewClient(remoteSrv.URL)
 
 	h.clipper = &fakeClipper{ev: h.ev}
 	h.xs = newXStep(cfg, xdb, remote, h.clipper, rand.New(rand.NewPCG(7, 8)), time.Now)

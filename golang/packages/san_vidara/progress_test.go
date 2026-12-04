@@ -10,8 +10,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/wargasipil/san_remote"
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
+	"github.com/wargasipil/san_remote_apps"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
 )
 
 // DownloadVideoProgress of the fake, by link: "refused" is refused before
@@ -140,11 +140,11 @@ func TestDownloadWithProgressSlowReceiver(t *testing.T) {
 func TestDownloadWithProgressErrors(t *testing.T) {
 	_, c := newRemote(t)
 	progress, final := all(t, c.DownloadWithProgress(context.Background(), "refused", "D:/videos"))
-	if len(progress) != 0 || !errors.Is(final.Err, san_remote.ErrRefused) || !errors.Is(final.Err, san_remote.ErrNotSignedIn) {
+	if len(progress) != 0 || !errors.Is(final.Err, san_remote_apps.ErrRefused) || !errors.Is(final.Err, san_remote_apps.ErrNotSignedIn) {
 		t.Errorf("refused: progress %v, final %+v", progress, final)
 	}
 	progress, final = all(t, c.DownloadWithProgress(context.Background(), "midway", "D:/videos"))
-	if len(progress) != 2 || !errors.Is(final.Err, san_remote.ErrAborted) || final.IsCompleted || final.Downloaded != nil {
+	if len(progress) != 2 || !errors.Is(final.Err, san_remote_apps.ErrAborted) || final.IsCompleted || final.Downloaded != nil {
 		t.Errorf("midway: progress %v, final %+v", progress, final)
 	}
 }

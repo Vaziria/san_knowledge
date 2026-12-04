@@ -19,7 +19,7 @@ func sanRemote(url string) *v1.ConnectionSettings {
 	return &v1.ConnectionSettings{Type: &v1.ConnectionSettings_SanRemote{SanRemote: &v1.SanRemoteSettings{Url: url}}}
 }
 
-// fakeAPI is `san_remote api`'s RemoteService, with the browsers it lists.
+// fakeAPI is `san_remote_apps api`'s RemoteService, with the browsers it lists.
 type fakeAPI struct {
 	remotev1connect.UnimplementedRemoteServiceHandler
 	browsers []*remotev1.Browser
@@ -72,7 +72,7 @@ func TestConnectionService(t *testing.T) {
 	}
 }
 
-// Test asks san_remote api for its browsers: not running, no browser, or
+// Test asks san_remote_apps api for its browsers: not running, no browser, or
 // the browsers attached.
 func TestTestConnection(t *testing.T) {
 	ts := tower(t)

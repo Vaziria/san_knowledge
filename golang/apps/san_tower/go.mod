@@ -14,7 +14,7 @@ require (
 	github.com/wargasipil/san_exness v0.0.0
 	github.com/wargasipil/san_message v0.0.0
 	github.com/wargasipil/san_moviemov v0.0.0
-	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
+	github.com/wargasipil/san_remote v0.0.0
 	github.com/wargasipil/san_research v0.0.0
 	github.com/wargasipil/san_vidara v0.0.0
 	github.com/yuin/goldmark v1.8.6
@@ -33,6 +33,7 @@ require (
 	github.com/itlightning/dateparse v0.2.1 // indirect
 	github.com/vmihailenco/msgpack/v5 v5.4.1 // indirect
 	github.com/vmihailenco/tagparser/v2 v2.0.0 // indirect
+	github.com/wargasipil/san_hls v0.0.0 // indirect
 	golang.org/x/image v0.45.0 // indirect
 )
 
@@ -57,6 +58,7 @@ require (
 	github.com/rs/zerolog v1.35.1 // indirect
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/vektah/gqlparser/v2 v2.5.27 // indirect
+	github.com/wargasipil/san_remote_apps v0.0.0
 	go.mau.fi/libsignal v0.2.2 // indirect
 	go.mau.fi/util v0.11.0 // indirect
 	go.mau.fi/whatsmeow v0.0.0-20261026125351-1fbae988179a
@@ -94,3 +96,9 @@ replace github.com/wargasipil/san_ai_bridge => ../../packages/san_ai_bridge
 replace github.com/wargasipil/san_vidara => ../../packages/san_vidara
 
 replace san_knowledge => ../../packages/san_knowledge
+
+replace github.com/wargasipil/san_remote_apps => ../san_remote_apps
+
+replace github.com/wargasipil/san_remote/cli => ../../packages/san_remote/cli
+
+replace github.com/wargasipil/san_hls => ../../packages/san_hls

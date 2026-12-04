@@ -1,6 +1,6 @@
 # Article guideline
 
-How articles for Medium are written and stored in this repo. Articles are drafts; they reach Medium as a Medium draft that `san_remote medium` makes (see "Publishing to Medium").
+How articles for Medium are written and stored in this repo. Articles are drafts; they reach Medium as a Medium draft that `san_remote_apps medium` makes (see "Publishing to Medium").
 
 ## Layout
 
@@ -111,7 +111,7 @@ Current series:
     - The modules `vpnku2` … `vpnku9` were renamed the same way and passed `go vet` (Windows and Linux), builds for linux amd64, arm64 and arm, `go test -count=20` and `-race` on Windows. The `go test -v` output in the articles was rerun.
     - The real-TUN transcripts in Bagian 4 to 6 (Docker and WSL) were edited for the rename only, not rerun: the binary name, the "client A" labels and the refusal message.
   - Published on Medium as `@archetipe`: all nine parts are in its Published tab (read 2026-10-24). Bagian 1 is https://medium.com/@archetipe/seri-membuat-vpn-sendiri-bagian-1-apa-itu-vpn-virtual-private-network-d83936f629a5, and the others follow the same pattern, `medium.com/@archetipe/<slug of the full title>-<id>` (the id is Medium's, so read it from that tab).
-  - On Threads, Bagian 1 became an eight-post thread, [threads/bagian-1-apa-itu-vpn.md](create-own-vpn/threads/bagian-1-apa-itu-vpn.md). It has the topic VPN, the two diagrams "without and with VPN" and "packet inside a packet", and the Medium link in its last post. It was scheduled on 2026-10-24 with `san_remote threads post` for 2026-10-25 19:00 WIB (see "Publishing to Threads").
+  - On Threads, Bagian 1 became an eight-post thread, [threads/bagian-1-apa-itu-vpn.md](create-own-vpn/threads/bagian-1-apa-itu-vpn.md). It has the topic VPN, the two diagrams "without and with VPN" and "packet inside a packet", and the Medium link in its last post. It was scheduled on 2026-10-24 with `san_remote_apps threads post` for 2026-10-25 19:00 WIB (see "Publishing to Threads").
   - The series recap, [threads/rekap-seri.md](create-own-vpn/threads/rekap-seri.md), is eight posts mostly in Bagian 9's own words. It covers the problem and the relay answer with the overview diagram, the nine parts in three posts, the weaknesses, and when to choose WireGuard, Tailscale, Headscale or ZeroTier, then links to Bagian 1 and the Medium profile. It was scheduled for 2026-10-26 19:00 WIB.
   - Drafted and scheduled on LinkedIn on 2026-10-14 with `san_linkedin -profile basic`, one part a day: Oct 15–23 at 09:00 WIB, ids `7515830836538040320`, `7515832029804945409`, `7515832943517540352`, `7515834013509455872`, `7515834958448377856`, `7515835921230139392`, `7515836864059215872`, `7515837747853451264`, `7515838601587232768`. Each has its first image as cover and its subtitle as the post's text (see "Publishing to LinkedIn").
 - **Membuat Radio Live 24 Jam** (`create-live-radio/`), five parts written on 2026-10-13. It is based on our 24/7 music stream on a Raspberry Pi, which the articles never name; the program in the articles is `radioku`.
@@ -232,11 +232,11 @@ Render with headless Edge, using a profile folder of its own in the scratchpad. 
 
 ## Publishing to Medium
 
-Medium no longer issues API tokens. `san_remote medium` (golang/apps/san_remote) makes the draft instead by driving Medium's own editor in the user's own Chrome, which is signed in as @archetipe. The old chromedp tool `san_medium` was removed on 2026-11-02 (the user: "don't use old tools, use San remote"); it is in git history. Publishing stays with the user, or is scheduled with `--at` after the user approves.
+Medium no longer issues API tokens. `san_remote_apps medium` (golang/apps/san_remote_apps) makes the draft instead by driving Medium's own editor in the user's own Chrome, which is signed in as @archetipe. The old chromedp tool `san_medium` was removed on 2026-11-02 (the user: "don't use old tools, use San remote"); it is in git history. Publishing stays with the user, or is scheduled with `--at` after the user approves.
 
-1. `san_remote medium status` checks the account (`serve` must be running; see [social_posting.md](../social_posting.md)).
-2. `san_remote medium draft --dry-run <article.md>` shows how the article will be cut. Then `san_remote medium draft <article.md>` writes the new draft, uploads each image from `assets/` with its alt text and caption, and prints the draft's URL. With `--at "2026-11-24 09:00" --topic <t>` it also schedules it.
-3. `san_remote medium scheduled` lists what is waiting; `unschedule <id>` keeps it as a draft.
+1. `san_remote_apps medium status` checks the account (`serve` must be running; see [social_posting.md](../social_posting.md)).
+2. `san_remote_apps medium draft --dry-run <article.md>` shows how the article will be cut. Then `san_remote_apps medium draft <article.md>` writes the new draft, uploads each image from `assets/` with its alt text and caption, and prints the draft's URL. With `--at "2026-11-24 09:00" --topic <t>` it also schedules it.
+3. `san_remote_apps medium scheduled` lists what is waiting; `unschedule <id>` keeps it as a draft.
 
 Write drafts one at a time, and keep Chrome on screen while one is written.
 
@@ -244,11 +244,11 @@ By hand, as before: open the article in VS Code, press `Ctrl+Shift+V` for the pr
 
 ## Publishing to LinkedIn
 
-`san_remote linkedin` does the same for LinkedIn articles, through LinkedIn's article editor in the user's own Chrome (signed in as Heri Santoso); see [san_remote's docs](../../golang/apps/san_remote/docs/readme.md#linkedin). The old chromedp tool `san_linkedin` was removed on 2026-11-02 and is in git history.
+`san_remote_apps linkedin` does the same for LinkedIn articles, through LinkedIn's article editor in the user's own Chrome (signed in as Heri Santoso); see [San Remote Apps' docs](../../golang/apps/san_remote_apps/docs/readme.md#linkedin). The old chromedp tool `san_linkedin` was removed on 2026-11-02 and is in git history.
 
-1. `san_remote linkedin draft --dry-run <article.md>` shows how the article will be cut.
-2. `san_remote linkedin draft --cover <image> --at "2026-11-20 09:00" --text "<post text>" <article.md>` writes the draft, uploads the cover and each image with its alt text and caption, and schedules it. Without `--at` it stays a draft.
-3. `san_remote linkedin scheduled` lists what is waiting; `unschedule "<title>"` moves an article back to the drafts.
+1. `san_remote_apps linkedin draft --dry-run <article.md>` shows how the article will be cut.
+2. `san_remote_apps linkedin draft --cover <image> --at "2026-11-20 09:00" --text "<post text>" <article.md>` writes the draft, uploads the cover and each image with its alt text and caption, and schedules it. Without `--at` it stays a draft.
+3. `san_remote_apps linkedin scheduled` lists what is waiting; `unschedule "<title>"` moves an article back to the drafts.
 
 How the article changes on LinkedIn:
 
@@ -259,7 +259,7 @@ How the article changes on LinkedIn:
 
 ## Publishing to Threads
 
-An article goes to Threads as a thread that leads to it, not as the article itself: a post holds at most 500 characters. `golang/apps/san_remote` schedules the thread through the user's own Chrome (`san_remote threads`; its [docs/readme.md](../../golang/apps/san_remote/docs/readme.md#threads) has the details).
+An article goes to Threads as a thread that leads to it, not as the article itself: a post holds at most 500 characters. `golang/apps/san_remote_apps` schedules the thread through the user's own Chrome (`san_remote_apps threads`; its [docs/readme.md](../../golang/apps/san_remote_apps/docs/readme.md#threads) has the details).
 
 - **The thread file** sits next to its article in `<topic>/threads/`, named after the part: `create-own-vpn/threads/bagian-1-apa-itu-vpn.md`.
   - Its frontmatter holds `at:` and `topic:`, the first post's topic, which Threads must suggest.

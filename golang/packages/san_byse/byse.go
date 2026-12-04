@@ -4,7 +4,7 @@
 // "add san_byse, remember use this video https://bysekoze.com/e/pi7r7r29w7e2
 // for testing"), with the same picks as san_mixdrop: plain HTTP only,
 // download only, resume a cut-off download. Its only dependency is the
-// shared HLS parser github.com/wargasipil/san_remote/hls.
+// shared HLS parser github.com/wargasipil/san_hls.
 //
 //   - Metadata: the title, poster, length, owner, whether downloads are
 //     allowed, and the stream: Byse's API (GET /api/videos/<code>) gives a

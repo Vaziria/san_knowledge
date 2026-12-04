@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
-	gmapsv1 "github.com/wargasipil/san_remote/gen/san/remote/gmaps/v1"
+	gmapsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gmaps/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
@@ -16,7 +16,7 @@ import (
 // The Google Maps step (the user, 2026-11-06: "can we remote google map ? and
 // make it to node in san tower", from a point (latitude and longitude, or a
 // plus code), a zoom level and a keyword, each place's name, address, social
-// media links, phone number and plus code): through `san_remote api`'s
+// media links, phone number and plus code): through `san_remote_apps api`'s
 // GoogleMapsService at a San Remote connection, like the Shopee steps, so it
 // reads Maps in the user's browser and needs no Places API key. Social media
 // comes from each place's website (his choice: the website when it is a

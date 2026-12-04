@@ -11,7 +11,7 @@ import (
 
 	"github.com/wargasipil/san_avtub"
 	"github.com/wargasipil/san_btree"
-	"github.com/wargasipil/san_remote"
+	"github.com/wargasipil/san_remote_apps"
 )
 
 // XStep posts an ASCII clip of each new video on X, before its MovieMov post (the user,
@@ -69,7 +69,7 @@ func NewXConverter() san_avtub.XConverter {
 func NewXStep(
 	cfg *CrawlerConfig,
 	db *san_btree.Index[string, *san_avtub.XPost],
-	remote *san_remote.Client,
+	remote *san_remote_apps.Client,
 	conv san_avtub.XConverter,
 ) *XStep {
 	rnd := rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), uint64(os.Getpid())))
@@ -80,7 +80,7 @@ func NewXStep(
 func newXStep(
 	cfg *CrawlerConfig,
 	db *san_btree.Index[string, *san_avtub.XPost],
-	remote *san_remote.Client,
+	remote *san_remote_apps.Client,
 	conv san_avtub.XConverter,
 	rnd *rand.Rand,
 	now func() time.Time,

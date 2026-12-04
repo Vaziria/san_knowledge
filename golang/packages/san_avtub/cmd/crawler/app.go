@@ -11,19 +11,19 @@ import (
 	"github.com/wargasipil/san_avtub"
 	"github.com/wargasipil/san_btree"
 	mm "github.com/wargasipil/san_moviemov"
-	"github.com/wargasipil/san_remote"
+	"github.com/wargasipil/san_remote_apps"
 	"github.com/wargasipil/san_vidara"
 )
 
 type App *cli.Command
 
-// NewRemoteClient calls the san_remote api at cfg.RemoteURL, in cfg.RemoteBrowser.
-func NewRemoteClient(cfg *CrawlerConfig) *san_remote.Client {
-	return san_remote.NewClient(cfg.RemoteURL, san_remote.WithBrowser(cfg.RemoteBrowser))
+// NewRemoteClient calls the san_remote_apps api at cfg.RemoteURL, in cfg.RemoteBrowser.
+func NewRemoteClient(cfg *CrawlerConfig) *san_remote_apps.Client {
+	return san_remote_apps.NewClient(cfg.RemoteURL, san_remote_apps.WithBrowser(cfg.RemoteBrowser))
 }
 
 // NewVidaraClient downloads Vidara videos through San Remote.
-func NewVidaraClient(remote *san_remote.Client) *san_vidara.Client {
+func NewVidaraClient(remote *san_remote_apps.Client) *san_vidara.Client {
 	return san_vidara.New(san_vidara.WithRemote(remote))
 }
 

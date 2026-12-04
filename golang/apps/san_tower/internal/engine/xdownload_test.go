@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
 )
 
 // A post's Markdown is its caption, then each saved file as an image.

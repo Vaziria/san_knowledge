@@ -7,9 +7,9 @@ Go package for Vidara (vidara.to) videos: `github.com/wargasipil/san_vidara`.
   picture size, frame rate, bitrate, codecs and subtitles. Used by the
   tower's Vidara Metadata node.
 - **Upload, list, download, status in a browser**, through a running
-  `san_remote api` (San Remote's VidaraService, via the san_remote SDK).
+  `san_remote_apps api` (San Remote's VidaraService, via the san_remote SDK).
 
-HLS playlists are read with `github.com/wargasipil/san_remote/hls`, the
+HLS playlists are read with `github.com/wargasipil/san_hls`, the
 parser San Remote's own Vidara download uses too.
 
 ## Metadata (no browser)

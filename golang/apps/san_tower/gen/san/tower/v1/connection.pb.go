@@ -701,7 +701,7 @@ func (x *BinanceSettings) GetNetwork() string {
 	return ""
 }
 
-// SanRemoteSettings is a connection to `san_remote api`.
+// SanRemoteSettings is a connection to `san_remote_apps api`.
 type SanRemoteSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// url is where it listens, e.g. http://127.0.0.1:7478.

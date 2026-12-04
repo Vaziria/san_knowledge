@@ -11,32 +11,32 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1/chatgptv1connect"
-	claudev1 "github.com/wargasipil/san_remote/gen/san/remote/claude/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/claude/v1/claudev1connect"
-	facebookv1 "github.com/wargasipil/san_remote/gen/san/remote/facebook/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/facebook/v1/facebookv1connect"
-	geminiv1 "github.com/wargasipil/san_remote/gen/san/remote/gemini/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/gemini/v1/geminiv1connect"
-	grokv1 "github.com/wargasipil/san_remote/gen/san/remote/grok/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/grok/v1/grokv1connect"
-	instagramv1 "github.com/wargasipil/san_remote/gen/san/remote/instagram/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/instagram/v1/instagramv1connect"
-	linkedinv1 "github.com/wargasipil/san_remote/gen/san/remote/linkedin/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/linkedin/v1/linkedinv1connect"
-	mediumv1 "github.com/wargasipil/san_remote/gen/san/remote/medium/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/medium/v1/mediumv1connect"
-	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/threads/v1/threadsv1connect"
-	tiktokv1 "github.com/wargasipil/san_remote/gen/san/remote/tiktok/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/tiktok/v1/tiktokv1connect"
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/vidara/v1/vidarav1connect"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/x/v1/xv1connect"
-	youtubev1 "github.com/wargasipil/san_remote/gen/san/remote/youtube/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/youtube/v1/youtubev1connect"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1/chatgptv1connect"
+	claudev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1/claudev1connect"
+	facebookv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/facebook/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/facebook/v1/facebookv1connect"
+	geminiv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1/geminiv1connect"
+	grokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1/grokv1connect"
+	instagramv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/instagram/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/instagram/v1/instagramv1connect"
+	linkedinv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/linkedin/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/linkedin/v1/linkedinv1connect"
+	mediumv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/medium/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/medium/v1/mediumv1connect"
+	threadsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/threads/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/threads/v1/threadsv1connect"
+	tiktokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/tiktok/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/tiktok/v1/tiktokv1connect"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1/vidarav1connect"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1/xv1connect"
+	youtubev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/youtube/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/youtube/v1/youtubev1connect"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"google.golang.org/protobuf/types/known/wrapperspb"
@@ -45,7 +45,7 @@ import (
 	"github.com/wargasipil/san_tower/internal/store"
 )
 
-// fakeRemote is `san_remote api` for the tests: it records what it is asked
+// fakeRemote is `san_remote_apps api` for the tests: it records what it is asked
 // and posts nothing. Each service is its own type, sharing the record.
 type fakeRemote struct {
 	threads  *threadsv1.SchedulePostRequest
@@ -161,7 +161,7 @@ type errorString string
 
 func (e errorString) Error() string { return string(e) }
 
-// remote serves a fake san_remote api and returns it with an Env whose
+// remote serves a fake san_remote_apps api and returns it with an Env whose
 // connection 1 is a san_remote connection to it, and 2 another type.
 func remote(t *testing.T) (*fakeRemote, Env) {
 	t.Helper()

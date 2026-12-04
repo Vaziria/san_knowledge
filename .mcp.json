@@ -12,7 +12,7 @@
     },
     "san_remote": {
       "type": "stdio",
-      "command": "golang/apps/san_remote/bin/san_remote",
+      "command": "golang/apps/san_remote_apps/bin/san_remote_apps",
       "args": ["mcp"]
     },
     "blender": {

@@ -3,7 +3,7 @@
 // see Hosts) from Go code over plain HTTP, without a browser, with the same
 // API as san_byse and san_filemoon: plain HTTP only, download only, resume
 // a cut-off download. Its only dependency is the shared HLS parser
-// github.com/wargasipil/san_remote/hls.
+// github.com/wargasipil/san_hls.
 //
 //   - Metadata: the title, thumbnail, length, file id and the player's
 //     stream links, read the way VidHide's player does: its /embed/ page

@@ -14,15 +14,15 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/wargasipil/san_remote"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1/chatgptv1connect"
-	claudev1 "github.com/wargasipil/san_remote/gen/san/remote/claude/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/claude/v1/claudev1connect"
-	geminiv1 "github.com/wargasipil/san_remote/gen/san/remote/gemini/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/gemini/v1/geminiv1connect"
-	grokv1 "github.com/wargasipil/san_remote/gen/san/remote/grok/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/grok/v1/grokv1connect"
+	"github.com/wargasipil/san_remote_apps"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1/chatgptv1connect"
+	claudev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1/claudev1connect"
+	geminiv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1/geminiv1connect"
+	grokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1/grokv1connect"
 )
 
 // remoteAsk is an ask as the fake San Remote got it.
@@ -168,7 +168,7 @@ func (f grokRemote) Ask(_ context.Context, req *connect.Request[grokv1.AskReques
 
 // newFakeRemote serves the four chats on loopback; the client names the
 // browser Chrome.
-func newFakeRemote(t *testing.T) (*fakeRemote, *san_remote.Client) {
+func newFakeRemote(t *testing.T) (*fakeRemote, *san_remote_apps.Client) {
 	t.Helper()
 	f := &fakeRemote{busy: map[string]int{}, maxBusy: map[string]int{}}
 	mux := http.NewServeMux()
@@ -178,11 +178,11 @@ func newFakeRemote(t *testing.T) (*fakeRemote, *san_remote.Client) {
 	mux.Handle(grokv1connect.NewGrokServiceHandler(grokRemote{fakeRemote: f}))
 	ts := httptest.NewServer(mux)
 	t.Cleanup(ts.Close)
-	return f, san_remote.NewClient(ts.URL, san_remote.WithBrowser("Chrome"))
+	return f, san_remote_apps.NewClient(ts.URL, san_remote_apps.WithBrowser("Chrome"))
 }
 
 // bridgeServer is the bridge as the CLI serves it, on f's San Remote.
-func bridgeServer(t *testing.T, remote *san_remote.Client, temporary bool, sessions *Sessions) (*Server, *Browser) {
+func bridgeServer(t *testing.T, remote *san_remote_apps.Client, temporary bool, sessions *Sessions) (*Server, *Browser) {
 	t.Helper()
 	b := NewBrowser(BrowserConfig{Remote: remote, Temporary: temporary, Sessions: sessions})
 	return NewServer(b, Config{Models: Models, CheckModel: true}, nil), b
@@ -550,9 +550,9 @@ func TestBrowserErrors(t *testing.T) {
 		t.Errorf("the retry: %+v", asks)
 	}
 	// No api there.
-	down := NewServer(NewBrowser(BrowserConfig{Remote: san_remote.NewClient("http://127.0.0.1:1")}), Config{Models: Models, CheckModel: true}, nil)
+	down := NewServer(NewBrowser(BrowserConfig{Remote: san_remote_apps.NewClient("http://127.0.0.1:1")}), Config{Models: Models, CheckModel: true}, nil)
 	w = post(t, down, conv("gemini", "user", "hi"))
-	if m, typ, _ := openAIErrorOf(t, w.Body.Bytes()); w.Code != 503 || typ != "server_error" || !strings.Contains(m, "san_remote api does not answer at http://127.0.0.1:1") {
+	if m, typ, _ := openAIErrorOf(t, w.Body.Bytes()); w.Code != 503 || typ != "server_error" || !strings.Contains(m, "san_remote_apps api does not answer at http://127.0.0.1:1") {
 		t.Errorf("no api: %d %s", w.Code, w.Body)
 	}
 	// An unknown model, asked of the Browser directly.

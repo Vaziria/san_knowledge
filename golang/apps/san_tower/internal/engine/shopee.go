@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	shopeev1 "github.com/wargasipil/san_remote/gen/san/remote/shopee/v1"
+	shopeev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/shopee/v1"
 	"google.golang.org/protobuf/types/known/structpb"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"

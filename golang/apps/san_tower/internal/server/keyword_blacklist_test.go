@@ -9,7 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/wargasipil/san_remote/gen/san/remote/trends/v1/trendsv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/trends/v1/trendsv1connect"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/gen/san/tower/v1/towerv1connect"

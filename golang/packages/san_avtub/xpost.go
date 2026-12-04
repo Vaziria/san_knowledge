@@ -13,9 +13,9 @@ import (
 	"unicode"
 
 	"github.com/wargasipil/san_ascii"
-	"github.com/wargasipil/san_remote"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
-	"github.com/wargasipil/san_remote/sites/x"
+	"github.com/wargasipil/san_remote_apps"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
+	"github.com/wargasipil/san_remote_apps/sites/x"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -249,7 +249,7 @@ type XPostHandler func(ctx context.Context, res *Resource, st *XPost) error
 // schedules (it has no "post now"), and X wants the time at least x.MinLead ahead on a
 // whole minute, so the post is scheduled lead from now, rounded up to the next minute: the
 // nearest time X allows.
-func NewXPostHandler(remote *san_remote.Client, caption string, lead time.Duration, now func() time.Time) XPostHandler {
+func NewXPostHandler(remote *san_remote_apps.Client, caption string, lead time.Duration, now func() time.Time) XPostHandler {
 	return func(ctx context.Context, res *Resource, st *XPost) error {
 		if st.ClipPath == "" {
 			return errors.New("x post: no clip")

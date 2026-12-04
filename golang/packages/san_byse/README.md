@@ -3,7 +3,7 @@
 Reads and downloads Byse videos (bysekoze.com, bysejikuar.com, byse.sx,
 the old filemoon.sx/.to, ystream.id and any `byse*.<tld>` player domain)
 from Go code over plain HTTP, without a browser. Its only dependency is the
-shared HLS parser `github.com/wargasipil/san_remote/hls`.
+shared HLS parser `github.com/wargasipil/san_hls`.
 
 ```
 require github.com/wargasipil/san_byse v0.0.0-00010101000000-000000000000

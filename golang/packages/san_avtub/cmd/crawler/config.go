@@ -10,8 +10,8 @@ import (
 	"github.com/wargasipil/san_avtub"
 	"github.com/wargasipil/san_config"
 	mm "github.com/wargasipil/san_moviemov"
-	"github.com/wargasipil/san_remote"
-	"github.com/wargasipil/san_remote/sites/x"
+	"github.com/wargasipil/san_remote_apps"
+	"github.com/wargasipil/san_remote_apps/sites/x"
 )
 
 // CrawlerConfig is layered by san_config: the defaults below, then ./crawler.yaml (optional),
@@ -22,7 +22,7 @@ type CrawlerConfig struct {
 	IndexDir    string      `env:"INDEX_DIR"     yaml:"index_dir"`
 	BaseVideos  string      `env:"BASE_VIDEOS"     yaml:"base_videos"`
 
-	// RemoteURL is the `san_remote api` that downloads Vidara videos in the browser;
+	// RemoteURL is the `san_remote_apps api` that downloads Vidara videos in the browser;
 	// RemoteBrowser names the browser ("" = the only one attached).
 	RemoteURL     string `env:"REMOTE_URL"     yaml:"remote_url"`
 	RemoteBrowser string `env:"REMOTE_BROWSER" yaml:"remote_browser"`
@@ -156,7 +156,7 @@ func NewCrawlerConfig() (*CrawlerConfig, error) {
 		SiteEnpoint: "YXZ0dWIuY3g=",
 		IndexDir:    "D:/tmp/avtub/data",
 		BaseVideos:  "D:/tmp/avtub/video",
-		RemoteURL:   san_remote.DefaultURL,
+		RemoteURL:   san_remote_apps.DefaultURL,
 		MovieMov: MovieMovConfig{
 			Base: mm.DefaultBase,
 		},

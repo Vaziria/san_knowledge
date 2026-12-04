@@ -68,7 +68,7 @@ export type BrowserRemote = Message<"san.tower.v1.BrowserRemote"> & {
   /**
    * When it does not run in the tower: whether a san_remote run outside it
    * answers at server_uri (`san_remote serve`) and at api_uri
-   * (`san_remote api`).
+   * (`san_remote_apps api`).
    *
    * @generated from field: bool server_elsewhere = 8;
    */
@@ -240,9 +240,9 @@ export const SetBrowserRemoteNetworkResponseSchema: GenMessage<SetBrowserRemoteN
 
 /**
  * BrowserRemoteService is the San Remote server the tower can run
- * (golang/apps/san_remote): the hub the San Remote browser extension
+ * (golang/apps/san_remote_apps): the hub the San Remote browser extension
  * attaches to, and the Threads, X, Facebook and Vidara services a San Remote
- * connection calls, at the addresses `san_remote serve` and `san_remote api`
+ * connection calls, at the addresses `san_remote serve` and `san_remote_apps api`
  * use. It is for when nothing else runs them, such as the tower alone on
  * this machine.
  *

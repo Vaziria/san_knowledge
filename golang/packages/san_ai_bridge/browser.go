@@ -11,15 +11,15 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/wargasipil/san_remote"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	claudev1 "github.com/wargasipil/san_remote/gen/san/remote/claude/v1"
-	geminiv1 "github.com/wargasipil/san_remote/gen/san/remote/gemini/v1"
-	grokv1 "github.com/wargasipil/san_remote/gen/san/remote/grok/v1"
+	"github.com/wargasipil/san_remote_apps"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	claudev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1"
+	geminiv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1"
+	grokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1"
 )
 
 // Browser is the bridge's own Backend: it asks the browser chats in San's
-// Chrome through a running san_remote api (the san_remote SDK). A
+// Chrome through a running san_remote_apps api (the san_remote SDK). A
 // request's model picks the site (Models). Each site answers one request
 // at a time, as a browser chat does; the next waits its turn. Kept chats
 // (the default) go on from request to request (Sessions, method 2 for a
@@ -41,10 +41,10 @@ func SiteOf(model string) string { return siteNames[strings.ToLower(strings.Trim
 
 // BrowserConfig sets up a Browser.
 type BrowserConfig struct {
-	// Remote is the san_remote api's client (san_remote.NewClient(url,
-	// san_remote.WithBrowser(name))). Nil: the api at san_remote.DefaultURL,
+	// Remote is the san_remote_apps api's client (san_remote_apps.NewClient(url,
+	// san_remote_apps.WithBrowser(name))). Nil: the api at san_remote_apps.DefaultURL,
 	// the only browser attached.
-	Remote *san_remote.Client
+	Remote *san_remote_apps.Client
 	// Temporary asks each request in a Temporary chat (Private on Grok,
 	// incognito on claude.ai) with the whole conversation, keeping nothing
 	// in the site's history. Otherwise each conversation goes on in a kept
@@ -60,7 +60,7 @@ type BrowserConfig struct {
 // Browser asks the browser chats; see the type's comment above. It is safe
 // for concurrent use.
 type Browser struct {
-	remote    *san_remote.Client
+	remote    *san_remote_apps.Client
 	temporary bool
 	sessions  *Sessions
 	log       *slog.Logger
@@ -71,7 +71,7 @@ type Browser struct {
 func NewBrowser(c BrowserConfig) *Browser {
 	b := &Browser{remote: c.Remote, temporary: c.Temporary, sessions: c.Sessions, log: c.Log, turns: map[string]chan struct{}{}}
 	if b.remote == nil {
-		b.remote = san_remote.NewClient(san_remote.DefaultURL)
+		b.remote = san_remote_apps.NewClient(san_remote_apps.DefaultURL)
 	}
 	if b.sessions == nil {
 		b.sessions, _ = OpenSessions("", 0)
@@ -238,19 +238,19 @@ func (b *Browser) remoteError(ctx context.Context, site string, err error) error
 		return err
 	}
 	text := site + ": " + err.Error()
-	if r := san_remote.Reason(err); r != "" {
+	if r := san_remote_apps.Reason(err); r != "" {
 		text = site + ": " + r
 	}
 	switch {
-	case errors.Is(err, san_remote.ErrInvalid):
+	case errors.Is(err, san_remote_apps.ErrInvalid):
 		return BadRequest(text)
-	case errors.Is(err, san_remote.ErrRefused):
+	case errors.Is(err, san_remote_apps.ErrRefused):
 		return &Error{http.StatusForbidden, "invalid_request_error", "refused", text}
-	case errors.Is(err, san_remote.ErrUnavailable) && !connect.IsWireError(err):
-		return &Error{http.StatusServiceUnavailable, "server_error", "", fmt.Sprintf("%s: san_remote api does not answer at %s: start it (san_remote serve, san_remote api) with Chrome attached", site, b.remote.URL())}
-	case errors.Is(err, san_remote.ErrUnavailable), errors.Is(err, san_remote.ErrNotThere):
+	case errors.Is(err, san_remote_apps.ErrUnavailable) && !connect.IsWireError(err):
+		return &Error{http.StatusServiceUnavailable, "server_error", "", fmt.Sprintf("%s: san_remote_apps api does not answer at %s: start it (san_remote serve, san_remote_apps api) with Chrome attached", site, b.remote.URL())}
+	case errors.Is(err, san_remote_apps.ErrUnavailable), errors.Is(err, san_remote_apps.ErrNotThere):
 		return &Error{http.StatusServiceUnavailable, "server_error", "", text}
-	case errors.Is(err, san_remote.ErrTimeout):
+	case errors.Is(err, san_remote_apps.ErrTimeout):
 		return &Error{http.StatusGatewayTimeout, "server_error", "timeout", text}
 	}
 	return ServerError(text)

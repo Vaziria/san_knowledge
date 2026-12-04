@@ -380,7 +380,7 @@ export const BinanceSettingsSchema: GenMessage<BinanceSettings> = /*@__PURE__*/
   messageDesc(file_san_tower_v1_connection, 6);
 
 /**
- * SanRemoteSettings is a connection to `san_remote api`.
+ * SanRemoteSettings is a connection to `san_remote_apps api`.
  *
  * @generated from message san.tower.v1.SanRemoteSettings
  */
@@ -759,7 +759,7 @@ export const PairWhatsAppResponseSchema: GenMessage<PairWhatsAppResponse> = /*@_
 /**
  * ConnectionService keeps the tower's connections to other programs, which
  * workflow steps use, in its database. The types are san_remote:
- * `san_remote api`, which posts through the user's own browser,
+ * `san_remote_apps api`, which posts through the user's own browser,
  * telegram_bot: a Telegram bot, through the Bot API, whatsapp: a
  * WhatsApp account, as a device linked to it (PairWhatsApp), binance: a
  * Binance USD-M futures account, through an API key, github: a GitHub

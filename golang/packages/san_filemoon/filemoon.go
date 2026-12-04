@@ -4,7 +4,7 @@
 // remember use this video https://filemoon.org/b5OzdoZW3B8L/embed for
 // test"), with the same picks as san_mixdrop: plain HTTP only, download
 // only, resume a cut-off download. Its only dependency is the shared HLS
-// parser github.com/wargasipil/san_remote/hls.
+// parser github.com/wargasipil/san_hls.
 //
 //   - Metadata: the file's name and title, the HLS playlist's link, the
 //     length and segments, the stream's size and bit rate when a master

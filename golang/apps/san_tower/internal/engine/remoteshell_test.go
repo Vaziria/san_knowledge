@@ -14,8 +14,8 @@ import (
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1/chatgptv1connect"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1/chatgptv1connect"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"

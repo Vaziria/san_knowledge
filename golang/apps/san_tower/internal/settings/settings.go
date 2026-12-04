@@ -43,7 +43,7 @@ type Broker struct {
 }
 
 // BrowserRemote is the San Remote server the tower can run, for the browser
-// extension and the site services (golang/packages/san_remote).
+// extension and the site services (golang/apps/san_remote_apps).
 type BrowserRemote struct {
 	// Active: the tower runs it, and starts it when the tower starts.
 	Active bool `json:"active,omitempty"`

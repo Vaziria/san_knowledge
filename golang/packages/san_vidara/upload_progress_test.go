@@ -8,8 +8,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/wargasipil/san_remote"
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
+	"github.com/wargasipil/san_remote_apps"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
 )
 
 // UploadVideoProgress of the fake, by title: "refused" is refused before
@@ -149,11 +149,11 @@ func TestUploadWithProgressSlowReceiver(t *testing.T) {
 func TestUploadWithProgressErrors(t *testing.T) {
 	_, c := newRemote(t)
 	progress, final := allUp(t, c.UploadWithProgress(context.Background(), "D:/videos/a.mp4", "refused", ""))
-	if len(progress) != 0 || !errors.Is(final.Err, san_remote.ErrRefused) || !errors.Is(final.Err, san_remote.ErrNotSignedIn) {
+	if len(progress) != 0 || !errors.Is(final.Err, san_remote_apps.ErrRefused) || !errors.Is(final.Err, san_remote_apps.ErrNotSignedIn) {
 		t.Errorf("refused: progress %v, final %+v", progress, final)
 	}
 	progress, final = allUp(t, c.UploadWithProgress(context.Background(), "D:/videos/a.mp4", "midway", ""))
-	if len(progress) != 2 || !errors.Is(final.Err, san_remote.ErrAborted) || final.IsCompleted || final.Video != nil {
+	if len(progress) != 2 || !errors.Is(final.Err, san_remote_apps.ErrAborted) || final.IsCompleted || final.Video != nil {
 		t.Errorf("midway: progress %v, final %+v", percents(progress), final)
 	}
 }

@@ -1,0 +1,21 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/wargasipil/san_remote_apps/gen
+plugins:
+  # The site services (Threads, X, Facebook, Vidara, Medium, LinkedIn,
+  # TikTok, YouTube, Instagram, Telegram, Shopee, Google Maps, Google
+  # Trends, ChatGPT, Gemini, Grok, Claude) are Go only: the api serves them
+  # and Go programs (the tower, the SDK in this module) call them. Their
+  # proto packages keep the san.remote.<site>.v1 names they had inside the
+  # san_remote package, so their Connect paths did not change with the
+  # split. The bridge's own protos (RemoteService, the extension's) are in
+  # golang/packages/san_remote.
+  - local: protoc-gen-go
+    out: gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: gen
+    opt: paths=source_relative

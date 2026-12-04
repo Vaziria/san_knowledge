@@ -37,7 +37,8 @@ Workflows ready to import are in [examples/](examples/README.md) (the user,
 2026-11-03: "Create example workflow in folder examples, in tower").
 
 Module `github.com/wargasipil/san_tower`, Go 1.26. It uses san_message,
-san_remote's generated clients, and san_knowledge's `graph` package (the
+San Remote's generated clients (the bridge's and San Remote Apps'), and
+san_knowledge's `graph` package (the
 knowledge tool's store, sync and AI step), from this repository (`replace`
 in go.mod).
 
@@ -773,7 +774,7 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
 - Social steps (category Social, and AI for ChatGPT, Gemini, Grok and
   Claude) work on the user's Threads, X, Facebook, Vidara, Medium, LinkedIn,
   TikTok, YouTube, Instagram, ChatGPT, Gemini, Grok (grok.com) and claude.ai
-  through `san_remote api`, the San Remote connection their Connection
+  through `san_remote_apps api`, the San Remote connection their Connection
   setting names:
   - Threads Post, X Post, Facebook Post schedule a post: Text (lines that
     are only `---` split a thread into posts; Facebook takes one) and At.
@@ -1168,7 +1169,7 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
       hand reads text, or a request's JSON, but its OpenAI Reply fails: no
       request waits for it.
     - Settings: Host (127.0.0.1, this computer only), Port (7480; clear of
-      san_remote serve 7476, the tower 7477 and san_remote api 7478), Models
+      san_remote serve 7476, the tower 7477 and san_remote_apps api 7478), Models
       (`browser-chat`), API Key (empty: none needed; set, a request needs
       `Authorization: Bearer <key>`, else 401) and Timeout. An edit of Host
       or Port starts the server again; the others change in place. A port
@@ -1391,7 +1392,7 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
 - Shopee steps (category Shop › Shopee; `engine/shopee.go`; the user,
   2026-11-03: "Upload product shopee, delete produk shopee and up product
   shopee", then "Add node to get list product too") work on the shop in
-  Shopee Seller Centre through `san_remote api` (san_remote's ShopeeService,
+  Shopee Seller Centre through `san_remote_apps api` (san_remote's ShopeeService,
   his choice over the Shopee Open Platform API), at the San Remote
   connection their Connection setting names:
   - **Shopee Products** lists Produk Saya, newest change first: Filter is
@@ -1428,7 +1429,7 @@ the Tower Chat Send, San Remote, Telegram and WhatsApp steps (Social and Messeng
   the user, 2026-11-06: "can we remote google map ? and make it to node in
   san tower", with a point, a zoom level and a keyword, for each place's
   name, address, social media links, phone number and plus code) reads
-  Google Maps through `san_remote api` (san_remote's GoogleMapsService) at
+  Google Maps through `san_remote_apps api` (san_remote's GoogleMapsService) at
   the San Remote connection its Connection setting names, in that
   connection's browser: no Places API key.
   - **Google Maps Places** searches Keyword around a point at Zoom (3 to
@@ -2133,8 +2134,8 @@ field per type, stored as protojson). A step picks one in a setting with a
 connection type; its value is the connection's id, and a step whose
 connection is gone fails, saying so.
 
-- **San Remote**: the URL of `san_remote api` (default
-  http://127.0.0.1:7478; golang/apps/san_remote), which posts through the
+- **San Remote**: the URL of `san_remote_apps api` (default
+  http://127.0.0.1:7478; golang/apps/san_remote_apps), which posts through the
   user's own browser and needs `san_remote serve`. Test (TestConnection)
   lists the browsers attached behind it, without opening anything in them.
   Browser (the user, 2026-11-03: "Is San Tower accomodating that ?") picks
@@ -3016,8 +3017,8 @@ For when nothing else runs san_remote on this machine, the tower can run it
 (the user, 2026-10-25): the hub the San Remote browser extension attaches to,
 on `127.0.0.1:7476`, and the site services (Threads, X, Facebook, Vidara,
 Medium, LinkedIn, TikTok, ChatGPT, Gemini, Grok, Claude), on
-`127.0.0.1:7478`, as `san_remote serve` and `san_remote api` run them
-(through san_remote's `server` package), so the extension, the CLI, the MCP
+`127.0.0.1:7478`, as `san_remote serve` and `san_remote_apps api` run them
+(through San Remote Apps' `server` package), so the extension, the CLI, the MCP
 server and a San Remote connection find it at the usual addresses. The
 Browser Remote Server page switches it on and off
 (BrowserRemoteService), saved in `tower.json` as `browser_remote.active`, so
@@ -3219,7 +3220,7 @@ second fails to listen before it opens the broker.
   in-process hub the pages' streams read).
 - `internal/engine`: `kinds.go` the kinds of step and how each runs,
   `actions.go` HTTP Request and Publish to Topic, `social.go` the San Remote
-  steps (clients of `san_remote api`, the At times), `sites.go` the Medium,
+  steps (clients of `san_remote_apps api`, the At times), `sites.go` the Medium,
   LinkedIn, TikTok, Instagram, YouTube, ChatGPT, Gemini, Grok and Claude
   (Browser) steps, `claude.go`
   Claude Ask (CLI), `run.go` running a

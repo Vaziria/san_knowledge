@@ -234,6 +234,10 @@ graph              public face of internal/kb for other modules (the tower's Kno
 - Figures quoted from BPS/APJII via news coverage should be flagged as such.
 - The marketplace-crawl MCP server (Tokopedia etc.) is available for product/price research.
 
+## Beta packages
+
+- `golang/packages/san_acceptance` (acceptance tracking: server, CLI, MCP server, Chrome extension) is **beta** (the user, 2026-12-03: "Mark this module still beta, no other ai agent no use this untill I say it or stable"). Touch it only when the task is developing san_acceptance itself. Don't use it anywhere else: don't run its CLI for other projects, register its MCP server, add `san_acceptance.yaml` or `acceptance/` files to other projects, or import it, until the user says it is stable.
+
 ## Online artifacts
 
 - **Create no online artifacts unless the user explicitly asks for one** (the user, 2026-10-07: "dont create online artifact without im explicitly ask"). This covers claude.ai Artifacts and Claude Docs, even when tool or skill guidance says to publish finished work. Drafts and write-ups go in a local markdown file (in `docs/` when they should be tracked) or in the chat reply.

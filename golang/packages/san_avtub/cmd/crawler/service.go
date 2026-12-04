@@ -10,9 +10,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/wargasipil/san_remote"
 	remotev1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
-	"github.com/wargasipil/san_remote/server"
+	"github.com/wargasipil/san_remote_apps"
+	"github.com/wargasipil/san_remote_apps/server"
 )
 
 // ServiceHandler starts what the crawl needs besides itself, and returns once it is ready.
@@ -25,12 +25,12 @@ const browserWait = 60 * time.Second
 
 // NewServiceHandler runs San Remote inside the crawler: the hub the extension attaches to
 // (server.HubAddr, what `san_remote serve` runs) and the site services the downloads call
-// (server.APIAddr, what `san_remote api` runs). When both already answer (san_remote, or the
+// (server.APIAddr, what `san_remote_apps api` runs). When both already answer (san_remote, or the
 // tower's Browser Remote Server), those are used instead. Either way it then waits until a
 // browser is attached (cfg.RemoteBrowser, or any when that is "").
 func NewServiceHandler(
 	cfg *CrawlerConfig,
-	remote *san_remote.Client,
+	remote *san_remote_apps.Client,
 ) ServiceHandler {
 	return func(ctx context.Context) error {
 		hubUp, apiUp := inUse(server.HubAddr), inUse(server.APIAddr)
@@ -104,7 +104,7 @@ func serve(srv *http.Server, ln net.Listener) {
 }
 
 // waitBrowser waits until browser (its id or name, "" for any) is attached.
-func waitBrowser(ctx context.Context, remote *san_remote.Client, browser string) error {
+func waitBrowser(ctx context.Context, remote *san_remote_apps.Client, browser string) error {
 	ctx, cancel := context.WithTimeout(ctx, browserWait)
 	defer cancel()
 

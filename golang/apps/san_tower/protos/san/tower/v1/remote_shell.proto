@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package san.tower.v1;
 
-// The Web Machine Shell Protocol (golang/apps/san_remote/docs/
+// The Web Machine Shell Protocol (golang/apps/san_remote_apps/docs/
 // remote_shell_protocol.md), which the Remote Shell step speaks: a web chat
 // (ChatGPT, Gemini or Claude on claude.ai, through San Remote) talks with a
 // user and a machine, a shell on this computer, in the same chat. Both go

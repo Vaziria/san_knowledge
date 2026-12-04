@@ -54,7 +54,7 @@ const (
 )
 
 // An OpenAI API step's defaults. Port 7480 is clear of San's tools: 7476
-// san_remote serve, 7477 the tower, 7478 san_remote api.
+// san_remote serve, 7477 the tower, 7478 san_remote_apps api.
 const (
 	openAIHost    = "127.0.0.1"
 	openAIPort    = "7480"

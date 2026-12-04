@@ -12,7 +12,7 @@ import (
 	"connectrpc.com/connect"
 	remotev1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/v1/remotev1connect"
-	"github.com/wargasipil/san_remote/server"
+	"github.com/wargasipil/san_remote_apps/server"
 
 	"github.com/wargasipil/san_tower/internal/settings"
 )

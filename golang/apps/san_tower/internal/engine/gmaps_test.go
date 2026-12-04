@@ -8,14 +8,14 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	gmapsv1 "github.com/wargasipil/san_remote/gen/san/remote/gmaps/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/gmaps/v1/gmapsv1connect"
+	gmapsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gmaps/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/gmaps/v1/gmapsv1connect"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/store"
 )
 
-// fakeGmaps is san_remote api's GoogleMapsService: it keeps the request and
+// fakeGmaps is san_remote_apps api's GoogleMapsService: it keeps the request and
 // answers with two places.
 type fakeGmaps struct {
 	gmapsv1connect.UnimplementedGoogleMapsServiceHandler

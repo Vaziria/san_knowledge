@@ -1,12 +1,14 @@
 # San Remote extension
 
-The browser half of san_remote. It attaches to `san_remote serve` on this
-computer and runs the JavaScript and tab commands the server sends, in this
-browser's tabs. Websites served on this computer's loopback can call the same
-commands straight from the page, without the server. How to install and use it
-is in [golang/apps/san_remote/docs/readme.md](../../../apps/san_remote/docs/readme.md).
-It is part of the `golang/packages/san_remote` package (its `go.mod` here is
-an empty module that keeps Go tooling out of `node_modules`).
+The browser half of the San Remote bridge. It attaches to `san_remote serve`
+on this computer and runs the JavaScript and tab commands the server sends, in
+this browser's tabs. Websites served on this computer's loopback can call the
+same commands straight from the page, without the server. How to install and
+use it is in [docs/readme.md](../docs/readme.md). It is part of the
+`github.com/wargasipil/san_remote` package (its `go.mod` here is an empty
+module that keeps Go tooling out of `node_modules`). It knows no site: the
+site services (X, Threads, ...) are San Remote Apps', in Go, and reach the
+page through `Exec` like any other caller.
 
 Manifest V3, Chrome or Edge 135+. Written in TypeScript; the popup and the
 debug side panel use React and Chakra UI. Vite builds it into `dist/`.
@@ -28,7 +30,7 @@ in `chrome://extensions`: an unpacked extension reads its manifest only then.
 ## The services in the service worker
 
 The worker serves Connect services over `chrome.runtime` ports, with
-[@wargasipil/connectrpc-service-worker](../../../../typescripts/packages/connectrpc-service-worker/README.md)
+[@wargasipil/connectrpc-service-worker](https://github.com/wargasipil/connectrpc-service-worker)
 (no HTTP: callers use `createServiceWorkerTransport()` instead of a URL),
 and its worker services also to Go code through the hub (see
 [Worker services](#worker-services) below).
@@ -181,7 +183,7 @@ Each website call shows in the side panel next to the hub's commands, marked
   and keeps it in `chrome.storage.session`, so it survives a restart of the
   worker.
 - `e2e/browser.mjs`: the browser half of the worker-services end-to-end
-  test (`golang/apps/san_remote/e2e/worker_test.go` starts it): Playwright's
+  test (`e2e/worker_test.go` in the package starts it): Playwright's
   Chromium with a test build loaded, and a command to stop the worker.
 - `src/settings.ts`: settings in `chrome.storage.local`; `normalizeServer`
   checks the Server setting (an http or https URL, with a path or not). `defaultServer` is

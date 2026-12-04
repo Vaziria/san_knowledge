@@ -1,22 +1,27 @@
-// Package san_remote is San Remote as a reusable Go module: the service
-// that drives a real Chrome or Edge through the San Remote extension (the
-// hub the extension attaches to, every site service with its injected
-// scripts, and the server package an app embeds), plus a typed client SDK
-// for calling a running san_remote api from other Go code (the user,
-// 2026-11-29: "the responsibility San remote in packages is provide
-// reusable service and SDK client that can use in other golang code").
+// Package san_remote is the San Remote browser bridge as a Go module: the
+// hub that a browser extension attaches to (San Remote's own extension,
+// and later any extension with a connectrpc service worker), the tab and
+// JavaScript commands it carries (RemoteService), worker services (Connect
+// services an extension's worker serves, called from Go), the server
+// package an app embeds, and a typed client SDK (the user, 2026-12-04:
+// "the responsebility of packages/san_remote is bridge browser to cli or
+// library so we can remote browser, handling site like X, thread and other
+// should not be there"). The site services (X, Threads, ...) are San Remote
+// Apps, built on this package.
 //
 // The client:
 //
-//	sr := san_remote.NewClient("http://127.0.0.1:7478", san_remote.WithBrowser("Chrome"))
-//	res, err := sr.Threads().Post(ctx, &threadsv1.PostRequest{Text: "hi", At: at})
-//	if errors.Is(err, san_remote.ErrRefused) { ... }
+//	sr := san_remote.NewClient("", san_remote.WithBrowser("Chrome"))
+//	res, err := sr.Remote().Exec(ctx, &remotev1.ExecRequest{Code: "return document.title"})
+//	if errors.Is(err, san_remote.ErrUnavailable) { ... }
 //
 // Every request gets the client's browser in its `browser` field (unless it
 // names one itself), the client's timeout, and its error mapped to an
 // *Error that errors.Is matches against ErrInvalid, ErrRefused, ErrNotThere
-// and the others in errors.go. Embedding the service itself (hub + site
-// services, as the tower does): see the server package.
+// and the others in errors.go. A program with services of its own on the
+// same Connect conventions (San Remote Apps' site client) builds its
+// wrappers on Call, Stream, HTTP and ConnectOptions. Embedding the hub
+// itself: see the server package.
 package san_remote
 
 //go:generate go run ./internal/gensdk
@@ -31,19 +36,16 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// DefaultURL is where `san_remote api` (and the tower's Browser Remote
-// Server) serve the site services.
-const DefaultURL = "http://127.0.0.1:7478"
-
-// Client calls a san_remote api: RemoteService and every site service,
-// each through its accessor (Threads(), Medium(), Remote(), ...). It is
-// safe for concurrent use.
+// Client calls RemoteService through its accessor Remote(): at the hub
+// (`san_remote serve`, DefaultHubURL), or at any server that passes it
+// through (San Remote Apps' api). It is safe for concurrent use.
 type Client struct {
 	url         string
 	http        connect.HTTPClient
 	browser     string
 	timeout     time.Duration
 	connectOpts []connect.ClientOption
+	details     []func(*Error)
 	raw         clients
 }
 
@@ -75,11 +77,20 @@ func WithConnectOptions(opts ...connect.ClientOption) Option {
 	return func(c *Client) { c.connectOpts = append(c.connectOpts, opts...) }
 }
 
-// NewClient is a client of the san_remote api at url (DefaultURL when
-// empty), such as http://127.0.0.1:7478.
+// WithErrorDetail adds a finer kind to the errors the client returns: fn
+// sees each *Error before it is returned and may set its Detail. San
+// Remote Apps uses it for its sites' refusals (not signed in, Shopee's
+// cooldown, ...). Several run in order.
+func WithErrorDetail(fn func(*Error)) Option {
+	return func(c *Client) { c.details = append(c.details, fn) }
+}
+
+// NewClient is a client of the server at url (DefaultHubURL when empty):
+// the hub, such as http://127.0.0.1:7476, or a server that passes
+// RemoteService through.
 func NewClient(url string, opts ...Option) *Client {
 	if url == "" {
-		url = DefaultURL
+		url = DefaultHubURL
 	}
 	c := &Client{url: url, http: http.DefaultClient}
 	for _, o := range opts {
@@ -92,14 +103,28 @@ func NewClient(url string, opts ...Option) *Client {
 	return c
 }
 
-// URL is the api the client calls.
+// URL is the server the client calls.
 func (c *Client) URL() string { return c.url }
 
 // Browser is the browser the client's requests go to ("" for the only one).
 func (c *Client) Browser() string { return c.browser }
 
-// call runs one unary RPC with the client's timeout and maps its error.
-func call[Req, Res any](ctx context.Context, c *Client, fn func(context.Context, *connect.Request[Req]) (*connect.Response[Res], error), req *Req) (*Res, error) {
+// HTTP is the HTTP client the calls go through (WithHTTPClient's, or
+// http.DefaultClient), for building another generated Connect client the
+// same way.
+func (c *Client) HTTP() connect.HTTPClient { return c.http }
+
+// ConnectOptions are the options every generated client of c gets: the
+// browser interceptor first, then WithConnectOptions'. Pass them to
+// another generated constructor so its requests get the browser too.
+func (c *Client) ConnectOptions() []connect.ClientOption {
+	return append([]connect.ClientOption(nil), c.connectOpts...)
+}
+
+// Call runs one unary RPC of a generated client built on c (HTTP,
+// ConnectOptions) with c's timeout, and maps its error to an *Error. A nil
+// req is an empty request.
+func Call[Req, Res any](ctx context.Context, c *Client, fn func(context.Context, *connect.Request[Req]) (*connect.Response[Res], error), req *Req) (*Res, error) {
 	if c.timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, c.timeout)
@@ -110,13 +135,13 @@ func call[Req, Res any](ctx context.Context, c *Client, fn func(context.Context,
 	}
 	res, err := fn(ctx, connect.NewRequest(req))
 	if err != nil {
-		return nil, wrap(err)
+		return nil, c.wrap(err)
 	}
 	return res.Msg, nil
 }
 
-// ServerStream is the messages of a server-streaming call, from a wrapper
-// such as Vidara().DownloadVideoProgress:
+// ServerStream is the messages of a server-streaming call, from Stream or
+// a wrapper built on it (San Remote Apps' Vidara().DownloadVideoProgress):
 //
 //	st, err := sr.Vidara().DownloadVideoProgress(ctx, req)
 //	if err != nil { ... }
@@ -129,6 +154,7 @@ func call[Req, Res any](ctx context.Context, c *Client, fn func(context.Context,
 // The client's timeout bounds the whole stream. Close it when done (it ends
 // the call when the stream is left early).
 type ServerStream[Res any] struct {
+	c      *Client
 	s      *connect.ServerStreamForClient[Res]
 	cancel context.CancelFunc
 }
@@ -144,7 +170,7 @@ func (s *ServerStream[Res]) Msg() *Res { return s.s.Msg() }
 // error mapped as a call's (an *Error matching ErrRefused, ...).
 func (s *ServerStream[Res]) Err() error {
 	if err := s.s.Err(); err != nil {
-		return wrap(err)
+		return s.c.wrap(err)
 	}
 	return nil
 }
@@ -155,8 +181,10 @@ func (s *ServerStream[Res]) Close() error {
 	return s.s.Close()
 }
 
-// serverStream starts one server-streaming RPC with the client's timeout.
-func serverStream[Req, Res any](ctx context.Context, c *Client, fn func(context.Context, *connect.Request[Req]) (*connect.ServerStreamForClient[Res], error), req *Req) (*ServerStream[Res], error) {
+// Stream starts one server-streaming RPC of a generated client built on c
+// with c's timeout (which bounds the whole stream). A nil req is an empty
+// request.
+func Stream[Req, Res any](ctx context.Context, c *Client, fn func(context.Context, *connect.Request[Req]) (*connect.ServerStreamForClient[Res], error), req *Req) (*ServerStream[Res], error) {
 	cancel := context.CancelFunc(func() {})
 	if c.timeout > 0 {
 		ctx, cancel = context.WithTimeout(ctx, c.timeout)
@@ -167,15 +195,15 @@ func serverStream[Req, Res any](ctx context.Context, c *Client, fn func(context.
 	s, err := fn(ctx, connect.NewRequest(req))
 	if err != nil {
 		cancel()
-		return nil, wrap(err)
+		return nil, c.wrap(err)
 	}
-	return &ServerStream[Res]{s: s, cancel: cancel}, nil
+	return &ServerStream[Res]{c: c, s: s, cancel: cancel}, nil
 }
 
-// pickBrowser fills every request's `browser` field (each san_remote
-// request has one: the attached browser's id or name) with the client's
-// browser, unless the request names one itself; the same interceptor the
-// tower puts on its San Remote connections.
+// pickBrowser fills every request's `browser` field (each RemoteService
+// and site request has one: the attached browser's id or name) with the
+// client's browser, unless the request names one itself; the same
+// interceptor the tower puts on its San Remote connections.
 type pickBrowser string
 
 func (b pickBrowser) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {

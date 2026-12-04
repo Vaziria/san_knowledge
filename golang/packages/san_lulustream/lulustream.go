@@ -4,7 +4,7 @@
 // too, remember use this video https://lplaygo.com/e/z7luhgdsweq7 for
 // test"), with the same picks as san_mixdrop: plain HTTP only, download
 // only, resume a cut-off download. Its only dependency is the shared HLS
-// parser github.com/wargasipil/san_remote/hls.
+// parser github.com/wargasipil/san_hls.
 //
 //   - Metadata: the title, thumbnail, the HLS playlist's link, the
 //     stream's size, frame rate, bit rate and codecs, its length and

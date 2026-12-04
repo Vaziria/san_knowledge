@@ -14,7 +14,7 @@ Remote. San asked "lets discuss first, can we have san_ai_bridge".
 - **A standalone package** (the user, 2026-12-02: "b"). The options were
   a) use the tower's OpenAI API trigger as it is, b) a standalone package,
   c) a generic adapter for other model APIs. The bridge runs without the
-  tower: `san_ai_bridge serve` talks to `san_remote api` directly.
+  tower: `san_ai_bridge serve` talks to `san_remote_apps api` directly.
 - **1a, kept chats** (the user, 2026-12-02: "yes" to 1a 2a 3a). The bridge
   remembers which client conversation belongs to which chat link, in a small
   JSON file, and sends only the new turn (method 2). A conversation it does

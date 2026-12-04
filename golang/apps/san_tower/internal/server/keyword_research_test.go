@@ -16,8 +16,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	trendsv1 "github.com/wargasipil/san_remote/gen/san/remote/trends/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/trends/v1/trendsv1connect"
+	trendsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/trends/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/trends/v1/trendsv1connect"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/gen/san/tower/v1/towerv1connect"
@@ -27,7 +27,7 @@ import (
 	"github.com/wargasipil/san_tower/internal/store"
 )
 
-// fakeTrends is `san_remote api`'s TrendsService: a small Trends, and how
+// fakeTrends is `san_remote_apps api`'s TrendsService: a small Trends, and how
 // many pickers calls it had.
 type fakeTrends struct {
 	trendsv1connect.UnimplementedTrendsServiceHandler

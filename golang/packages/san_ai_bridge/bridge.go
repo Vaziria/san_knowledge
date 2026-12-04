@@ -1,7 +1,7 @@
 // Package san_ai_bridge is an OpenAI-compatible chat server whose answers
 // come from somewhere else: a Backend. Its own backend, Browser, asks the
 // browser chats (ChatGPT, Gemini, Claude on claude.ai, Grok on grok.com)
-// in San's Chrome through a running san_remote api, so any OpenAI client
+// in San's Chrome through a running san_remote_apps api, so any OpenAI client
 // (Hermes, the openai SDKs, curl) talks with those sites (the user,
 // 2026-12-02: "b", a standalone package rather than only the tower's
 // OpenAI API trigger). The tower's OpenAI API trigger serves the same

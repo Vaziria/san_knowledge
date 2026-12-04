@@ -1,15 +1,15 @@
-// Command gensdk writes sites_gen.go, the typed client SDK's per-site
-// wrappers: one type per Connect service (RemoteService and every site
-// service), one method per unary RPC, read from the generated connect
-// clients under gen/ (a server-streaming RPC's method returns a
-// *ServerStream). Run it from the package root with `go generate`
-// (client.go has the directive) after a proto changes, so a new RPC or a
-// new site gets its wrapper without hand work.
+// Command gensdk writes remote_gen.go, the typed client SDK's wrapper of
+// RemoteService: one type, one method per unary RPC, read from the
+// generated connect clients under gen/ (a server-streaming RPC's method
+// returns a *ServerStream). Run it from the package root with `go
+// generate` (client.go has the directive) after a proto changes, so a new
+// RPC gets its wrapper without hand work. San Remote Apps has its own copy
+// for the site services, built on Call and Stream.
 //
 // BrowserService is left out: it is the extension's side of the hub, not
 // something a Go program calls. So are worker services (generated for the
 // extension too, under extension/src/gen): Go calls them at the hub with
-// san_remote.Worker, not through the api's Client (docs/worker-services.md).
+// san_remote.Worker, not through Client (docs/worker-services.md).
 package main
 
 import (
@@ -70,20 +70,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := os.WriteFile("sites_gen.go", src, 0o644); err != nil {
+	if err := os.WriteFile("remote_gen.go", src, 0o644); err != nil {
 		log.Fatal(err)
 	}
 	n := 0
 	for _, s := range svcs {
 		n += len(s.methods)
 	}
-	fmt.Printf("sites_gen.go: %d services, %d methods\n", len(svcs), n)
+	fmt.Printf("remote_gen.go: %d services, %d methods\n", len(svcs), n)
 }
 
 // workerService says whether the connect file p (gen/<pkg path>/<x>connect/
 // <f>.connect.go) is a worker service's: its package is generated for the
 // extension too. RemoteService (san/remote/v1) is the one service both have
-// that the api serves.
+// that Client calls.
 func workerService(p string) bool {
 	rel, err := filepath.Rel("gen", filepath.Dir(filepath.Dir(p)))
 	if err != nil || filepath.ToSlash(rel) == "san/remote/v1" {
@@ -219,11 +219,11 @@ func render(svcs []service) []byte {
 			}
 			if m.stream {
 				fmt.Fprintf(&b, "func (s *%s) %s(ctx context.Context, req *%s.%s) (*ServerStream[%s.%s], error) {\n", s.short, m.name, s.pbAlias, m.req, s.pbAlias, m.res)
-				fmt.Fprintf(&b, "\treturn serverStream(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)
+				fmt.Fprintf(&b, "\treturn Stream(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)
 				continue
 			}
 			fmt.Fprintf(&b, "func (s *%s) %s(ctx context.Context, req *%s.%s) (*%s.%s, error) {\n", s.short, m.name, s.pbAlias, m.req, s.pbAlias, m.res)
-			fmt.Fprintf(&b, "\treturn call(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)
+			fmt.Fprintf(&b, "\treturn Call(ctx, s.c, s.c.raw.%s.%s, req)\n}\n\n", lower(s.short), m.name)
 		}
 	}
 	return b.Bytes()

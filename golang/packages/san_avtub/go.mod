@@ -24,6 +24,7 @@ require (
 	github.com/google/s2a-go v0.1.11 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.23 // indirect
 	github.com/googleapis/gax-go/v2 v2.27.0 // indirect
+	github.com/wargasipil/san_hls v0.0.0 // indirect
 	github.com/yuin/goldmark v1.8.6 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
 	go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.67.0 // indirect
@@ -56,7 +57,8 @@ require (
 	github.com/wargasipil/san_config v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_dood v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_moviemov v0.0.0-00010101000000-000000000000
-	github.com/wargasipil/san_remote v0.0.0-00010101000000-000000000000
+	github.com/wargasipil/san_remote v0.0.0
+	github.com/wargasipil/san_remote_apps v0.0.0
 	github.com/wargasipil/san_vidara v0.0.0-00010101000000-000000000000
 	github.com/wargasipil/san_vidhide v0.0.0-00010101000000-000000000000
 	golang.org/x/net v0.61.0 // indirect
@@ -83,3 +85,9 @@ replace github.com/wargasipil/san_vidhide => ../san_vidhide
 replace github.com/wargasipil/san_dood => ../san_dood
 
 replace github.com/wargasipil/san_ascii => ../san_ascii
+
+replace github.com/wargasipil/san_remote_apps => ../../apps/san_remote_apps
+
+replace github.com/wargasipil/san_remote/cli => ../san_remote/cli
+
+replace github.com/wargasipil/san_hls => ../san_hls

@@ -59,7 +59,7 @@ func NewDefaultEmbedVideoDowloader(
 }
 
 // NewVidaraHandler saves the embedded Vidara video at savePath through San Remote (a
-// background tab in the browser vidara's client names; needs `san_remote api` running),
+// background tab in the browser vidara's client names; needs `san_remote_apps api` running),
 // telling progress how far it is, and sets res.LocalPath to the file written.
 func NewVidaraHandler(
 	vidara *san_vidara.Client,

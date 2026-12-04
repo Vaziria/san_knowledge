@@ -1,8 +1,8 @@
 // Package browserremote is the San Remote server the tower can run
-// (golang/packages/san_remote, through its server package): the hub the San
-// Remote browser extension attaches to, and the Threads, X, Facebook and
-// Vidara services a San Remote connection calls, at the addresses
-// `san_remote serve` and `san_remote api` use. It is for when nothing else
+// (golang/apps/san_remote_apps, through its server package, on the browser
+// bridge golang/packages/san_remote): the hub the San Remote browser
+// extension attaches to, and the site services a San Remote connection
+// calls, at the addresses `san_remote serve` and `san_remote_apps api` use. It is for when nothing else
 // runs them, such as the tower alone on this machine. On or off is a setting
 // (tower.json) that can change while the tower runs, and so is whether it
 // listens on this computer only or on every network (the user, 2026-10-28).
@@ -24,14 +24,14 @@ import (
 	"connectrpc.com/connect"
 	remotev1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/v1/remotev1connect"
-	"github.com/wargasipil/san_remote/server"
+	"github.com/wargasipil/san_remote_apps/server"
 
 	"github.com/wargasipil/san_tower/internal/settings"
 )
 
 // Addresses where it listens: san_remote's own, so the extension, the CLI,
 // the MCP server and a San Remote connection find it as they find
-// `san_remote serve` and `san_remote api`.
+// `san_remote serve` and `san_remote_apps api`.
 const (
 	HubAddr = server.HubAddr
 	APIAddr = server.APIAddr
@@ -194,7 +194,7 @@ func (r *Remote) Status(ctx context.Context) Status {
 	if res, err := hub.ListBrowsers(ctx, connect.NewRequest(&remotev1.ListBrowsersRequest{})); err == nil {
 		st.HubElsewhere, st.Browsers = true, res.Msg.GetBrowsers()
 	}
-	// Whatever listens at the API's address is taken for san_remote api: its
+	// Whatever listens at the API's address is taken for san_remote_apps api: its
 	// answers cannot tell, as it says Unavailable when the hub does not run.
 	if c, err := (&net.Dialer{}).DialContext(ctx, "tcp", r.apiAddr); err == nil {
 		c.Close()
@@ -235,7 +235,7 @@ func (r *Remote) start() (*running, error) {
 	apiLn, err := net.Listen("tcp", apiAddr)
 	if err != nil {
 		hubLn.Close()
-		return nil, fmt.Errorf("cannot listen for the site services on %s (is san_remote api running already?): %w", apiAddr, err)
+		return nil, fmt.Errorf("cannot listen for the site services on %s (is san_remote_apps api running already?): %w", apiAddr, err)
 	}
 	hubURL := loopbackURL(r.hubAddr, hubLn)
 	h := server.NewHub(r.log)

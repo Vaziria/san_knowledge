@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wargasipil/san_remote/hls"
+	hls "github.com/wargasipil/san_hls"
 )
 
 // noPart fails when a .part or its sidecar is left in dir.

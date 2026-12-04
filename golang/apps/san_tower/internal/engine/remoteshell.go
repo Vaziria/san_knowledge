@@ -17,7 +17,7 @@ import (
 
 // Remote Shell (the user, 2026-10-27: "Implement remote_shell_protocol.md.
 // it to be node"): the Web Machine Shell Protocol of
-// golang/apps/san_remote/docs/remote_shell_protocol.md. A web chat
+// golang/apps/san_remote_apps/docs/remote_shell_protocol.md. A web chat
 // (ChatGPT, Gemini or Claude on claude.ai, through San Remote) talks with
 // the user and the machine, a bash shell on this computer, in one chat.
 // Every message to it is a WebchatRequest and every answer a

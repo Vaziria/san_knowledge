@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/wargasipil/san_remote/hls"
+	hls "github.com/wargasipil/san_hls"
 )
 
 // The shared parser's hls.ParseMedia gives the segments' links and the

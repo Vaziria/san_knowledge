@@ -4,7 +4,7 @@ Reads and downloads VidHide videos (vidhide.com, vidhidepro.com,
 vidhidevip.com, vidhideplus.com, earnvids.com, the white-label vstream.id
 and any `vidhide*.<tld>` domain) from Go code over plain HTTP, without a
 browser. Same API as san_byse and san_filemoon. Its only dependency is the
-shared HLS parser `github.com/wargasipil/san_remote/hls`.
+shared HLS parser `github.com/wargasipil/san_hls`.
 
 ```
 require github.com/wargasipil/san_vidhide v0.0.0-00010101000000-000000000000

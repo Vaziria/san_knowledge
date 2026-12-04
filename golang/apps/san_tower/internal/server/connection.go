@@ -72,7 +72,7 @@ func (s *Server) DeleteConnection(ctx context.Context, req *connect.Request[v1.D
 }
 
 // TestConnection asks the other side whether it answers. For san_remote:
-// `san_remote api` lists the browsers attached to serve behind it; nothing
+// `san_remote_apps api` lists the browsers attached to serve behind it; nothing
 // is opened in them. For a Telegram bot: the Bot API says which bot the
 // token is (getMe), which reads no messages. For GitHub: whose token it is.
 // For MovieMov: the tower logs in (or uses its kept token) and asks who
@@ -83,7 +83,7 @@ func (s *Server) TestConnection(ctx context.Context, req *connect.Request[v1.Tes
 	case store.SanRemote:
 		url := strings.TrimRight(strings.TrimSpace(settings.GetSanRemote().GetUrl()), "/")
 		if url == "" {
-			return connect.NewResponse(&v1.TestConnectionResponse{Message: "give the URL of `san_remote api`, such as http://127.0.0.1:7478"}), nil
+			return connect.NewResponse(&v1.TestConnectionResponse{Message: "give the URL of `san_remote_apps api`, such as http://127.0.0.1:7478"}), nil
 		}
 		c := remotev1connect.NewRemoteServiceClient(&http.Client{Timeout: 10 * time.Second}, url)
 		r, err := c.ListBrowsers(ctx, connect.NewRequest(&remotev1.ListBrowsersRequest{}))
@@ -92,7 +92,7 @@ func (s *Server) TestConnection(ctx context.Context, req *connect.Request[v1.Tes
 			if ce, ok := err.(*connect.Error); ok && ce.Message() != "" && ce.Code() != connect.CodeUnavailable {
 				msg = ce.Message()
 			}
-			return connect.NewResponse(&v1.TestConnectionResponse{Message: fmt.Sprintf("san_remote api does not answer at %s: %s (start it with `san_remote api`)", url, msg)}), nil
+			return connect.NewResponse(&v1.TestConnectionResponse{Message: fmt.Sprintf("san_remote_apps api does not answer at %s: %s (start it with `san_remote_apps api`)", url, msg)}), nil
 		}
 		return connect.NewResponse(testBrowser(r.Msg.Browsers, settings.GetSanRemote().GetBrowser())), nil
 	case store.TelegramBot:

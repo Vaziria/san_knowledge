@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"connectrpc.com/connect"
-	telegramv1 "github.com/wargasipil/san_remote/gen/san/remote/telegram/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/telegram/v1/telegramv1connect"
+	telegramv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/telegram/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/telegram/v1/telegramv1connect"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
 	"github.com/wargasipil/san_tower/internal/store"

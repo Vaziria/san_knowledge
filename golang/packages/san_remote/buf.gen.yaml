@@ -22,28 +22,9 @@ plugins:
       - san.remote.extension.v1
   # The extension (extension/, in this package). It talks BrowserService to
   # the hub, and serves RemoteService and ExtensionService over
-  # chrome.runtime ports; the site services (Threads, X, Facebook, Vidara, Medium,
-  # LinkedIn, TikTok, ChatGPT, Gemini, Grok, Claude, YouTube, Telegram, Instagram,
-  # Shopee, Google Maps, Google Trends)
-  # stay on the Go side.
+  # chrome.runtime ports. The site services (X, Threads and the others) are
+  # not in this package: they are San Remote Apps, with protos of their own
+  # (golang/apps/san_remote_apps in the san_knowledge repo).
   - local: protoc-gen-es
     out: extension/src/gen
     opt: target=ts
-    exclude_types:
-      - san.remote.threads.v1
-      - san.remote.x.v1
-      - san.remote.facebook.v1
-      - san.remote.vidara.v1
-      - san.remote.medium.v1
-      - san.remote.linkedin.v1
-      - san.remote.tiktok.v1
-      - san.remote.chatgpt.v1
-      - san.remote.gemini.v1
-      - san.remote.grok.v1
-      - san.remote.claude.v1
-      - san.remote.youtube.v1
-      - san.remote.telegram.v1
-      - san.remote.instagram.v1
-      - san.remote.shopee.v1
-      - san.remote.gmaps.v1
-      - san.remote.trends.v1

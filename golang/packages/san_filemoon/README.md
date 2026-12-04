@@ -3,7 +3,7 @@
 Reads and downloads Filemoon videos (filemoon.org, and the older
 filemoon.sx/.to/.in/.nl/.wf/.art/.link and kerapoxy.cc embeds) from Go code
 over plain HTTP, without a browser. Its only dependency is the shared HLS
-parser `github.com/wargasipil/san_remote/hls`.
+parser `github.com/wargasipil/san_hls`.
 
 ```
 require github.com/wargasipil/san_filemoon v0.0.0-00010101000000-000000000000

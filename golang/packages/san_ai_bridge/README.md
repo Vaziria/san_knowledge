@@ -2,7 +2,7 @@
 
 An OpenAI-compatible chat API whose answers come from the browser chats in
 San's Chrome: ChatGPT, Gemini, Claude (claude.ai) and Grok (grok.com),
-reached through a running `san_remote api`. Any OpenAI client (Hermes, the
+reached through a running `san_remote_apps api`. Any OpenAI client (Hermes, the
 openai SDKs, curl) can then use those chats as a model.
 Go package `github.com/wargasipil/san_ai_bridge`, with a CLI
 `san_ai_bridge serve`.
@@ -13,7 +13,7 @@ chat. See [docs/design.md](docs/design.md) for the decisions.
 
 ## Run it
 
-Needs `san_remote serve` (Chrome attached) and `san_remote api` running.
+Needs `san_remote serve` (Chrome attached) and `san_remote_apps api` running.
 
 ```sh
 bash build.sh                       # vet, test, bin/san_ai_bridge.exe and bin/san_ai_bridge
@@ -27,7 +27,7 @@ bin/san_ai_bridge.exe sessions      # the kept chats it remembers, as JSON
 | Flag | Default | What |
 |---|---|---|
 | `--listen` | `127.0.0.1:7481` | host:port. Anything but loopback lets others on the network use the browser accounts: it logs a warning. 7480 is the tower's OpenAI API step, 7476/7477/7478 San Remote serve, the tower, San Remote api. |
-| `--remote` | `http://127.0.0.1:7478` | the san_remote api |
+| `--remote` | `http://127.0.0.1:7478` | the san_remote_apps api |
 | `--browser` | the only one attached | the attached browser's name or id |
 | `--key` | none | API key every request must bring as `Authorization: Bearer <key>` (or `SAN_AI_BRIDGE_KEY`) |
 | `--timeout` | `10m` | how long a request may wait for its answer (504 after) |
@@ -71,7 +71,7 @@ base URL with one of the four models.
 - Errors in OpenAI's shape, `{"error": {"message", "type", "param",
   "code"}}`: 400 a bad body, 401 the key, 403 `refused` (the browser or
   site refuses: not signed in, a dialog waiting for San), 404 an unknown
-  path or model, 405 a wrong method, 503 the san_remote api or the browser
+  path or model, 405 a wrong method, 503 the san_remote_apps api or the browser
   not there, 504 no answer within `--timeout`, 500 anything else.
 
 ## Kept chats (sessions)

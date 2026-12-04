@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/wargasipil/san_remote/hls"
+	hls "github.com/wargasipil/san_hls"
 )
 
 // stream is the media playlist a download saves.

@@ -9,9 +9,9 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/wargasipil/san_remote"
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/vidara/v1/vidarav1connect"
+	"github.com/wargasipil/san_remote_apps"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1/vidarav1connect"
 )
 
 // remoteFake is San Remote's VidaraService on 127.0.0.1: it records each
@@ -56,7 +56,7 @@ func newRemote(t *testing.T) (*remoteFake, *Client) {
 	srv.Config.Handler = h
 	srv.Start()
 	t.Cleanup(srv.Close)
-	return f, New(WithRemote(san_remote.NewClient(srv.URL, san_remote.WithBrowser("Chrome"))))
+	return f, New(WithRemote(san_remote_apps.NewClient(srv.URL, san_remote_apps.WithBrowser("Chrome"))))
 }
 
 // Each browser call goes to San Remote's VidaraService in the client's
@@ -81,7 +81,7 @@ func TestRemote(t *testing.T) {
 	if err != nil || *d != (Downloaded{Path: "D:/out/test.mp4", Title: "test", Code: sampleCode, Stream: "1280x720, 3.0 Mbps", Bytes: 42}) {
 		t.Errorf("Download %+v %v", d, err)
 	}
-	if _, err := v.Download(ctx, "refused", "D:/out"); !errors.Is(err, san_remote.ErrRefused) {
+	if _, err := v.Download(ctx, "refused", "D:/out"); !errors.Is(err, san_remote_apps.ErrRefused) {
 		t.Errorf("refused: %v", err)
 	}
 	for _, b := range f.browsers {

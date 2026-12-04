@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
 )
 
 // The browser part: thin typed results over San Remote's VidaraService
 // (the user, 2026-11-29: "if San vidara need browser it's okay use San
-// remote as dependency"). Each call goes to the san_remote api given with
+// remote as dependency"). Each call goes to the san_remote_apps api given with
 // WithRemote, in the browser that client names (san_remote.WithBrowser);
 // its errors are San Remote's (errors.Is with san_remote.ErrRefused,
 // ErrNotThere, ...). Without WithRemote each returns ErrNoRemote.

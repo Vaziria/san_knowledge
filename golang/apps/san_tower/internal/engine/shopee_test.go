@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	shopeev1 "github.com/wargasipil/san_remote/gen/san/remote/shopee/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/shopee/v1/shopeev1connect"
+	shopeev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/shopee/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/shopee/v1/shopeev1connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"
@@ -38,7 +38,7 @@ func TestShopeeID(t *testing.T) {
 	}
 }
 
-// fakeShopee is san_remote api's ShopeeService: it keeps the requests, and
+// fakeShopee is san_remote_apps api's ShopeeService: it keeps the requests, and
 // refuses to bump product 1 as Seller Centre's cooldown does.
 type fakeShopee struct {
 	shopeev1connect.UnimplementedShopeeServiceHandler
@@ -90,7 +90,7 @@ func (f *fakeShopee) BoostProduct(_ context.Context, req *connect.Request[shopee
 	}), nil
 }
 
-// shopeeEnv serves f as san_remote api, at connection 1, which picks the
+// shopeeEnv serves f as san_remote_apps api, at connection 1, which picks the
 // browser "toko".
 func shopeeEnv(t *testing.T, f *fakeShopee) Env {
 	t.Helper()

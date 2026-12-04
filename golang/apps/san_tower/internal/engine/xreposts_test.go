@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/wargasipil/san_tower/gen/san/tower/v1"

@@ -13,26 +13,26 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1/chatgptv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/claude/v1/claudev1connect"
-	facebookv1 "github.com/wargasipil/san_remote/gen/san/remote/facebook/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/facebook/v1/facebookv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/gemini/v1/geminiv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/gmaps/v1/gmapsv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/grok/v1/grokv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/instagram/v1/instagramv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/linkedin/v1/linkedinv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/medium/v1/mediumv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/shopee/v1/shopeev1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/telegram/v1/telegramv1connect"
-	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/threads/v1/threadsv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/tiktok/v1/tiktokv1connect"
-	vidarav1 "github.com/wargasipil/san_remote/gen/san/remote/vidara/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/vidara/v1/vidarav1connect"
-	xv1 "github.com/wargasipil/san_remote/gen/san/remote/x/v1"
-	"github.com/wargasipil/san_remote/gen/san/remote/x/v1/xv1connect"
-	"github.com/wargasipil/san_remote/gen/san/remote/youtube/v1/youtubev1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1/chatgptv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1/claudev1connect"
+	facebookv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/facebook/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/facebook/v1/facebookv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1/geminiv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/gmaps/v1/gmapsv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1/grokv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/instagram/v1/instagramv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/linkedin/v1/linkedinv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/medium/v1/mediumv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/shopee/v1/shopeev1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/telegram/v1/telegramv1connect"
+	threadsv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/threads/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/threads/v1/threadsv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/tiktok/v1/tiktokv1connect"
+	vidarav1 "github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/vidara/v1/vidarav1connect"
+	xv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/x/v1/xv1connect"
+	"github.com/wargasipil/san_remote_apps/gen/san/remote/youtube/v1/youtubev1connect"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -44,7 +44,7 @@ import (
 
 // The san_remote steps post, upload and read on the user's Threads, X,
 // Facebook and Vidara (and Medium, LinkedIn, TikTok, Instagram and ChatGPT:
-// sites.go) through `san_remote api`, at the URL of the connection
+// sites.go) through `san_remote_apps api`, at the URL of the connection
 // they name (a san_remote connection). Posts are only scheduled (the user's
 // choice, 2026-10-24): At is a time, picked or linked (Now, Datetime
 // Operation), or a delay from the run linked as text ("+1d"). Instagram is
@@ -696,7 +696,7 @@ func (c *call) postOf(text string, required bool) (post, error) {
 	return post{plain: s}, nil
 }
 
-// remoteClients are `san_remote api`'s services at one connection's URL.
+// remoteClients are `san_remote_apps api`'s services at one connection's URL.
 type remoteClients struct {
 	threads   threadsv1connect.ThreadsServiceClient
 	x         xv1connect.XServiceClient
@@ -863,7 +863,7 @@ func remoteErr(err error) error {
 	var ce *connect.Error
 	if errors.As(err, &ce) {
 		if ce.Code() == connect.CodeUnavailable && ce.Message() == "" {
-			return fmt.Errorf("san_remote api does not answer: %v", err)
+			return fmt.Errorf("san_remote_apps api does not answer: %v", err)
 		}
 		return errors.New(ce.Message())
 	}

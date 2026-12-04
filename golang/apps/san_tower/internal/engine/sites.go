@@ -10,15 +10,15 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	chatgptv1 "github.com/wargasipil/san_remote/gen/san/remote/chatgpt/v1"
-	claudev1 "github.com/wargasipil/san_remote/gen/san/remote/claude/v1"
-	geminiv1 "github.com/wargasipil/san_remote/gen/san/remote/gemini/v1"
-	grokv1 "github.com/wargasipil/san_remote/gen/san/remote/grok/v1"
-	instagramv1 "github.com/wargasipil/san_remote/gen/san/remote/instagram/v1"
-	linkedinv1 "github.com/wargasipil/san_remote/gen/san/remote/linkedin/v1"
-	mediumv1 "github.com/wargasipil/san_remote/gen/san/remote/medium/v1"
-	tiktokv1 "github.com/wargasipil/san_remote/gen/san/remote/tiktok/v1"
-	youtubev1 "github.com/wargasipil/san_remote/gen/san/remote/youtube/v1"
+	chatgptv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/chatgpt/v1"
+	claudev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/claude/v1"
+	geminiv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/gemini/v1"
+	grokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/grok/v1"
+	instagramv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/instagram/v1"
+	linkedinv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/linkedin/v1"
+	mediumv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/medium/v1"
+	tiktokv1 "github.com/wargasipil/san_remote_apps/gen/san/remote/tiktok/v1"
+	youtubev1 "github.com/wargasipil/san_remote_apps/gen/san/remote/youtube/v1"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -29,7 +29,7 @@ import (
 // The san_remote steps for Medium, LinkedIn, TikTok and ChatGPT (the user,
 // 2026-10-25: "make san_medium, san_linkedin, san_tiktok have browser remote
 // version in san_remote and have node in tower", then "san_gpt too"). Like
-// the others they go through `san_remote api` at a San Remote connection.
+// the others they go through `san_remote_apps api` at a San Remote connection.
 // Articles become drafts, and are scheduled only when At is given; a TikTok
 // video is only scheduled. YouTube (the user, 2026-10-26, Shorts too) is
 // scheduled, or without At saved as Private. ChatGPT asks in a Temporary chat (the user's
@@ -484,7 +484,7 @@ func (c *call) wait() (time.Duration, error) {
 	return wait, nil
 }
 
-// absolute is a file input that must be an absolute path: `san_remote api`
+// absolute is a file input that must be an absolute path: `san_remote_apps api`
 // may run in another folder than the tower.
 func (c *call) absolute(input, what string) (string, error) {
 	path := strings.TrimSpace(c.text(input))

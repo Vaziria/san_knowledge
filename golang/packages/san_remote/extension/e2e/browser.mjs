@@ -1,5 +1,5 @@
 // The browser half of the worker-services end-to-end test
-// (golang/apps/san_remote/e2e/worker_test.go, which starts this script):
+// (golang/packages/san_remote/e2e/worker_test.go, which starts this script):
 // Playwright's Chromium with a TEST build of the extension loaded, in a
 // throwaway profile. The test build must point at the test's own server
 // (VITE_DEFAULT_SERVER), never at San Remote on 7476.

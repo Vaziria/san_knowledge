@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/wargasipil/san_remote/hls"
+	hls "github.com/wargasipil/san_hls"
 )
 
 // Metadata is what Metadata found of a video; a zero number or "" is not

@@ -11,7 +11,7 @@ import { FormDialog, FormField, toast } from '../ui';
 const every = 3000;
 
 // BrowserRemoteServer is the Browser Remote Server page: the San Remote
-// server (golang/apps/san_remote) the tower can run, for when nothing else
+// server (golang/apps/san_remote_apps) the tower can run, for when nothing else
 // runs it on this machine (BrowserRemoteService). The switch starts or stops
 // it; while on, it starts with the tower. It shows the URI to paste in the
 // San Remote extension's Server field, the one a San Remote connection
@@ -220,7 +220,7 @@ function Status({ remote }: { remote: BrowserRemote }) {
       {outside && (
         <Text textStyle="sm">
           On this machine, outside the tower: san_remote serve {remote.serverElsewhere ? 'runs' : 'does not run'}
-          , san_remote api {remote.apiElsewhere ? 'runs' : 'does not run'}.
+          , san_remote_apps api {remote.apiElsewhere ? 'runs' : 'does not run'}.
           {!remote.apiElsewhere && ' Without the api, the Threads, X, Facebook and Vidara steps fail.'}
           {!remote.serverElsewhere && ' Without serve, no browser can attach.'}
         </Text>

@@ -10,37 +10,30 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/wargasipil/san_remote"
-	mediumv1 "github.com/wargasipil/san_remote/gen/san/remote/medium/v1"
-	threadsv1 "github.com/wargasipil/san_remote/gen/san/remote/threads/v1"
+	remotev1 "github.com/wargasipil/san_remote/gen/san/remote/v1"
 	workertestv1 "github.com/wargasipil/san_remote/gen/san/remote/workertest/v1"
 	"github.com/wargasipil/san_remote/gen/san/remote/workertest/v1/workertestv1connect"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// Schedule a Threads post through the Chrome attached to san_remote, and
-// tell a refusal from a failure. (Compiled, not run: it needs a browser.)
+// Run JavaScript in the active tab of the Chrome attached to the hub, and
+// tell "nothing to talk to" from a failure. (Compiled, not run: it needs a
+// browser.)
 func ExampleNewClient() {
 	ctx := context.Background()
-	sr := san_remote.NewClient("http://127.0.0.1:7478", san_remote.WithBrowser("Chrome"), san_remote.WithTimeout(5*time.Minute))
+	// "" is DefaultHubURL, http://127.0.0.1:7476 (`san_remote serve`).
+	sr := san_remote.NewClient("", san_remote.WithBrowser("Chrome"), san_remote.WithTimeout(time.Minute))
 
-	_, err := sr.Threads().SchedulePost(ctx, &threadsv1.SchedulePostRequest{
-		Markdown: "Hello from Go",
-		At:       timestamppb.New(time.Now().Add(24 * time.Hour)),
-	})
+	res, err := sr.Remote().Exec(ctx, &remotev1.ExecRequest{Code: "return document.title"})
 	switch {
-	case errors.Is(err, san_remote.ErrNotSignedIn):
-		log.Print("sign in to Threads in that Chrome")
+	case errors.Is(err, san_remote.ErrUnavailable):
+		log.Print("start san_remote serve, and check the extension is attached")
 	case errors.Is(err, san_remote.ErrRefused):
 		log.Printf("refused: %s", san_remote.Reason(err))
 	case err != nil:
 		log.Fatal(err)
+	default:
+		log.Print(res.GetResultJson())
 	}
-
-	scheduled, err := sr.Medium().ListScheduled(ctx, &mediumv1.ListScheduledRequest{})
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Print(len(scheduled.GetStories()))
 }
 
 // Call a worker service, a Connect service the San Remote extension serves

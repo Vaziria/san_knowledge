@@ -41,7 +41,7 @@ type BrowserRemote struct {
 	Browsers []*AttachedBrowser `protobuf:"bytes,7,rep,name=browsers,proto3" json:"browsers,omitempty"`
 	// When it does not run in the tower: whether a san_remote run outside it
 	// answers at server_uri (`san_remote serve`) and at api_uri
-	// (`san_remote api`).
+	// (`san_remote_apps api`).
 	ServerElsewhere bool `protobuf:"varint,8,opt,name=server_elsewhere,json=serverElsewhere,proto3" json:"server_elsewhere,omitempty"`
 	ApiElsewhere    bool `protobuf:"varint,9,opt,name=api_elsewhere,json=apiElsewhere,proto3" json:"api_elsewhere,omitempty"`
 	// network: it listens on every network, not only on this computer

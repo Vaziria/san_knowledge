@@ -3,7 +3,7 @@
 Go package for LuluStream (lulustream.com, luluvdo.com, lulu.st,
 lplaygo.com ...) videos: `github.com/wargasipil/san_lulustream`. Plain HTTP
 only, no browser and no San Remote. Its one dependency is the shared HLS
-parser `github.com/wargasipil/san_remote/hls`.
+parser `github.com/wargasipil/san_hls`.
 
 - **Metadata**: title, thumbnail, the HLS playlist's link (and when its
   token expires), size, frame rate, bit rate, codecs, length, segments, and

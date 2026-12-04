@@ -7,7 +7,7 @@ require (
 	github.com/urfave/cli/v3 v3.14.0
 )
 
-require github.com/wargasipil/san_remote v0.0.0 // indirect
+require github.com/wargasipil/san_remote v0.1.0 // indirect
 
 require (
 	github.com/wargasipil/san_remote_apps v0.0.0

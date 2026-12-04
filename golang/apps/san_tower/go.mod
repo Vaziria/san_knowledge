@@ -14,7 +14,7 @@ require (
 	github.com/wargasipil/san_exness v0.0.0
 	github.com/wargasipil/san_message v0.0.0
 	github.com/wargasipil/san_moviemov v0.0.0
-	github.com/wargasipil/san_remote v0.0.0
+	github.com/wargasipil/san_remote v0.1.0
 	github.com/wargasipil/san_research v0.0.0
 	github.com/wargasipil/san_vidara v0.0.0
 	github.com/yuin/goldmark v1.8.6

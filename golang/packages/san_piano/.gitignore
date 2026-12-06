@@ -1,1 +1,4 @@
 bin/
+server/dist/*
+!server/dist/.gitkeep
+web/node_modules/

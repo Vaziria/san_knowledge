@@ -1,0 +1,656 @@
+:root {
+  --bg: #f4f1ea;
+  --panel: #fffdf8;
+  --ink: #23201b;
+  --muted: #7a7266;
+  --line: #e2dccf;
+  --accent: #c0392b;
+  --green: #2f9e44;
+  --blue: #1c7ed6;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+select,
+input,
+a.button {
+  font: inherit;
+}
+
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  background: var(--ink);
+  color: #f4f1ea;
+}
+
+header h1 {
+  font-size: 18px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.device {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.device i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e03131;
+}
+
+.device.on i {
+  background: #51cf66;
+  box-shadow: 0 0 6px #51cf66;
+}
+
+.pill {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #fab005;
+  color: var(--ink);
+}
+
+.dir {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.banner {
+  padding: 8px 16px;
+  background: #fff3bf;
+  border-bottom: 1px solid #f0d878;
+  font-size: 14px;
+}
+
+.banner.error {
+  background: #ffe3e3;
+  border-color: #ffa8a8;
+  cursor: pointer;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+aside {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+aside .search {
+  margin: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+aside ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+aside li {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+aside li:hover {
+  background: #f6f1e6;
+}
+
+aside li.selected {
+  background: #efe6d2;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+aside li.take b {
+  color: var(--accent);
+}
+
+aside li small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+aside li.none {
+  color: var(--muted);
+  cursor: default;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  font-size: 13px;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.toolbar,
+.docbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 14px;
+}
+
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+.toolbar input[type='number'] {
+  width: 64px;
+}
+
+.toolbar select,
+.toolbar input[type='number'],
+.docbar input {
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: white;
+  color: var(--ink);
+}
+
+.toolbar .sep {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+
+button,
+.docbar a {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+button:hover:not(:disabled),
+.docbar a:hover {
+  border-color: #b9ad97;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.record {
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 96px;
+}
+
+button.record.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+button.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+
+button.danger {
+  color: var(--accent);
+}
+
+.docbar .name {
+  min-width: 220px;
+  font-weight: 600;
+}
+
+.docbar .meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.docbar.recording {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: blink 1s infinite;
+  vertical-align: -1px;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.paper {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+  padding: 16px;
+}
+
+.score {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 200px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.countin-big {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 160px;
+  font-weight: 700;
+  color: var(--accent);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.empty {
+  max-width: 560px;
+  margin: 60px auto;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.keyboard {
+  position: relative;
+  height: 78px;
+  display: flex;
+  background: #222;
+  padding: 0 2px 3px;
+  flex-shrink: 0;
+}
+
+.keyboard .white {
+  flex: 1;
+  background: #fffef9;
+  border-right: 1px solid #bbb;
+  border-radius: 0 0 3px 3px;
+  position: relative;
+}
+
+.keyboard .white span {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 8px;
+  color: #999;
+}
+
+.keyboard .black {
+  position: absolute;
+  top: 0;
+  height: 60%;
+  background: #1b1b1b;
+  border-radius: 0 0 2px 2px;
+  z-index: 1;
+}
+
+.keyboard .down {
+  background: var(--blue) !important;
+}
+
+.keyboard .playing {
+  background: var(--green) !important;
+}
+
+/* Editing */
+
+.editbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #f9f6ef;
+  font-size: 13px;
+}
+
+.editbar .label {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.editbar .group,
+.views {
+  display: inline-flex;
+}
+
+.editbar .group button,
+.views button {
+  border-radius: 0;
+  margin-left: -1px;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+
+.editbar .group button:first-child,
+.views button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.editbar .group button:last-child,
+.views button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.editbar button.active,
+.views button.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+
+.editbar .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.editbar .hint {
+  color: var(--muted);
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: #e7f5ff;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.score.editable {
+  cursor: pointer;
+}
+
+.score .sel,
+.score .sel path,
+.score .sel * {
+  fill: var(--blue) !important;
+  stroke: var(--blue) !important;
+}
+
+/* Not angka */
+
+.angka {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 24px 28px 32px;
+  font-family: 'Times New Roman', Georgia, serif;
+}
+
+.angka h2 {
+  text-align: center;
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+.angka-head {
+  display: flex;
+  gap: 22px;
+  font-size: 17px;
+  margin-bottom: 18px;
+}
+
+.angka-bars {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 26px;
+}
+
+.angka-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 10px;
+  border-right: 1.5px solid var(--ink);
+}
+
+.angka-bar.last {
+  border-right: 4px double var(--ink);
+}
+
+.angka-bar .bar-no {
+  position: absolute;
+  top: -14px;
+  left: 2px;
+  font-size: 10px;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+}
+
+.angka-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.angka .beat {
+  width: 2.7em;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 5px;
+}
+
+.angka .beat .cells {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  padding-bottom: 3px;
+}
+
+.angka .beat.sub2 .cells {
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.angka .beat.sub4 .cells {
+  border-bottom: 4.5px double var(--ink);
+}
+
+.angka .cell {
+  display: flex;
+  justify-content: center;
+  min-width: 0.7em;
+}
+
+.angka .chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.angka .num {
+  position: relative;
+  font-size: 20px;
+  display: inline-block;
+  padding: 0 1px;
+}
+
+.angka .beat.sub4 .num {
+  font-size: 17px;
+}
+
+.angka .num.hold {
+  font-weight: 700;
+}
+
+.angka .num.up::after,
+.angka .num.down::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  border-top: 1.5px solid var(--ink);
+}
+
+.angka .num.up::after {
+  transform: rotate(-60deg);
+}
+
+.angka .num.down::after {
+  transform: rotate(60deg);
+}
+
+.angka .dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.angka .dots.hi {
+  top: -5px;
+}
+
+.angka .dots.lo {
+  bottom: -6px;
+}
+
+/* Printing: only the print area, on A4 */
+
+.print-area {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 794px; /* A4 at 96 dpi: OSMD lays its pages out at this width */
+  background: white;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  :root,
+  html,
+  body {
+    background: white !important;
+  }
+
+  .app {
+    display: none !important;
+  }
+
+  .print-area {
+    position: static;
+    width: 210mm;
+  }
+
+  /* OSMD draws each A4 page as an SVG in its own div, 794 x 1123 px: one
+     sheet each, with nothing (an inline SVG's line gap, the cursor) spilling
+     onto a blank one. */
+  .print-area .print-score > div {
+    height: 297mm;
+    overflow: hidden;
+    break-after: page;
+  }
+
+  .print-area .print-score > div:last-of-type {
+    break-after: auto;
+  }
+
+  .print-area .print-score svg {
+    display: block;
+  }
+
+  .print-area .print-score img {
+    display: none;
+  }
+
+  .print-area .angka {
+    border: none;
+    padding: 14mm 14mm;
+  }
+
+  .print-area .angka-bar {
+    break-inside: avoid;
+  }
+}

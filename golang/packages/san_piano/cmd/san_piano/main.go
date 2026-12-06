@@ -1,5 +1,7 @@
-// Command san_piano shows what is played on a MIDI piano or keyboard.
+// Command san_piano shows what is played on a MIDI piano or keyboard, and
+// writes it as a score on a web page.
 //
+//	san_piano serve                   the page: play, see the score, save, play it again
 //	san_piano debug                   show what is pressed on the first MIDI input
 //	san_piano debug -device 1         on input 1
 //	san_piano debug -device piano     on the first input whose name has "piano"
@@ -9,6 +11,9 @@
 // debug prints a line for every key pressed or released, pedal, control and
 // button, with the raw MIDI bytes, until Ctrl+C. Status lines, starting with
 // "==", go to stderr and are not saved.
+//
+// serve runs the page on http://127.0.0.1:7490 and opens it; songs are saved
+// in D:/music/san_piano (-dir changes it).
 package main
 
 import (
@@ -39,6 +44,7 @@ func main() {
 }
 
 const usage = `usage:
+  san_piano serve [-listen <host:port>] [-dir <folder>]   the page that writes what you play as a score
   san_piano debug [-device <number | name>] [-f <file>]   show what is pressed on the piano
   san_piano device list                                   list the MIDI inputs`
 
@@ -48,6 +54,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	switch args[0] {
+	case "serve":
+		return runServe(ctx, args[1:], stdout, stderr)
 	case "debug":
 		return runDebug(ctx, args[1:], stdout, stderr)
 	case "device":

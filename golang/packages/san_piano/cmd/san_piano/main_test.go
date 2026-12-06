@@ -35,6 +35,8 @@ func TestCommandErrors(t *testing.T) {
 		{"devices"},
 		{"-device", "1"},
 		{"debug", "extra"},
+		{"serve", "extra"},
+		{"serve", "-nope"},
 	} {
 		var stdout, stderr bytes.Buffer
 		err := run(context.Background(), args, &stdout, &stderr)

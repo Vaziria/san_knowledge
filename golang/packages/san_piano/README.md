@@ -1,17 +1,45 @@
 # san_piano
 
 Read what is played on a MIDI piano or keyboard from Go: every key pressed
-and released, with its note name and velocity, and the pedals.
+and released, with its note name and velocity, and the pedals. On top of it,
+**San Piano**, a web page that writes what you play as a score (partitur)
+while you play, saves it, and plays it back.
 
 Module `github.com/wargasipil/san_piano`, Go 1.26, standard library only, no
 cgo. Windows only for now: it uses WinMM (`winmm.dll`), which the Windows MIDI
 Services of Windows 11 still serve, so USB instruments work as plugged in. On
 other systems `Devices` and `Open` return `ErrUnsupported`.
 
-## The tool
+## San Piano: play, see the score, save, play it again
 
 ```powershell
-pwsh build.ps1                      # vet, test, build bin/san_piano.exe
+bash build.sh                       # or pwsh build.ps1: the page, vet, test, bin/san_piano.exe
+bin\san_piano.exe serve             # opens http://127.0.0.1:7490
+```
+
+Set the tempo, press **● Record** (or Space), wait for the one-bar count-in
+and play. The score appears as you play: right hand on the treble staff, left
+hand on the bass staff, snapped to the metronome's beats. Stop, name it, save.
+Songs are kept in `D:/music/san_piano` as the take (`.json`), a MIDI file
+(`.mid`) and a MusicXML score (`.musicxml`, which MuseScore opens). **▶ Play**
+plays a song back with a grand piano sound while a cursor follows the score.
+Click a note to fix it by hand (MuseScore-style keys, or from the piano), read
+the song as **not angka**, **Print / PDF** either view, and download `.mid`,
+`.musicxml` or `.mxl`.
+
+The guide, with how it works, its limits and troubleshooting:
+[docs/serve.md](docs/serve.md).
+
+| Path | What it is |
+| --- | --- |
+| `score/` | the take, snapped to a grid (or as edited by hand) and written on a grand staff; MusicXML, `.mxl` and MIDI writers; the MusicXML 4.0 schemas in `testdata/schema` |
+| `server/` | the page's server: the piano, recording, the songs folder, the API, the embedded page |
+| `web/` | the page (React, Vite, OpenSheetMusicDisplay): editing (`src/edit.ts`), not angka (`src/angka.ts`), printing; built into `server/dist` |
+| `cmd/san_piano/` | the `serve`, `debug` and `device list` commands |
+
+## The other commands
+
+```powershell
 bin\san_piano.exe device list       # 0  General MIDI
 bin\san_piano.exe debug             # show what is pressed on the first input
 bin\san_piano.exe debug -device 1   # or pick it by number, or part of the name

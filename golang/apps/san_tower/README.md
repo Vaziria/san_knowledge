@@ -15,7 +15,8 @@ http://127.0.0.1:7477:
   Chat step (see Chat below);
 - KnowledgeService: the knowledge, each with a storage of its own, in
   folders (see Knowledge below);
-- the San Message broker ([golang/packages/san_message](../../packages/san_message/README.md))
+- the San Message broker ([golang/packages/san_message](../../packages/san_message/README.md),
+  a submodule of the repository wargasipil/san_message since 2026-12-08)
   with its MessageService, so apps publish and subscribe at the tower's
   address: embedded in the tower, or a separate `san_message server` at a
   URI, on this machine or another, whose calls the tower passes on (see

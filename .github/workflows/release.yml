@@ -16,11 +16,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      # The browser bridge is a submodule (wargasipil/san_remote, public):
-      # the tower is built on it and the extension is in it. Only it: the
+      # The browser bridge (wargasipil/san_remote) and the San Message broker
+      # (wargasipil/san_message) are submodules, both public: the tower is
+      # built on them and the extension is in the bridge. Only those two: the
       # other submodules are not needed here.
-      - name: Check out the San Remote bridge
-        run: git submodule update --init golang/packages/san_remote
+      - name: Check out the San Remote bridge and San Message
+        run: git submodule update --init golang/packages/san_remote golang/packages/san_message
       - uses: actions/setup-go@v5
         with:
           go-version-file: golang/apps/san_tower/go.mod

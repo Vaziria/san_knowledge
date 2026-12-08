@@ -22,3 +22,6 @@
 [submodule "golang/packages/san_remote"]
 	path = golang/packages/san_remote
 	url = https://github.com/wargasipil/san_remote.git
+[submodule "golang/packages/san_message"]
+	path = golang/packages/san_message
+	url = https://github.com/wargasipil/san_message.git

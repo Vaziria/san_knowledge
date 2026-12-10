@@ -18,6 +18,11 @@ golang/packages/san_knowledge/internal/ownview/dist/*
 # graphify's code graph: rebuilt from the code with `graphify update .`
 graphify-out/
 
+# Video projects (scripts, compositions, recordings, renders): kept on disk
+# only. Removed from git and from its history on 2026-12-10; the old history
+# is in D:/wargasipil/backups/san_knowledge-before-videos-rewrite.bundle
+videos/
+
 # Chrome profiles of the san_* tools (golang/packages/san_profile_manager):
 # signed-in sessions, never committed
 browser_profiles/*

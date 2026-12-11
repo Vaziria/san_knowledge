@@ -440,7 +440,7 @@ func TestFollowCommand(t *testing.T) {
 	for _, want := range []string{
 		"→ following run " + id + " on pdc@" + pc.addr + ": piano, service-worker",
 		"✗ piano: exit 1 (40s)",
-		"✗ 1 of 2 suites failed on pdc@" + pc.addr + ": piano (report: e2e_report/" + id + ")",
+		"✗ 1 of 2 suites failed on pdc@" + pc.addr + ": piano (report: .san/e2e_report/" + id + ")",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

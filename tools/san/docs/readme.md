@@ -29,7 +29,7 @@ sequenceDiagram
     participant D as docker there
     S->>S: read development.yaml, list the suites' files (git ls-files)
     alt type local, or --local
-        S->>S: each suite's script with Git Bash, report in e2e_report/run/
+        S->>S: each suite's script with Git Bash, report in .san/e2e_report/run/
     else type ssh
         S->>P: SSH login (password), docker info, within 10 s
         Note over S,P: unreachable - one line, exit 69, nothing ran
@@ -42,7 +42,7 @@ sequenceDiagram
         P->>D: docker run sk-e2e-run, inner.sh: each suite in turn
         S->>P: poll run.log every 2 s until the exit file appears
         S->>P: tar of run.log and report/
-        S->>S: e2e_report/run/, the verdict line
+        S->>S: .san/e2e_report/run/, the verdict line
     end
 ```
 
@@ -175,7 +175,7 @@ make there (`node_modules`, `bin/`, `dist/`) are never in the list and stay.
   follows it any more (this machine's `san` was stopped or killed, or the
   connection gave up): it reads the run's `info.json`, prints its `run.log`
   from the start until the exit file appears, fetches the report into
-  `e2e_report/<run>/` and gives the same verdict and exit code as `run`. Its
+  `.san/e2e_report/<run>/` and gives the same verdict and exit code as `run`. Its
   Ctrl+C only detaches; the run goes on. `run` prints the command with the
   run id right after starting, and so do a lost connection and a detach. A
   run that waits on warehouse_revamp's lock can wait for a whole warehouse
@@ -183,8 +183,10 @@ make there (`node_modules`, `bin/`, `dist/`) are never in the list and stay.
 
 ## Report.
 
-Both places write the same report, `e2e_report/<run>/` at the repo root
-(gitignored): `summary.md` (one row per suite), `result.json`,
+Both places write the same report, `.san/e2e_report/<run>/` at the repo root
+(gitignored; under the hidden `.san/` so `knowledge sync`, which reads every
+`.md` outside hidden folders, never takes a report's `summary.md` into the
+graph): `summary.md` (one row per suite), `result.json`,
 `report/<suite>.log` and `.exit`, plus `run.log` (and `build.log` /
 `verify.log` when they exist) for a run on the PC. The suites' scripts are in
 `suites/` for a local run, in the run folder on the PC otherwise.
@@ -309,6 +311,7 @@ refuses a tag that exists.
 | poll of `run.log` | every 2 s |
 | suites per run on the PC | 60 min |
 | runs kept on the PC | 10 |
+| a run's report | `.san/e2e_report/<run>/` |
 | a release's clean checkout | `<user cache>/san_knowledge/release/<tag>`, removed after |
 | a release's files | `.san/release/<tag>/` (gitignored, hidden from knowledge sync) |
 | `gh` | `gh` on PATH, or `$SAN_GH` |

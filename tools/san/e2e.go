@@ -16,9 +16,10 @@ import (
 	"time"
 )
 
-// reportDir is where a run's report lands here: e2e_report/<run>/ at the
-// repo root (gitignored), whether the suites ran here or on the e2e PC.
-const reportDir = "e2e_report"
+// reportDir is where a run's report lands here: .san/e2e_report/<run>/ at
+// the repo root (gitignored), whether the suites ran here or on the e2e PC.
+// Under the hidden .san/, so knowledge sync never reads its summary.md.
+const reportDir = ".san/e2e_report"
 
 // suiteCap bounds all the suites of one run on the e2e PC.
 const suiteCap = 60 * time.Minute
@@ -483,7 +484,7 @@ func runRemote(ctx context.Context, root string, cfg devConfig, ss []suite, id s
 	return fetchReport(r, root, p, runDir, id, ss, out), jobExit, nil
 }
 
-// fetchReport brings run.log and report/ back into e2e_report/<run>/ and
+// fetchReport brings run.log and report/ back into .san/e2e_report/<run>/ and
 // reads the suites' results from it.
 func fetchReport(r *remote, root string, p sshPlace, runDir, id string, ss []suite, out io.Writer) []suiteResult {
 	dir := filepath.Join(root, reportDir, id)

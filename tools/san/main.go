@@ -76,7 +76,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 					},
 					{
 						Name:      "run",
-						Usage:     "run the suites (all, or the ones named); the report lands in e2e_report/<run>/",
+						Usage:     "run the suites (all, or the ones named); the report lands in .san/e2e_report/<run>/",
 						ArgsUsage: "[suite ...]",
 						Flags: []cli.Flag{
 							&cli.BoolFlag{Name: "local", Usage: "run here this time, whatever development.yaml says"},

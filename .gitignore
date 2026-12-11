@@ -25,9 +25,9 @@ graphify-out/
 videos/
 
 # bin/san (tools/san): this machine's settings, with the e2e PC's password
-# (copy development.example.yaml), the e2e reports, and the e2e PC's host key
+# (copy development.example.yaml), and .san/: the e2e reports, the e2e PC's
+# host key and release builds (a hidden folder, so knowledge sync skips it)
 development.yaml
-e2e_report/
 .san/
 
 # Chrome profiles of the san_* tools (golang/packages/san_profile_manager):

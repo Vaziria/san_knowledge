@@ -226,3 +226,11 @@ func TestLocalRun(t *testing.T) {
 		t.Fatalf("%d %q", code, out)
 	}
 }
+
+// Reports sit under a hidden folder: knowledge sync reads every .md outside
+// hidden folders, and a report's summary.md must not land in the graph.
+func TestReportsAreUnderAHiddenFolder(t *testing.T) {
+	if top := strings.Split(reportDir, "/")[0]; !strings.HasPrefix(top, ".") {
+		t.Fatalf("reports go to %s, under %s, which knowledge sync reads", reportDir, top)
+	}
+}

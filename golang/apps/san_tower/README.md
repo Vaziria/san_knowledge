@@ -61,18 +61,20 @@ The broker's CLI works against the tower too:
 
 ## Release
 
-Pushing a version tag releases the tower and the San Remote extension
-(the user, 2026-10-25; `.github/workflows/release.yml`):
+A release is made on this computer with the repo tool `bin/san` (the user,
+2026-12-11; design in `tools/san/docs/readme.md`, "Release"):
 
 ```powershell
-git tag v1.0.0; git push origin v1.0.0
+bin\san.exe release v1.10.0             # build GitHub's main in a clean checkout, package, check, tag here
+bin\san.exe release v1.10.0 --publish   # push the tag, make the GitHub release, check it is the latest
 ```
 
-A Windows job runs `build.ps1` with `SAN_TOWER_VERSION` set to the tag (the
-binaries' `--version`; `build.sh` takes it too, and a local build without it
-is stamped with the date), so the UI is built and the tower vetted and
-tested, then builds the extension. A Linux job packages them and makes the
-GitHub release of the tag, with:
+It does what `.github/workflows/release.yml` did on a pushed tag (the user,
+2026-10-25), which now starts by hand only: `build.ps1` with
+`SAN_TOWER_VERSION` set to the tag (the binaries' `--version`; `build.sh`
+takes it too, and a local build without it is stamped with the date), so the
+UI is built and the tower vetted and tested, then the extension's build, then
+the GitHub release of the tag, with:
 - `san_tower-<tag>-windows-amd64.zip`: `san_tower.exe`, `start.bat`, the
   extension and `README.txt`, the setup for whoever gets it
   (`release/` holds both files);
@@ -81,12 +83,13 @@ GitHub release of the tag, with:
   Raspberry Pi (2026-10-26);
 - `san_remote_extension-<tag>.zip`: the extension alone.
 
-The extension's manifest gets the tag's version (v1.2.3-rc1 is 1.2.3, its
+The extension's manifest gets the tag's version (v1.2.3 is 1.2.3, its
 `version_name` the whole tag). Since 2026-10-25 the workflow's jobs do not
-start (the GitHub account is locked over billing), so a release is built
-the same way on this computer (`SAN_TOWER_VERSION=<tag>` build.ps1, the
-extension's `npm run build`), packaged as the workflow does, and published
-with `gh release create`.
+start (the GitHub account is locked over billing): v1.7.0 and v1.8.0 were
+built and uploaded by hand, and v1.9.0 has no files. `san_tower update`
+installs GitHub's latest release, so a release without its files stops every
+tower from updating; `san release --publish` checks that the latest has all
+four.
 
 ## Updating
 

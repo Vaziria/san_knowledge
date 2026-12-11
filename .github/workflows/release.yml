@@ -1,14 +1,23 @@
-# Release San Tower and the San Remote extension when a version tag (v1.0.0)
-# is pushed: the tower's build.ps1 builds the UI, vets and tests the tower and
-# builds its Windows and Linux binaries, stamped with the tag; the extension
-# is built from golang/packages/san_remote/extension (the bridge's submodule).
-# A GitHub release of the tag then gets a Windows bundle (the tower, start.bat,
-# the extension, README), a Linux bundle and the extension alone.
+# Release San Tower and the San Remote extension for a version tag (v1.0.0)
+# that is already pushed: the tower's build.ps1 builds the UI, vets and tests
+# the tower and builds its Windows and Linux binaries, stamped with the tag;
+# the extension is built from golang/packages/san_remote/extension (the
+# bridge's submodule). A GitHub release of the tag then gets a Windows bundle
+# (the tower, start.bat, the extension, README), a Linux bundle and the
+# extension alone.
+#
+# Started by hand only (Actions > Release San Tower > Run workflow), since
+# 2026-12-11: the account's jobs do not start (billing), so releases are made
+# on a computer with `bin/san release <tag>` (tools/san), which packages the
+# same files under the same names. Pushing a tag starts nothing.
 name: Release San Tower
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The version tag to release (v1.2.3), already pushed
+        required: true
 
 jobs:
   build:
@@ -16,6 +25,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       # The browser bridge (wargasipil/san_remote) and the San Message broker
       # (wargasipil/san_message) are submodules, both public: the tower is
       # built on them and the extension is in the bridge. Only those two: the
@@ -40,7 +51,7 @@ jobs:
       - name: Build the tower (UI, vet, test, binaries)
         shell: pwsh
         env:
-          SAN_TOWER_VERSION: ${{ github.ref_name }}
+          SAN_TOWER_VERSION: ${{ inputs.tag }}
         run: ./golang/apps/san_tower/build.ps1
       - name: Build the extension
         working-directory: golang/packages/san_remote/extension
@@ -67,13 +78,15 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           name: build
           path: build
       - name: Package
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           tower=build/apps/san_tower/bin
@@ -104,7 +117,7 @@ jobs:
           ls -l out
       - name: Release
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<EOF

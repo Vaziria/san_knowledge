@@ -263,13 +263,15 @@ func runServe(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	update.Clean(exe)
 	ln, err := listen(cmd.String("listen"), cmd.Bool("lan"))
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	// What an update left: the tower that restarted into this one may still
+	// be exiting from it (Windows).
+	go update.CleanSoon(ctx, exe, 500*time.Millisecond, time.Minute)
 	restarting := false
 	restart := func() {
 		restarting = true

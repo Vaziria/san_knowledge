@@ -103,7 +103,9 @@ san_tower runs here and says it is that tag (`--version`), then puts the
 files in place: README.txt, start.bat and the extension's folder (whole,
 through a `.old`), then the binary last (Linux: renamed over it; Windows,
 where a running file can be renamed but not overwritten: the old one to
-`san_tower.exe.old`, removed when the tower next starts). A local build
+`san_tower.exe.old`, which the new tower removes once the old one has
+exited: it tries every half second for a minute after it starts, and the
+next start removes it otherwise). A local build
 (stamped with the date, not a version) is not updated without `--force`,
 which also installs the same version again. `--check` only says whether a
 newer release is out.

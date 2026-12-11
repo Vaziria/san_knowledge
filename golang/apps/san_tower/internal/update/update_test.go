@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestVersions(t *testing.T) {
@@ -178,5 +180,85 @@ func TestInstallVerifyFails(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(exe); string(b) != "old binary" {
 		t.Errorf("the binary was replaced: %q", b)
+	}
+}
+
+// oldTower writes an updated tower's folder: the new binary and the old one
+// beside it, held open as the tower that restarted from it, still exiting,
+// holds it. Windows only: elsewhere a file in use can be removed.
+func oldTower(t *testing.T) (exe, old string, running *os.File) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows keeps a file in use from being removed")
+	}
+	dir := t.TempDir()
+	exe = filepath.Join(dir, "san_tower.exe")
+	old = exe + ".old"
+	os.WriteFile(exe, []byte("new binary"), 0o755)
+	os.WriteFile(old, []byte("old binary"), 0o755)
+	running, err := os.Open(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { running.Close() })
+	return exe, old, running
+}
+
+// The old binary goes once the tower that ran from it has exited, which is
+// often just after the new tower starts.
+func TestCleanSoonWaitsForTheOldTower(t *testing.T) {
+	exe, old, running := oldTower(t)
+	if left := Clean(exe); len(left) != 1 || left[0] != old {
+		t.Fatalf("Clean while the old tower runs left %v, want [%s]", left, old)
+	}
+	done := make(chan struct{})
+	go func() {
+		CleanSoon(context.Background(), exe, 10*time.Millisecond, 10*time.Second)
+		close(done)
+	}()
+	time.Sleep(100 * time.Millisecond)
+	if _, err := os.Stat(old); err != nil {
+		t.Fatalf("the old binary went while its tower still ran: %v", err)
+	}
+	running.Close() // the old tower has exited
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("CleanSoon goes on after the old tower exited")
+	}
+	if _, err := os.Stat(old); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("%s stayed after the old tower exited (%v)", filepath.Base(old), err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "new binary" {
+		t.Errorf("the new binary is %q", b)
+	}
+}
+
+// It gives up after a while, or when the tower stops, and leaves the old
+// binary to the next start.
+func TestCleanSoonGivesUp(t *testing.T) {
+	exe, old, _ := oldTower(t)
+	stopped, stop := context.WithCancel(context.Background())
+	stop()
+	for _, c := range []struct {
+		name   string
+		ctx    context.Context
+		within time.Duration
+	}{
+		{"after within", context.Background(), 200 * time.Millisecond},
+		{"when the tower stops", stopped, time.Hour},
+	} {
+		done := make(chan struct{})
+		go func() {
+			CleanSoon(c.ctx, exe, 10*time.Millisecond, c.within)
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+			t.Fatalf("%s: CleanSoon did not give up", c.name)
+		}
+		if _, err := os.Stat(old); err != nil {
+			t.Errorf("%s: the old binary went while its tower ran: %v", c.name, err)
+		}
 	}
 }

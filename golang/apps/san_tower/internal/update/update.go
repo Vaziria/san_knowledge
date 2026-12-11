@@ -285,11 +285,31 @@ func replace(from, to string) error {
 }
 
 // Clean removes what an update left beside exe: the old binary, which ran
-// until the tower restarted (Windows).
-func Clean(exe string) {
+// until the tower restarted (Windows). It returns what it could not remove.
+func Clean(exe string) []string {
 	matches, _ := filepath.Glob(exe + "*.old")
+	var left []string
 	for _, m := range matches {
-		_ = os.Remove(m)
+		if err := os.Remove(m); err != nil && !errors.Is(err, os.ErrNotExist) {
+			left = append(left, m)
+		}
+	}
+	return left
+}
+
+// CleanSoon is Clean when a tower starts. On Windows the tower that
+// restarted into this one runs from exe.old until it has exited, which is
+// often just after this one starts, and a running file cannot be removed:
+// so it tries again every `every` until nothing is left, ctx ends or
+// `within` has passed (the next start removes what is left then).
+func CleanSoon(ctx context.Context, exe string, every, within time.Duration) {
+	deadline := time.Now().Add(within)
+	for len(Clean(exe)) > 0 && time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
 	}
 }
 

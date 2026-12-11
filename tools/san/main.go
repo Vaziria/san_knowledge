@@ -1,7 +1,8 @@
-// Command san is San Knowledge's repo-level tool. Its first job is the heavy
-// browser e2e suites: run them on this machine, or wholly on another PC over
-// SSH, as the gitignored development.yaml at the repo root says. The design
-// is docs/readme.md.
+// Command san is San Knowledge's repo-level tool: the heavy browser e2e
+// suites, run on this machine or wholly on another PC over SSH as the
+// gitignored development.yaml at the repo root says, and San Tower's
+// releases, built and published from this computer. The design is
+// docs/readme.md.
 package main
 
 import (
@@ -38,8 +39,9 @@ func (e *codeError) Error() string {
 	return e.err.Error()
 }
 
-// run is the CLI, returning the exit code: 0 all good, 1 a suite failed or a
-// run stopped, 2 usage or configuration, 69 the e2e PC is unreachable.
+// run is the CLI, returning the exit code: 0 all good, 1 a suite failed, a
+// run stopped or a release failed, 2 usage, configuration or a release that
+// must not start, 69 the e2e PC is unreachable.
 func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	app := &cli.Command{
 		Name:            "san",
@@ -123,6 +125,42 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 					},
 				},
 			}},
+		}, {
+			Name: "release",
+			Usage: "build San Tower and the San Remote extension for a new version tag from GitHub's main, " +
+				"package and check them into .san/release/<tag>/ and tag the commit here; --publish then " +
+				"pushes the tag and makes the GitHub release from those files",
+			ArgsUsage: "<tag>",
+			Flags: []cli.Flag{
+				&cli.BoolFlag{Name: "publish", Usage: "push the tag and make the GitHub release from the files a build left"},
+			},
+			Action: func(ctx context.Context, cmd *cli.Command) error {
+				if cmd.Args().Len() != 1 {
+					return &codeError{code: 2, err: errors.New("release takes one tag, such as v1.10.0")}
+				}
+
+				root, err := findRoot()
+				if err != nil {
+					return &codeError{code: 2, err: err}
+				}
+
+				r, err := newReleaser(root, out)
+				if err != nil {
+					return &codeError{code: 2, err: err}
+				}
+
+				if cmd.Bool("publish") {
+					err = r.publish(ctx, cmd.Args().First())
+				} else {
+					err = r.build(ctx, cmd.Args().First())
+				}
+
+				if err != nil {
+					return &codeError{code: releaseCode(err), err: err}
+				}
+
+				return nil
+			},
 		}},
 	}
 

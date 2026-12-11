@@ -5,7 +5,9 @@
 `san` is San Knowledge's repo-level tool. Its first job is the heavy browser
 e2e suites, which load a machine for minutes: `san test e2e run` runs them on
 this machine, or **wholly on another PC** (the e2e PC) over SSH, as the
-machine's own `development.yaml` at the repo root says.
+machine's own `development.yaml` at the repo root says. Its second is
+[San Tower's releases](#release): `san release <tag>` builds them on this
+computer, since the GitHub account's Actions jobs do not start.
 
 - It is its own Go module (`tools/san/go.mod`); the repo root has no
   `go.mod` or `go.work`, and a root `go.work` would put every other module in
@@ -191,9 +193,9 @@ Both places write the same report, `e2e_report/<run>/` at the repo root
 
 | code | meaning |
 | --- | --- |
-| 0 | every suite passed |
-| 1 | a suite failed, or the run stopped before every suite ran |
-| 2 | usage, or development.yaml cannot be used (or `follow` without `type: ssh`) |
+| 0 | every suite passed; a release built or published |
+| 1 | a suite failed, or the run stopped before every suite ran; a release's build, checks or upload failed |
+| 2 | usage, or development.yaml cannot be used (or `follow` without `type: ssh`); a release that must not start (see [Release](#release)) |
 | 69 | the e2e PC cannot be used (dial, login, host key or docker): nothing ran there or here; `--local` runs here |
 
 The job on the PC exits 3 (docker does not answer), 4 (the files did not
@@ -206,6 +208,91 @@ The PC's key is checked against `~/.ssh/known_hosts` and `.san/known_hosts`
 (gitignored). An unknown host is trusted on first contact and written to
 `.san/known_hosts` with one line saying so; a key that CHANGED is refused
 (exit 69) with the file to fix.
+
+## Release.
+
+San Tower's releases (the tower for Windows, Linux and the Raspberry Pi, with
+the San Remote extension) were made by `.github/workflows/release.yml` on a
+pushed tag. Since 2026-10-25 the account's Actions jobs do not start
+(billing), so v1.7.0 and v1.8.0 were built and uploaded by hand and v1.9.0
+was left with no files, which broke `san_tower update` (it installs GitHub's
+latest release, by the file names below). `san release` does what the
+workflow did, on this computer, in two steps:
+
+```mermaid
+sequenceDiagram
+    participant S as san release
+    participant G as git and gh
+    participant H as GitHub
+    S->>G: gh auth status; fetch main; tags here and there; gh release view
+    Note over S: refuse (exit 2) unless main is GitHub's, the tag is new and newer, no release yet
+    S->>S: clean checkout of GitHub's main (cache folder), san_remote and san_message at their pins
+    S->>S: tower build.ps1 (UI, vet, test, 3 binaries stamped with the tag); extension npm ci + build
+    S->>S: package the 4 files into .san/release/tag/, check them, tag the commit HERE
+    Note over S: --publish, a separate command
+    S->>H: same commit as GitHub's main? files unchanged? then push the tag
+    S->>H: gh release create --verify-tag --latest with the 4 files and notes.md
+    S->>H: read back releases/latest: this tag, 4 files of the right sizes
+```
+
+**`san release <tag>`** (the build):
+
+- Refuses (exit 2), before building anything, when: the tag is not
+  `vN.N.N` (no pre-releases: the updater only installs the latest); `gh` is
+  not logged in; this checkout's `main` is not GitHub's `main` after a fetch
+  (it names how many commits ahead and behind); the tag exists here or on
+  GitHub; it is not newer than every `v` tag (towers only move up); GitHub
+  already has a release of it. It warns when `release.yml` at that commit
+  still starts on a tag push.
+- Builds **GitHub's main in a clean checkout** in the user cache folder
+  (`%LOCALAPPDATA%\san_knowledge\release\<tag>`, outside the repo, removed
+  after), sharing this checkout's objects, with `san_remote` and
+  `san_message` cloned at their pinned commits. Nothing of the working folder
+  goes in (uncommitted edits, an old UI build, `node_modules`), and the
+  tower's own `bin/`, which a running tower may be using, is not touched.
+- Runs the tower's `build.ps1` (`build.sh` off Windows) with
+  `SAN_TOWER_VERSION=<tag>`, then the extension's `npm ci` and `npm run
+  build`. Their output goes to `.san/release/<tag>/build.log`; a failure
+  prints its last 30 lines and exits 1. Ctrl+C stops the whole process tree.
+- Packages the 4 files as `release.yml` does, in Go (so the Linux binaries
+  keep their executable bit without a Linux machine):
+
+  | file | holds |
+  | --- | --- |
+  | `san_tower-<tag>-windows-amd64.zip` | `san_tower/`: `san_tower.exe`, `start.bat` (CRLF), `README.txt`, `san_remote_extension/` |
+  | `san_tower-<tag>-linux-amd64.tar.gz` | `san_tower/`: `san_tower` (0755), `README.txt`, `san_remote_extension/` |
+  | `san_tower-<tag>-linux-arm64.tar.gz` | the same for the Raspberry Pi |
+  | `san_remote_extension-<tag>.zip` | the extension's files at the top |
+
+  `README.txt` and `start.bat` come from `golang/apps/san_tower/release/` as
+  committed. The extension's `manifest.json` gets `version` 1.2.3 and
+  `version_name` v1.2.3, keys in their order (as the workflow's jq).
+- Checks every file before anything is tagged: all entries under
+  `san_tower/`; the binary at its top for the right OS and CPU (`go version
+  -m`), stamped with the tag, built from the commit with **no local changes**
+  (`vcs.revision`, `vcs.modified=false`); the Linux binaries executable;
+  `README.txt` as committed; `start.bat` with CRLF; the manifest's version in
+  both copies of the extension; and the binary for this machine run with
+  `--version`, which must print the tag (what `san_tower update` checks
+  before it installs one). A failed check exits 1 and writes no
+  `release.json`, so `--publish` cannot take the files.
+- Then writes `release.json` (tag, commit, each file's size and SHA-256) and
+  `notes.md` (the workflow's text; add a "What's new" before publishing),
+  makes the annotated tag **here only**, and prints the next command.
+
+**`san release <tag> --publish`** refuses (exit 2) when there is no build of
+the tag, a file's size or checksum changed, the tag here is not at the
+build's commit, GitHub's `main` moved since the build, GitHub has the tag at
+another commit, or a release of it exists. It pushes the tag (no password
+prompt: git uses gh's login), runs `gh release create <tag> <4 files> -R
+Vaziria/san_knowledge --title "San Tower <tag>" --notes-file notes.md
+--verify-tag --latest`, then reads `releases/latest` back: it must be this
+tag with the 4 files at their sizes. When the upload fails after the tag is
+pushed, `--publish` again carries on from the pushed tag (a half-made
+release is deleted first with `gh release delete`).
+
+To build a tag again, delete it here first (`git tag -d <tag>`): the build
+refuses a tag that exists.
 
 ## Defaults.
 
@@ -222,6 +309,9 @@ The PC's key is checked against `~/.ssh/known_hosts` and `.san/known_hosts`
 | poll of `run.log` | every 2 s |
 | suites per run on the PC | 60 min |
 | runs kept on the PC | 10 |
+| a release's clean checkout | `<user cache>/san_knowledge/release/<tag>`, removed after |
+| a release's files | `.san/release/<tag>/` (gitignored, hidden from knowledge sync) |
+| `gh` | `gh` on PATH, or `$SAN_GH` |
 
 ## CLI.
 
@@ -232,6 +322,8 @@ bin/san.exe test e2e run                       # every suite, where development.
 bin/san.exe test e2e run piano service-worker  # some suites (run order stays the table's)
 bin/san.exe test e2e run --local               # here this time, whatever development.yaml says
 bin/san.exe test e2e follow 20261210-165745-desktop-1nspskq   # pick up a run on the e2e PC again (Ctrl+C detaches)
+bin/san.exe release v1.10.0                    # build, package and check San Tower v1.10.0 from GitHub's main; tag it here
+bin/san.exe release v1.10.0 --publish          # push the tag and make the GitHub release from those files
 ```
 
 ## Testing.
@@ -242,6 +334,16 @@ scripts (`bash -n`), the SSH login, host keys, following a log, detaching and
 `follow` picking up a finished run against an SSH server inside the test, and
 local runs with stand-in suites. No test reads the checkout's own
 development.yaml (the test helper refuses to).
+
+The release tests run `san release` against a small repo shaped like this
+one, its "GitHub" a bare repo and `gh` a stand-in (`testdata/fakegh`: auth,
+release view and create with `--verify-tag` against the bare repo, and
+`releases/latest`), with stand-in builds that make real Go binaries for the
+three targets. They cover the build and publish end to end (the archives'
+folders, modes, start.bat's CRLF, the manifest), every refusal, a failed
+build, binaries not stamped or built with local changes, a file changed or
+GitHub's main moved before publishing, a retry after a failed upload, and
+that `release.yml` starts by hand only.
 
 `run.sh` itself is checked against a stand-in e2e PC on this machine's
 docker, `testdata/fakepc`: Ubuntu with sshd and the docker CLI on the host's
@@ -271,6 +373,14 @@ The user, 2026-12-10, one question at a time:
 7. Home: **a repo-level tool, `tools/san`** (`bin/san.exe`), not a package.
 8. **`development.example.yaml` committed**, `development.yaml` gitignored.
 
+Releases, the user, 2026-12-11:
+
+1. First release: **a new v1.10.0 from main**, not v1.9.0's files.
+2. Built from **a clean checkout of the tag** outside the working folder.
+3. The tag: **`san release` makes it**, and pushes it only when publishing.
+4. `release.yml`: **started by hand only** (`workflow_dispatch` with a tag).
+5. Publishing: **two steps**, build and check, then `--publish`.
+
 ## Limitations.
 
 - No suite shows its browser for `headless: false` yet (see above); the X
@@ -279,10 +389,10 @@ The user, 2026-12-10, one question at a time:
   cold starts, clicks 500 ± 5 ms apart, and the notes of a played take) fail
   on a busy machine, with the original `run.mjs` too (checked 2026-12-10:
   they passed here on a quiet machine, and failed here and on the stand-in
-  PC under load). On the e2e PC's first run (2026-12-10) the metronome passed
-  all five, and "stopped take has 11 notes" failed: it reads `.docbar .meta`
-  once right after Stop, and the page still showed the recording hint. Its
-  other checks pass on Linux. Off Windows the page says
+  PC under load). On the e2e PC the metronome passed all five. "stopped take
+  has 11 notes" read `.docbar .meta` once right after Stop and could catch
+  the recording hint; since 2026-12-10 it waits up to 5 s for the count.
+  Its other checks pass on Linux. Off Windows the page says
   "MIDI input is only supported on Windows" instead of "No piano found"
   (`san_piano.ErrUnsupported`), and `run.mjs` expects that there.
 - The PC is assumed linux/amd64 (the Go download in the Dockerfile).

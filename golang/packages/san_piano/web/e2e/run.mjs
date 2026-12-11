@@ -13,7 +13,9 @@
 //
 // It needs a Chromium: CHROME=<path to chrome.exe>, or Playwright's own
 // (npx playwright-core install chromium), or Chrome itself; each run uses a
-// fresh temporary profile, never your own.
+// fresh temporary profile, never your own. Off Windows (`san test e2e` on the
+// e2e PC) it runs bin/san_piano and Playwright's own Chromium. It is always
+// headless: page.pdf() works in headless Chromium only.
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const exe = path.resolve(here, '../../bin/san_piano.exe');
+const exe = path.resolve(here, '../../bin/san_piano' + (process.platform === 'win32' ? '.exe' : ''));
 const BASE = 'http://127.0.0.1:7491';
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'san_piano_e2e-'));
 const SHOT = path.join(DIR, 'shots');
@@ -32,6 +34,7 @@ const SONGS = path.join(DIR, 'songs');
 
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;
+  if (process.platform !== 'win32') return undefined; // Playwright's own
   const pw = path.join(process.env.LOCALAPPDATA ?? '', 'ms-playwright');
   if (fs.existsSync(pw)) {
     for (const d of fs.readdirSync(pw).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse()) {
@@ -89,7 +92,12 @@ try {
 
   await page.goto(BASE);
   await page.waitForSelector('.device');
-  check('device shows no piano', /No piano found/.test(await page.textContent('.device')));
+  // Off Windows there is no MIDI backend (san_piano.ErrUnsupported), so the
+  // page says so instead of looking for a piano.
+  check(
+    'device shows no piano',
+    (process.platform === 'win32' ? /No piano found/ : /only supported on Windows/).test(await page.textContent('.device')),
+  );
   check('test input pill', (await page.locator('.pill').count()) === 1);
 
   // Tempo 120, 4/4.
@@ -138,6 +146,13 @@ try {
   await sleep(300);
   await page.click('button.record.on');
   await page.waitForSelector('text=New take');
+  // The note count replaces the recording hint a moment after Stop: wait for
+  // it (up to 5 s) rather than reading the line once.
+  await page
+    .waitForFunction(() => /notes/.test(document.querySelector('.docbar .meta')?.textContent ?? ''), null, {
+      timeout: 5000,
+    })
+    .catch(() => {});
   const meta = await page.textContent('.docbar .meta');
   check('stopped take has 11 notes', /11 notes/.test(meta), meta);
   await page.screenshot({ path: path.join(SHOT, '1-take.png') });

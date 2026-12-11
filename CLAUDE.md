@@ -40,6 +40,15 @@ bin\knowledge.exe brain --help                # brains (docs/brain.md): remember
 bin\knowledge.exe exam generate --plan        # the exam brains are scored on: plan | generate | show | drop | freeze | score
 ```
 
+**Repo tool `bin/san`** (`tools/san`, its own Go module; design in `tools/san/docs/readme.md`). Build with `pwsh tools/san/build.ps1` (vet + test + `bin/san.exe` and `bin/san`). It runs the heavy browser e2e suites (piano, remote-worker, service-worker) here or wholly on the e2e PC over SSH, as the gitignored `development.yaml` at the repo root says (copy `development.example.yaml`; it holds the PC's password: never print, copy or commit it). Runs on that PC share warehouse_revamp's lock, so they can wait half an hour or more for its e2e runs: ask before starting one there, and never start one under a time limit. Reports land in `e2e_report/<run>/` (gitignored).
+
+```powershell
+bin\san.exe test e2e list                     # the suites, and where a run goes
+bin\san.exe test e2e run --dry-run           # where, and what would be sent; runs nothing
+bin\san.exe test e2e run [suite ...] [--local]
+bin\san.exe test e2e follow <run>            # pick up a run on the e2e PC again; Ctrl+C detaches
+```
+
 ## Architecture
 
 ```

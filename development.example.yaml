@@ -1,0 +1,22 @@
+# This machine's development settings. Copy this file to development.yaml at
+# the repo root and fill it in; development.yaml is gitignored (it holds the
+# e2e PC's password) and is read by bin/san (tools/san/docs/readme.md).
+# No development.yaml at all: every e2e suite runs on this machine.
+
+e2e_test:
+  # ssh: `san test e2e run` runs the suites wholly on the e2e PC below.
+  # local: they run here. --local runs here once, whatever this says.
+  type: ssh
+  # false: the browsers show on the screen of the machine that runs them
+  # (the e2e PC's desktop for ssh). Only suites that support it show.
+  headless: true
+
+  ssh:
+    host: 192.168.1.100
+    user: pdc
+    # Read only for the SSH login; never printed. Fill it in.
+    password: ""
+    # port: 22
+    # display: ":0"              # the PC's X display, for headless: false
+    # dir: san_knowledge_e2e     # San Knowledge's folder in that user's home
+    # shared_lock: warehouse_revamp_e2e/run.lock   # the flock every e2e run there holds

@@ -1,5 +1,6 @@
 # Build output (rebuild with golang/packages/san_knowledge/build.sh or build.ps1)
 bin/knowledge
+bin/san
 bin/*.exe
 bin/*.exe~
 # Knowledge UI: built into the binary from golang/packages/san_knowledge/ui by the build scripts
@@ -22,6 +23,12 @@ graphify-out/
 # only. Removed from git and from its history on 2026-12-10; the old history
 # is in D:/wargasipil/backups/san_knowledge-before-videos-rewrite.bundle
 videos/
+
+# bin/san (tools/san): this machine's settings, with the e2e PC's password
+# (copy development.example.yaml), the e2e reports, and the e2e PC's host key
+development.yaml
+e2e_report/
+.san/
 
 # Chrome profiles of the san_* tools (golang/packages/san_profile_manager):
 # signed-in sessions, never committed

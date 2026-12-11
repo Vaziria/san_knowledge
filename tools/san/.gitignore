@@ -1,0 +1,3 @@
+# go build in this folder (build.ps1 builds into the repo root's bin/)
+/san
+/san.exe

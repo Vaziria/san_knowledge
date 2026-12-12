@@ -25,3 +25,6 @@
 [submodule "golang/packages/san_message"]
 	path = golang/packages/san_message
 	url = https://github.com/wargasipil/san_message.git
+[submodule "typescripts/san_ui_kit"]
+	path = typescripts/san_ui_kit
+	url = https://github.com/wargasipil/san_ui_kit.git

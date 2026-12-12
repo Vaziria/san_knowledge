@@ -53,3 +53,6 @@ sandbox/
 
 # Local agent credentials
 .env.agent
+
+# Hermes Kanban: each card on the san-knowledge board works in its own git worktree here
+.worktrees/

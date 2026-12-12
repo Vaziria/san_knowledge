@@ -255,17 +255,15 @@ graph              public face of internal/kb for other modules (the tower's Kno
 
 ## Tasks
 
-`tasks/` is a queue of work shared by every session, one spec per markdown file. The user either gives a task directly or writes it there, and whichever session is free takes the next one, so no session sits waiting for another.
+Shared work lives on the Hermes Kanban board **`san-knowledge`** (San Knowledge), not in a folder (the user, 2026-12-12: "It's replace flow in folder task and make easier to track and view"). The user watches it in the Hermes dashboard or Desktop app (Kanban tab) and adds cards there or by asking a session. `tasks/done/` keeps the finished tasks of the old folder queue as history; don't add new files under `tasks/`.
 
-- When you finish your work, or when asked to do the tasks, take tasks one after another until no `.md` file is left directly in `tasks/`.
-- Take them in name order (the user can number them). Skip a file changed in the last minute: the user may still be writing it.
-- Look in `tasks/doing/` first. If a task touches the same code as one another session is doing, take a different one first. A line `After: <file name>` means: only once that task is in `tasks/done/`.
-- **Take** a task by moving it into `tasks/doing/` with `mv`: if the move fails, another session took it. Add `Taken: <date time>` at its end.
-- **Done:** move it to `tasks/done/` with a `## Done` section at its end: what changed, how it was checked, anything left for the user. Work in `typescripts/animation` also brings its areas' state files in `typescripts/animation/docs/states/`, and their `index.md`, up to date first (rules.md, Project rule 8).
-- **Needs the user:** move it to `tasks/blocked/` with a `## Question` section at its end, and go on with the next. The user answers in the file and moves it back to `tasks/`.
-- If every task left waits on one that another session is doing, check again every few minutes rather than stopping.
-- `tasks/backlog/` parks tasks that aren't ready: don't take them; the user moves one to `tasks/` when it is. A `Labels: a, b` line labels a task. Both show on the view's Board (Backlog / Ready / In progress = doing / Review = blocked / Done), where dragging a card moves its file.
-- The task file is the spec: follow it as you would a figure spec. Commit only if it says so.
+- **A card is the spec:** its title and opening post say what to do; follow it as you would a figure spec. Commit only if it says so.
+- **Columns:** a card without an assignee is parked (the old backlog): nothing runs it. Assigning it to the `default` profile is the go: the gateway's dispatcher starts a worker within about a minute. A card that must wait for another is linked to it (parent -> child) instead of an `After:` line. Don't use Triage: there the dispatcher has the decomposer split the card on its own.
+- **Where a worker works:** the board's project folder is this repo, so each card runs in its own git worktree under `.worktrees/` (ignored by git); the user's working tree, his uncommitted work and a running `dev --watch` are not touched. Bring the result back as a patch or branch the user can review; never copy whole files over the main tree.
+- **Done:** complete the card with a summary: what changed, how it was checked, anything left for the user. Work in `typescripts/animation` also brings its areas' state files in `typescripts/animation/docs/states/`, and their `index.md`, up to date first (rules.md, Project rule 8).
+- **Needs the user:** block the card with the question as a comment, and go on with the next. The user answers in a comment and unblocks it.
+- A finished card's worktree is removed once its result has landed (disk D: is nearly full).
+- CLI for sessions: `hermes kanban --board san-knowledge ls | show <id> | create "<title>" --body-file <f> | assign <id> default | comment <id> "<text>" | block <id> | complete <id>`.
 
 ## Git
 

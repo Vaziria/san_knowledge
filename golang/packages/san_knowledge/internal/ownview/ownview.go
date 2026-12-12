@@ -57,8 +57,6 @@ func Handler(o Options) http.Handler {
 	mux.HandleFunc("POST /api/sync", h.sync)
 	mux.HandleFunc("POST /api/ai", h.ai)
 	mux.HandleFunc("POST /api/fetch", h.fetch)
-	mux.HandleFunc("GET /api/todos", h.todos)
-	mux.HandleFunc("POST /api/todos", h.editTodo)
 	mux.HandleFunc("GET /api/brains", h.brainList)
 	mux.HandleFunc("GET /api/brain/claims", h.brainClaims)
 	mux.HandleFunc("GET /api/brain/runs", h.brainRuns)
@@ -120,8 +118,6 @@ func writeErr(w http.ResponseWriter, err error) {
 		status = http.StatusNotFound
 	case errors.Is(err, kb.ErrLocked):
 		status = http.StatusServiceUnavailable
-	case errors.Is(err, kb.ErrTodoChanged):
-		status = http.StatusConflict // the board is out of date
 	}
 	writeJSON(w, status, map[string]string{"error": err.Error()})
 }
@@ -334,38 +330,6 @@ func (h *api) ai(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"sync": syncRep, "ai": rep})
-}
-
-// todos lists the board's columns, read live from the tracked docs: filtered by
-// ?kind=, ?label= (repeated) and ?q=, and paged per column by ?offset= and
-// ?limit= (?status= for one column).
-func (h *api) todos(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	offset, _ := strconv.Atoi(q.Get("offset"))
-	limit, _ := strconv.Atoi(q.Get("limit"))
-	query := kb.TodoQuery{Status: kb.TodoStatus(q.Get("status")), Kind: q.Get("kind"), Labels: q["label"], Search: q.Get("q"), Offset: offset, Limit: limit}
-	h.do(w, func(s *kb.Store) (any, error) {
-		page, err := s.TodoPage(query)
-		return map[string]any{"statuses": kb.TodoStatuses, "columns": page.Columns, "total": page.Total}, err
-	})
-}
-
-// editTodo writes one board change (move, labels, subtask, check) into the
-// card's markdown file, then syncs so the graph follows the file.
-func (h *api) editTodo(w http.ResponseWriter, r *http.Request) {
-	var e kb.TodoEdit
-	if err := decode(r, &e); err != nil {
-		writeErr(w, err)
-		return
-	}
-	h.do(w, func(s *kb.Store) (any, error) {
-		loc, err := s.EditTodo(e)
-		if err != nil {
-			return nil, err
-		}
-		rep, err := s.Sync()
-		return map[string]any{"loc": loc, "sync": rep}, err
-	})
 }
 
 // fetch saves a web page into docs/external_sources/web and syncs it. The

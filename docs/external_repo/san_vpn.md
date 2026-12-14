@@ -743,6 +743,73 @@ the user runs the real setup and deploy.
 - **Not verified:** Cloud Build itself and the deploy, in a real project.
   The user runs them.
 
+### On demand.
+
+Asked for on 2026-12-14 to make a Cloud Run relay cheap. Members held their
+WebSocket open all day and the service ran with `--no-cpu-throttling`, so the
+relay cost a full instance (about US$45 a month) even when nobody used the
+network. Built uncommitted on 2026-12-14; the README's "Pay only while it is
+used" section is the user guide.
+
+**Decisions (the user, 2026-12-14):**
+
+1. Wake the receiving side by **short poll**: a sleeping member asks the relay
+   every 15 s whether anyone wants it. Not a long poll, because an open
+   request is billed for as long as it is open.
+2. **Per machine, opt-in:** `san_vpn up --idle 5m` (or `--on-demand`), kept in
+   the profile's `node.json`. Off by default.
+3. **`cloudrun deploy --on-demand`**: `--cpu-throttling --min-instances 0`
+   instead of `--no-cpu-throttling`. Always on stays the default. The choice
+   is **remembered** in the relay file's `cloud_run.on_demand` (beside project,
+   region and service), so a later deploy without the flag keeps it;
+   `--on-demand=false` switches back. `serviceMatches` compares the billing,
+   so a switch really redeploys.
+4. Idle time default **5 min**; `up` refuses less than 30 s.
+
+**How it works:**
+
+- Idle means no WireGuard packet through the bind, either way. Keepalive
+  pings, member lists and renewals don't count.
+- Before it sleeps, the member makes one poll while still connected. A relay
+  without the poll endpoint (404) or one that does not recognise the member
+  keeps it connected; it warns once and asks again after the next idle period,
+  so it never reconnects in a loop.
+- Asleep: the relay connection is closed, WireGuard keeps every peer. A packet
+  to send is queued and wakes the member. A poll every 15 s (`--idle-poll`);
+  backs off to 2 min while the relay is unreachable.
+- Poll: `POST /v1/poll` with the member's key, the time (Unix ms, within 2
+  min) and an HMAC under the node/relay X25519 secret. The answer carries
+  `wanted` and an HMAC proof. A stranger, a bad MAC and a stale time get the
+  same "not wanted" with random bytes as proof. No Cloud Storage access per
+  poll.
+- Wanted: set in `forward()` when a member's frame is for another member with
+  no session; cleared when that member connects; expires after 2 min.
+- A member that wakes sends `resume` with its old connection id, and the relay
+  honours it for the id the member had when it left. Peers then don't reset
+  WireGuard. Without this, the reset dropped the very handshake that woke the
+  member.
+- The member list gains `asleep` (no connection, polled within three of its
+  poll intervals, 45 s to 30 min). `status` shows this machine asleep or
+  awake with its last traffic, and peers as online, asleep or offline.
+
+**Verified (2026-12-14), on Windows, all in process:**
+
+- Relay: poll auth (a bad MAC, another key's MAC, an unknown key, a stale or
+  future time all answer like a member's "not wanted"); wanted set, cleared on
+  connect, expiring; asleep shown and dropped; a woken member keeps its id.
+- End to end on the netstack harness: idle -> asleep with renewals every 250
+  ms in between; own traffic wakes it and TCP goes through; a peer's TCP to a
+  sleeping member wakes it through a poll (first round trip 5.2 s, the next
+  immediate); an old relay without the poll endpoint keeps the member
+  connected with one warning and one poll per idle period; an always-on member
+  never polls.
+- `cloudrun deploy --on-demand` against the fake gcloud: dry run prints the
+  flags and records nothing; the deploy records on demand; a deploy without
+  the flag changes nothing; setup keeps it; `--on-demand=false` redeploys
+  with `--no-cpu-throttling`. `serviceMatches` table for the billing.
+- **Not verified:** a real Cloud Run service with request-based billing, its
+  cold start on wake, and the bill.
+
 ## Profiles.
 
 `san_vpn profile` switches a member between the networks it joined, such as

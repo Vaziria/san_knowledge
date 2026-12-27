@@ -26,6 +26,11 @@ moviemov:
   email: admin@example.com
   password: change-me
 
+# How often the videos uploaded to Vidara but not posted on MovieMov yet (thumbnail not
+# ready, or the post failed) are checked, in the background beside the sitemap passes
+# (CRAWLER_PENDING_EVERY).
+pending_every: 3m
+
 
 # X: an ASCII clip of each new video, posted on X before its MovieMov post
 # (CRAWLER_X_<NAME>, e.g. CRAWLER_X_ENABLED, CRAWLER_X_CAPTION). Off until enabled is true

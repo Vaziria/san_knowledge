@@ -32,7 +32,15 @@ type CrawlerConfig struct {
 
 	// X is the ASCII clip posted on X before the MovieMov post (XStep).
 	X XConfig `yaml:"x"`
+
+	// PendingEvery is how often the uploaded videos not posted yet are checked (and posted
+	// once Vidara's thumbnail is there), in their own goroutine beside the sitemap passes.
+	PendingEvery time.Duration `env:"PENDING_EVERY" yaml:"pending_every"`
 }
+
+// DefaultPendingEvery is the pending check's default interval (the user, 2026-12-27: "check
+// every 3 minute").
+const DefaultPendingEvery = 3 * time.Minute
 
 // MovieMovConfig is the new site's admin API and an admin's login (CRAWLER_MOVIEMOV_*, or
 // moviemov: in crawler.yaml). Email and Password are secrets: keep them in the environment
@@ -160,7 +168,8 @@ func NewCrawlerConfig() (*CrawlerConfig, error) {
 		MovieMov: MovieMovConfig{
 			Base: mm.DefaultBase,
 		},
-		X: DefaultXConfig(),
+		X:            DefaultXConfig(),
+		PendingEvery: DefaultPendingEvery,
 	}
 
 	err := san_config.NewConfiguration(&cfg,
@@ -170,6 +179,10 @@ func NewCrawlerConfig() (*CrawlerConfig, error) {
 	if err != nil {
 		// cfg is partially written on error: unusable.
 		return nil, err
+	}
+
+	if cfg.PendingEvery <= 0 {
+		return nil, fmt.Errorf("pending_every %s: give a positive interval, e.g. 3m", cfg.PendingEvery)
 	}
 
 	err = cfg.X.finish(cfg.IndexDir, cfg.BaseVideos)

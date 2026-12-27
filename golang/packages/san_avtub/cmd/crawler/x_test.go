@@ -140,14 +140,54 @@ type harness struct {
 	db      *san_btree.Index[string, *san_avtub.Resource]
 	xdb     *san_btree.Index[string, *san_avtub.XPost]
 	xs      *XStep
+	c       *crawler
 	ev      *events
 	x       *fakeXService
 	clipper *fakeClipper
-	run     func() error
 
-	uploadErr  error // returned by the uploader once
-	movieErr   error // returned by the MovieMov poster once
-	movieCalls int
+	uploadErr error // returned by the uploader once
+
+	// mu guards what follows: the pending check runs in its own goroutine.
+	mu          sync.Mutex
+	movieErr    error // returned by the MovieMov poster once
+	movieCalls  int
+	movies      map[string]int // MovieMov posts per title
+	thumbWait   int            // checks a video's thumbnail is not ready for
+	thumbChecks map[string]int
+	movieDelay  time.Duration // how long a MovieMov post takes
+	busy        int           // thumbnail checks and MovieMov posts running now
+	maxBusy     int           // the most seen at once
+}
+
+// enter and leave count a thumbnail check or MovieMov post running.
+func (h *harness) enter() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.busy++
+	h.maxBusy = max(h.maxBusy, h.busy)
+}
+
+func (h *harness) leave() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.busy--
+}
+
+// movieCount is how many times title was posted on MovieMov.
+func (h *harness) movieCount(title string) int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.movies[title]
+}
+
+// run is one pass, then one pending check unless the pass failed: what the crawler does
+// between two passes.
+func (h *harness) run() error {
+	ctx := context.Background()
+	if err := h.c.pass(ctx); err != nil {
+		return err
+	}
+	return h.c.checkPending(ctx)
 }
 
 func newHarness(t *testing.T, mod func(c *XConfig), titles ...string) *harness {
@@ -211,15 +251,40 @@ func newHarness(t *testing.T, mod func(c *XConfig), titles ...string) *harness {
 		res.LocalPath = ""
 		return nil
 	}
+	h.movies, h.thumbChecks = map[string]int{}, map[string]int{}
 	thumbnail := func(ctx context.Context, res *san_avtub.Resource) (bool, error) {
+		h.enter()
+		defer h.leave()
+
+		h.mu.Lock()
+		n := h.thumbChecks[res.ID]
+		h.thumbChecks[res.ID]++
+		wait := h.thumbWait
+		h.mu.Unlock()
+
+		if n < wait {
+			return false, nil
+		}
 		res.VidaraUploadedThumbnail = "https://img/" + res.ID
 		return true, nil
 	}
 	poster := func(ctx context.Context, res *san_avtub.Resource) error {
+		h.enter()
+		defer h.leave()
+
 		h.ev.add("moviemov", res)
+
+		h.mu.Lock()
 		h.movieCalls++
-		if err := h.movieErr; err != nil {
-			h.movieErr = nil
+		err, delay := h.movieErr, h.movieDelay
+		h.movieErr = nil
+		if err == nil {
+			h.movies[res.Title]++
+		}
+		h.mu.Unlock()
+
+		time.Sleep(delay)
+		if err != nil {
 			return err
 		}
 		res.MovieMovLink = "https://moviemov.id/m/" + res.ID
@@ -227,8 +292,8 @@ func newHarness(t *testing.T, mod func(c *XConfig), titles ...string) *harness {
 	}
 	service := func(ctx context.Context) error { return nil }
 
-	runner := newCrawlRun(cfg, db, download, service, upload, thumbnail, poster, h.xs)
-	h.run = func() error { return runner(context.Background(), nil) }
+	// No pending check of its own (every 0): the tests run it.
+	h.c = newCrawler(cfg, db, download, service, upload, thumbnail, poster, h.xs, 0)
 
 	return h
 }
@@ -476,6 +541,9 @@ func TestXConfig(t *testing.T) {
 	}
 	if cfg.X.On() || len(cfg.X.Styles) != 6 || cfg.X.Lead != 11*time.Minute || cfg.X.IndexDir != "D:/tmp/avtub/data-x" {
 		t.Fatalf("crawler.yaml.example: %+v", cfg.X)
+	}
+	if cfg.PendingEvery != DefaultPendingEvery {
+		t.Fatalf("crawler.yaml.example: pending_every %s, want %s", cfg.PendingEvery, DefaultPendingEvery)
 	}
 	for i, s := range DefaultXStyles() {
 		if cfg.X.Styles[i].String() != s.String() {

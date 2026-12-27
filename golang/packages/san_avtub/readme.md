@@ -9,6 +9,20 @@ State is in a san_btree index at `index_dir`. Settings: `crawler.yaml` (copy
 `crawler.yaml.example`), or `CRAWLER_*` environment variables. `go run ./cmd/crawler
 compact` compacts the index files (the X index's too).
 
+## The pending check
+
+Asked for by San (2026-12-27: "make it check every 3 minute by spawn own goroutine"). A
+sitemap pass can take hours, so the leftovers are not left to the next pass: once San
+Remote is ready, a goroutine checks every `pending_every` (3m, `CRAWLER_PENDING_EVERY`)
+for the clips not posted on X yet and the videos on Vidara but not on MovieMov (thumbnail
+not ready, or the post failed), and posts the ones it can. The pass only handles new
+videos; one already in the index is left to this check.
+
+Both post, so every post (X, the thumbnail check, MovieMov) and the index write after it
+take one lock and read the video from the index first: a video is posted once, and no two
+posts run at once. A failed X post is still tried once per pass (`max_attempts` counts
+passes, not checks).
+
 ## The X step: an ASCII clip on X
 
 Asked for by San (the user, 2026-12-03: "Can it, in san_avtub crawler, after download, crop
@@ -33,8 +47,8 @@ download --> X clip ------> Vidara upload --> X post -----------> thumbnail --> 
    ahead, so the post is scheduled `x.lead` (11 min) ahead, on the next whole minute: the
    nearest time X allows. No X account check is made first (5b).
 3. **A failure never holds up MovieMov.** A failed clip or post is logged and recorded,
-   and the MovieMov post goes on. A failed post keeps its clip; each next run tries it
-   again (before the MovieMov pending pass), up to `x.max_attempts` (3) tries in all.
+   and the MovieMov post goes on. A failed post keeps its clip; the pending check tries it
+   again once per pass, up to `x.max_attempts` (3) tries in all.
 4. **The clip is deleted** once X took the post. A clip whose post was given up after
    `max_attempts` stays in `clip_dir` (delete it, or raise `max_attempts` to try again).
    A video Vidara refuses for its size is skipped as before, and its clip and X state are
@@ -107,5 +121,7 @@ binary, 140), `color-blocks` (color, blocks, 90, bg 0.6). In YAML each is a mapp
 time, the clip handler with a fake converter and with real ffmpeg on a generated video
 (skipped without ffmpeg), the post handler and the run order against a fake San Remote X
 service and a fake old site on 127.0.0.1 (X before MovieMov, an X failure not blocking
-MovieMov, the retry run, giving up, the step off), the config and `crawler.yaml.example`,
+MovieMov, the retry run, giving up, the step off), the pending check (a late thumbnail
+posted without a new pass; the pass and the check together posting each video once, never
+two posts at once: run it with `-race`), the config and `crawler.yaml.example`,
 and the X index next to an index made with today's `Resource`.

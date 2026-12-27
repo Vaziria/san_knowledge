@@ -27,6 +27,8 @@ import (
 // recorded there, and never holds up the MovieMov post; the next run tries the post again
 // until MaxAttempts. Off (every method a no-op, no clip made, no index opened) while x.enabled
 // is false or x.caption is empty (the user, 2026-12-03: "4 I'll set later in config").
+//
+// Post and NewRun share tried, a plain map: the crawler calls them only under crawler.mu.
 type XStep struct {
 	db          *san_btree.Index[string, *san_avtub.XPost] // nil when off
 	clip        san_avtub.XClipHandler

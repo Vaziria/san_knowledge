@@ -28,3 +28,7 @@
 [submodule "typescripts/san_ui_kit"]
 	path = typescripts/san_ui_kit
 	url = https://github.com/wargasipil/san_ui_kit.git
+[submodule "projects/justmart"]
+	path = projects/justmart
+	url = https://github.com/wargasipil/justmart.git
+	branch = main

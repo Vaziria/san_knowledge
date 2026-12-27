@@ -71,7 +71,7 @@ func TestMetadataMediaAndMP4(t *testing.T) {
 }
 
 // A link on another of Byse's hosts is asked there when Home's API does
-// not answer; Home's 404 is final.
+// not answer or says 404 (Home may not know a video its mirror has).
 func TestMetadataOrigin(t *testing.T) {
 	f, c := newFake(t, 2, 1000)
 	m, err := c.Metadata(context.Background(), "https://filemoon.sx/e/"+originCode)
@@ -82,8 +82,19 @@ func TestMetadataOrigin(t *testing.T) {
 		t.Errorf("Metadata = %+v", m)
 	}
 	f.reset()
+	m, err = c.Metadata(context.Background(), "https://filemoon.sx/e/"+fallbackCod)
+	if err != nil {
+		t.Fatalf("home 404, origin has it: %v", err)
+	}
+	if m.API != "https://filemoon.sx/api/videos/"+fallbackCod ||
+		!slices.Equal(f.apiCalls(), []string{"bysekoze.com " + fallbackCod, "filemoon.sx " + fallbackCod}) {
+		t.Errorf("fallback: API %s, calls %v", m.API, f.apiCalls())
+	}
+	f.reset()
+	// Gone on both: Home's 404 is the error kept.
 	if _, err := c.Metadata(context.Background(), "https://filemoon.sx/e/"+goneCode); !errors.Is(err, ErrNotFound) ||
-		!slices.Equal(f.apiCalls(), []string{"bysekoze.com " + goneCode}) {
+		!strings.Contains(err.Error(), "bysekoze.com") ||
+		!slices.Equal(f.apiCalls(), []string{"bysekoze.com " + goneCode, "filemoon.sx " + goneCode}) {
 		t.Errorf("gone: %v, %v", err, f.apiCalls())
 	}
 	if _, err := c.Metadata(context.Background(), originCode); !errors.Is(err, ErrUnreachable) || !strings.Contains(err.Error(), `503 Service Unavailable "upstream unavailable"`) {

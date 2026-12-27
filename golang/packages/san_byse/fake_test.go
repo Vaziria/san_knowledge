@@ -34,6 +34,7 @@ const (
 	cryptCode   = "encrypted001"
 	goneCode    = "gonevideo001"
 	originCode  = "originonly01"
+	fallbackCod = "fallback0001" // Home says 404, the link's own host has it
 	cdn         = "edge2-waw-sprintcdn.r66nv9ed.com"
 )
 
@@ -168,7 +169,7 @@ func (f *fake) apiAnswer(code string) (int, map[string]any) {
 	}
 	master := "https://" + cdn + "/hls2/01/12633/" + code + "_x/master.m3u8" + token
 	switch code {
-	case sampleCode, originCode:
+	case sampleCode, originCode, fallbackCod:
 		base["playback"] = encrypt(sourcesPayload(hlsSrc(master)), 9)
 	case mediaCode:
 		base["playback"] = encrypt(sourcesPayload(hlsSrc("https://"+cdn+"/hls2/01/12633/"+code+"_x/index-v1-a1.m3u8"+token)), 3)
@@ -216,7 +217,11 @@ func (f *fake) api(w http.ResponseWriter, r *http.Request, host string) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		fmt.Fprint(w, `{"error":"upstream unavailable"}`)
 		return
-	case host == "filemoon.sx" && code != originCode:
+	case host == "bysekoze.com" && code == fallbackCod:
+		w.WriteHeader(http.StatusNotFound)
+		fmt.Fprint(w, `{"error":"resource not found"}`)
+		return
+	case host == "filemoon.sx" && code != originCode && code != fallbackCod:
 		w.WriteHeader(http.StatusForbidden)
 		fmt.Fprint(w, `{"error":"access blocked on this domain"}`)
 		return

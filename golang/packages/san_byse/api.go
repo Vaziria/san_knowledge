@@ -225,11 +225,14 @@ type video struct {
 }
 
 // video reads code's API on Home, or on origin (the link's own site) when
-// Home does not answer.
+// Home does not answer or has no such video (a mirror such as ystream.id
+// may hold videos Home's API says 404 to). When origin fails too, Home's
+// error is kept unless origin's tells more (a video it has but cannot play).
 func (c *Client) video(ctx context.Context, code, origin string) (*video, error) {
 	v, err := c.videoAt(ctx, code, Home)
-	if err != nil && origin != "" && isKind(err, ErrUnreachable) && ctx.Err() == nil {
-		if ov, oerr := c.videoAt(ctx, code, origin); oerr == nil || !isKind(oerr, ErrUnreachable) {
+	if err != nil && origin != "" && (isKind(err, ErrUnreachable) || isKind(err, ErrNotFound)) && ctx.Err() == nil {
+		ov, oerr := c.videoAt(ctx, code, origin)
+		if oerr == nil || !(isKind(oerr, ErrUnreachable) || isKind(oerr, ErrNotFound)) {
 			return ov, oerr
 		}
 	}

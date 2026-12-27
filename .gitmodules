@@ -32,3 +32,6 @@
 	path = projects/justmart
 	url = https://github.com/wargasipil/justmart.git
 	branch = main
+[submodule "projects/trade_harness"]
+	path = projects/trade_harness
+	url = https://github.com/wargasipil/trade_harness.git

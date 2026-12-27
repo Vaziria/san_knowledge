@@ -38,8 +38,10 @@ func NewDefaultEmbedVideoDowloader(
 	progress ProgressHandler,
 ) EmbedVideoDowloader {
 
+	vidaraHandler := NewVidaraHandler(vidara, progress)
 	handlerMap := map[string]EmbedVideoDowloader{
-		"vidara.to":      NewVidaraHandler(vidara, progress),
+		"vidara.to":      vidaraHandler,
+		"vidara.so":      vidaraHandler,
 		"ystream.id":     NewByseHandler(byse, progress),
 		"vstream.id":     NewVidHideHandler(vidhide, progress),
 		"doodstream.com": NewDoodHandler(dood, progress),

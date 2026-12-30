@@ -25,3 +25,6 @@
 [submodule "golang/packages/san_message"]
 	path = golang/packages/san_message
 	url = https://github.com/wargasipil/san_message.git
+[submodule "golang/packages/san_btree"]
+	path = golang/packages/san_btree
+	url = https://github.com/wargasipil/san_btree.git

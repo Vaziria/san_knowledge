@@ -42,6 +42,9 @@ The operator guide is the package
 16. a machine that looks after several relays names each one with a relay
     profile, and the relay commands pick one the way member profiles do
     (asked for 2026-10-10; section "Relay profiles.")
+17. a Windows desktop app (Wails v3 and San UI Kit) in `desktop/`, running
+    the tunnel itself with no service (asked for 2026-12-31; section
+    "Windows app.")
 
 These were decided with the user on 2026-10-07. The steps were: embedded
 WireGuard, full mesh, overlay only, Windows and Linux, then WebSocket instead
@@ -84,6 +87,8 @@ golang/packages/san_vpn/
                    node.go    the device, relay session, reconnects, status
                    e2e_test.go relay + members + WireGuard on gVisor netstack
   internal/devtunnel/         the devtunnel CLI: find, install, JSON calls, supervised `host`
+  internal/member/            brings a membership up and keeps it there (tunnel, firewall rule, names,
+                              node, status.json), for `up`, the service and the desktop app
   internal/setup/  setup.go   Init: sign in, relay, tunnel, anonymous access, port, URL
                    cloudrun.go CloudRunSetup: APIs, bucket, service account, key, image repo, build account;
                                CloudRunDeploy: Cloud Build from source, deploy, URL, check
@@ -96,9 +101,16 @@ golang/packages/san_vpn/
                    osnet_windows.go  Wintun (embedded dll), winipcfg, netsh rule, NRPT rule
                    osnet_linux.go    TUN, netlink address, resolvectl or /etc/hosts
                    wintun/           fetched by the build scripts, git-ignored
-  build.ps1 / build.sh        fetch Wintun (checksum pinned), vet, test, build Windows, Linux and Linux ARM
+  build.ps1 / build.sh        fetch Wintun (checksum pinned), vet, test, build Windows, Linux and Linux ARM;
+                              then the Windows app: vet, test, bindings check, frontend checks, exe
+                              (SAN_VPN_BIN picks the output folder, default bin/)
   .github/workflows/release.yml  on a v* tag: build.sh, the ghcr.io image (for Docker), then a GitHub release
   Dockerfile                  the relay as an image: built from source, on distroless static
+  desktop/                    the Windows app, its own module (section "Windows app.")
+           main.go, vpn.go    the Wails window and the VPN service it binds (Windows only)
+           internal/core/     what the screens call: networks, join, leave, connect, status, settings
+           frontend/          React + San UI Kit screens, generated bindings, a fake backend for tests
+           build/windows/     icon, version info, the requireAdministrator manifest
 ```
 
 ## Releases.
@@ -108,7 +120,9 @@ Pushing a version tag (`git tag -a v0.2.0 -m "san_vpn v0.2.0"`, then
 Actions. It runs `build.sh` with `SAN_VPN_VERSION` set to the tag, so
 `--version` prints the tag; local builds keep the time stamp. The release gets
 `san_vpn-windows-amd64.exe`, `san_vpn-linux-amd64`, `san_vpn-linux-arm64`,
-`san_vpn-linux-arm`, `wintun-LICENSE.txt` and `SHA256SUMS`, with the README's
+`san_vpn-linux-arm`, the Windows app `san_vpn-desktop-windows-amd64.exe`
+(from the first release after 2026-12-31), `wintun-LICENSE.txt` and
+`SHA256SUMS`, with the README's
 install notes and GitHub's generated changelog. Asset names carry no version, so
 `releases/latest/download/san_vpn-linux-amd64` always fetches the newest. A tag
 with a `-` (`v0.2.0-rc1`) becomes a prerelease, which "latest" skips.
@@ -986,6 +1000,78 @@ came up (below).
   - **Not run:**
     - adding the NRPT rule, which needs an administrator terminal
     - systemd-resolved, which needs systemd in a container
+
+## Windows app.
+
+A desktop app for a Windows member, asked for 2026-12-31: what
+`android/app` is on the phone. Decided with the user that day, one question
+at a time:
+
+1. **Framework: Wails v3** (a Go backend and a web frontend; v3.0.0 has been
+   stable since 2026-10-26 and has a system tray). Flutter would have reused
+   the Android screens, but it needs Visual Studio to build for Windows and
+   cannot run the Go core inside the app there (gomobile targets only
+   Android and iOS). Accepted cost: the four screens are written again in
+   React, and the two UIs are kept in step by hand.
+2. **UI: San UI Kit** (`@wargasipil/san-ui-kit`, Chakra UI v3 and React 19,
+   github.com/wargasipil/san_ui_kit). The Android app's look already
+   follows it: the indigo brand and Lucide icons.
+3. **No service by default: the app runs the tunnel itself.** Installing
+   the boot service stays a separate step (`san_vpn service install`), not
+   something the app needs or does on its own. This replaces an earlier
+   choice the same day, that the app would only drive the installed
+   service through `status.json` and the service manager.
+4. **The code lives in `desktop/` of the san_vpn repo**, beside `android/`,
+   as its own Go module (`github.com/wargasipil/san_vpn/desktop`, with
+   `replace github.com/wargasipil/san_vpn => ../`) and the React frontend in
+   `desktop/frontend`. It can import san_vpn's `internal/` packages (a
+   module below the parent's path may; checked with a throwaway module).
+   Wails stays out of san_vpn's own `go.mod`, and `go test ./...` there does
+   not enter `desktop/`. The app ships in san_vpn's releases.
+5. **A normal window**, in the taskbar, with no tray icon.
+6. **The app asks for administrator rights when it opens** (a
+   `requireAdministrator` manifest): one UAC prompt per launch, then the
+   tunnel runs inside the app's process, with live status and no further
+   prompts. Closing the window ends the tunnel. This needs `runUp`'s work
+   (`cmd/san_vpn/main.go`, package main) moved into an `internal/` package
+   that the CLI's `up` and the app both call.
+7. **First version: the Android app's screens plus several networks.**
+   Join (an invite pasted; no camera), Connect (power button, state, own
+   address, relay round trip), Members (online or asleep, address, an
+   `ssh user@name.vpn` line to copy) and Settings (on-demand idle time,
+   names on or off, Leave network, Check for update), and on top of those
+   the profiles the CLI has (section "Profiles."): a picker of this
+   machine's networks, switching the current one, and Join and Leave per
+   network. The Android app has one network, so here the two UIs differ.
+8. **It ships as one portable exe**, `san_vpn-desktop-windows-amd64.exe`, in
+   each san_vpn release beside the CLI and the APK, and in `SHA256SUMS`. No
+   installer. The release job on Ubuntu builds it: Wails documents Windows
+   as a plain Go cross-compile (`CGO_ENABLED=0`), with the manifest and
+   icon embedded through a `.syso` (not tried here yet). It needs only
+   WebView2, which Windows 10 and 11 carry. Check for update opens the
+   release page, as on Android. The exe is unsigned, so UAC names an
+   unknown publisher; a code-signing certificate is a paid choice left for
+   later.
+9. **Two flavours, side by side: the CLI stays.** `san_vpn` (the CLI) keeps
+   every command it has, on every platform, relay included; the desktop
+   app is a second flavour for Windows members, not a replacement, and
+   ships as its own exe. On one machine both use the same memberships
+   (`C:\ProgramData\san_vpn` and its profiles), so a network joined in one
+   shows in the other. One tunnel at a time still holds: the app writes
+   the same `status.json` as `up`, so `up` refuses while the app is
+   connected, and the app refuses while `up` or the service runs.
+
+Built 2026-12-31 in four steps (board `san-knowledge`, cards
+`san_vpn desktop 1/4` to `4/4`): `internal/member` (the tunnel start `up`,
+the service and the app share), `desktop/` (`internal/core`, the Wails
+window, the San UI Kit screens with a fake backend for tests and
+`npm run dev:fake`), and the build scripts and release workflow. Checked:
+vet and tests of both modules (also on Linux, in Docker, where `desktop/`
+tests only `internal/core`: the window is Windows only), 27 frontend tests,
+mutations caught, the CLI's `--help` and join/profile output identical to
+before, and a Linux build of the Windows exe with its `requireAdministrator`
+manifest. Not yet: the app run for real under UAC on a network, and a
+release that carries it.
 
 ## Open question: direct paths.
 

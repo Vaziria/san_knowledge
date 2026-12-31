@@ -192,6 +192,16 @@ binaries do not know these names, so a Pi's first binary is a download.
     `relay profile` commands.
   - A v0.5.0 exe updated itself to it with `san_vpn update`.
   - The package is **still private**: an anonymous token request got 401.
+- **v0.9.0** (2026-12-31): the Windows app (section "Windows app.").
+  - CI built it in 3m59s, the Windows app included, and pushed
+    `ghcr.io/wargasipil/san_vpn:v0.9.0` and `:latest`, sha256:b6b22396….
+  - The downloaded files matched `SHA256SUMS`; the exe printed `san_vpn
+    version v0.9.0`; `san_vpn-desktop-windows-amd64.exe` (13,765,632
+    bytes) carries the `requireAdministrator` manifest and the version.
+  - No APK: the android job skipped, as the signing secrets are not set
+    (v0.8.0's APK was attached by hand the next day). San's pick: v0.9.0
+    stays without one, as nothing changed on Android but the package name;
+    phones stay on v0.8.0 and the next release can carry an APK.
 
 ## Updates.
 
@@ -1070,8 +1080,8 @@ vet and tests of both modules (also on Linux, in Docker, where `desktop/`
 tests only `internal/core`: the window is Windows only), 27 frontend tests,
 mutations caught, the CLI's `--help` and join/profile output identical to
 before, and a Linux build of the Windows exe with its `requireAdministrator`
-manifest. Not yet: the app run for real under UAC on a network, and a
-release that carries it.
+manifest. San ran the app on his PC under UAC the same day: it works
+("its okay"). Released in v0.9.0 the same day.
 
 ## Open question: direct paths.
 

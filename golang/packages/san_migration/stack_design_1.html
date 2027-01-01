@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1400px;height:800px;font-family:'Noto Sans',system-ui,sans-serif;background:#fafafa;color:#18181b;padding:22px 28px}
+h1{font-size:22px;margin-bottom:2px}
+.sub{color:#71717a;font-size:13px;margin-bottom:16px}
+.row{display:flex;gap:22px}
+.panel{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:14px 16px}
+.pt{font-size:13px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:#eef2ff;color:#3730a3}
+.tag.g{background:#ecfdf5;color:#065f46}.tag.o{background:#fff7ed;color:#9a3412}.tag.r{background:#fef2f2;color:#991b1b}
+.mono{font-family:'JetBrains Mono',Consolas,monospace}
+.file{display:flex;flex-direction:column;gap:6px}
+.blk{border:1.5px solid #a5b4fc;border-radius:8px;padding:6px 9px;font-size:12px;background:#eef2ff}
+.blk b{font-size:12.5px}
+.blk small{display:block;color:#52525b;font-size:11px;margin-top:2px}
+.hdr{background:#e0e7ff;border-color:#6366f1}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.slot{border:1.5px solid #a5b4fc;border-radius:6px;padding:4px 5px;font-size:10.5px;background:#fff;text-align:center}
+.slot.top{border-color:#4f46e5;background:#c7d2fe;font-weight:700}
+.slot.gone{border-style:dashed;color:#a1a1aa;background:#fafafa}
+.data{display:flex;gap:4px;flex-wrap:wrap}
+.val{border:1.5px solid #6ee7b7;background:#ecfdf5;border-radius:6px;padding:4px 7px;font-size:10.5px}
+.val.gone{border-style:dashed;border-color:#d4d4d8;background:#fafafa;color:#a1a1aa}
+.free{border:1.5px dashed #d4d4d8;border-radius:6px;padding:4px 7px;font-size:10.5px;color:#a1a1aa;flex:1;text-align:center}
+.steps{display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.st{display:flex;gap:8px;align-items:flex-start}
+.n{flex:none;width:20px;height:20px;border-radius:10px;background:#18181b;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.api{font-size:11.5px;line-height:1.55;background:#18181b;color:#e4e4e7;border-radius:10px;padding:10px 12px}
+.api .k{color:#a5b4fc}.api .c{color:#71717a}
+.arrow{color:#6366f1;font-weight:700}
+ul{padding-left:16px;font-size:12px;line-height:1.5}
+</style></head><body>
+<h1>san_migration · Stack[V] design</h1>
+<div class="sub">san_migration moves DATA from an old system to a new one; the Stack is its first building block: a file-backed stack on mmap (like san_btree). One process owns the files; goroutine-safe inside. San's decisions 1–9 + SM1 answers, as built.</div>
+
+<div class="row">
+ <div class="panel" style="flex:1.35">
+  <div class="pt">On disk: two files from <span class="mono">fname</span> <span class="tag">mmap</span></div>
+  <div class="file">
+   <div class="pt" style="margin:0;font-size:12.5px"><span class="mono">&lt;fname&gt;.stack</span> &nbsp;<span style="color:#71717a;font-weight:400">2 header copies (128 B each) + 16-byte slots from byte 256</span></div>
+   <div style="display:flex;gap:6px">
+    <div class="blk hdr" style="flex:1"><b>Header A</b> <span class="mono" style="font-size:11px">@0 · even seq</span><small>magic SMSK · format ver · V layout/size/shape hash · file id · seq · count · durable · redo fields · CRC32C</small></div>
+    <div class="blk hdr" style="flex:1"><b>Header B</b> <span class="mono" style="font-size:11px">@128 · odd seq</span><small>same fields; each commit writes the copy the last one didn't use; the valid copy with the higher seq wins → a torn header write is survivable</small></div>
+   </div>
+   <div class="slots">
+    <div class="slot">0<br><span class="mono">off·len·crc</span></div>
+    <div class="slot">1<br><span class="mono">off·len·crc</span></div>
+    <div class="slot">2<br><span class="mono">off·len·crc</span></div>
+    <div class="slot top">3 ← top<br><span class="mono">off·len·crc</span></div>
+    <div class="slot gone">4 popped<br>kept, reusable</div>
+    <div class="slot gone">5 popped</div>
+   </div>
+   <div style="font-size:11.5px;color:#52525b">Fixed-size slots → <b>At(i) is O(1)</b>: slot i sits at 256 + 16 × i.</div>
+
+   <div class="pt" style="margin:8px 0 0;font-size:12.5px"><span class="mono">&lt;fname&gt;.stack_data</span> &nbsp;<span style="color:#71717a;font-weight:400">64-byte header, then encoded values (like san_btree), 8-byte aligned</span></div>
+   <div class="data">
+    <div class="val" style="border-color:#a5b4fc;background:#eef2ff">header · SMSD · file id · CRC</div><div class="val">v0 (encoded V)</div><div class="val">v1</div><div class="val">v2 · bigger value</div><div class="val">v3</div>
+    <div class="val gone">v4 popped</div><div class="val gone">v5</div><div class="free">free space · grows in chunks + remap</div>
+   </div>
+   <div style="font-size:11.5px;color:#52525b">Each slot holds a <b>chained</b> CRC32C (previous item's CRC + offset/len + bytes), so a stale popped slot never checks out. A bad item → <span class="mono">ErrCorrupt{Index}</span>, never wrong data.</div>
+  </div>
+ </div>
+
+ <div class="panel" style="flex:1">
+  <div class="pt">Push / Pop <span class="tag g">SyncDurable = default</span></div>
+  <div class="steps">
+   <div class="st"><span class="n">1</span><div><b>Push(v)</b>: encode v, WriteAt it at the end of the item below in <span class="mono">.stack_data</span></div></div>
+   <div class="st"><span class="n">2</span><div>WriteAt slot <i>count</i>: offset · length · chained CRC (both past the published top: readers keep going)</div></div>
+   <div class="st"><span class="n">3</span><div><b>sync both files</b> in parallel (flush round 1) <span class="arrow">→</span> then write the <b>other</b> header copy with count+1, seq+1, CRC</div></div>
+   <div class="st"><span class="n">4</span><div><b>sync .stack</b> (flush round 2) <span class="arrow">→</span> Push returns: confirmed, survives a power cut (0.91 ms)</div></div>
+   <div class="st"><span class="n">5</span><div><b>Pop()</b>: read + check top (copy; a damaged top is not popped), write header with count−1 + sync (one round). Data stays until the next Push overwrites it; <span class="mono">Compact()</span> cuts the tail</div></div>
+   <div class="st"><span class="n">6</span><div><b>Batch(fn)</b>: many Push/Pop, all-or-nothing, <b>one</b> commit (2 flush rounds). Pops below the committed top + pushes go through a redo area (4 rounds)</div></div>
+  </div>
+  <div style="margin-top:10px;font-size:12px;color:#52525b"><span class="tag o">SyncFast</span> same writes, no sync; the header's <i>durable</i> marks the last synced count; call <span class="mono">Sync()</span>. A process crash loses nothing; a power loss may drop items since the last Sync, never gives wrong data.</div>
+ </div>
+</div>
+
+<div class="row" style="margin-top:18px">
+ <div class="panel" style="flex:1">
+  <div class="pt">Open + crash recovery <span class="tag r">checksums</span></div>
+  <ul>
+   <li>Take the OS file lock; already held by another process → <span class="mono">ErrLocked</span></li>
+   <li>Empty / all-zero <span class="mono">.stack</span> → create (data header, then ONE header copy, seq 1); but a data file that holds items → <span class="mono">ErrCorrupt</span>, nothing wiped</li>
+   <li>Read both headers; use the valid one with the higher seq (bit rot in the newest copy rolls back one op)</li>
+   <li>V's shape changed → <span class="mono">ErrTypeMismatch</span>; a committed redo is copied in place again</li>
+   <li>SyncFast leftovers (durable..count): first bad item and all above dropped</li>
+   <li>A Push that was cut mid-way was never confirmed (header not updated) → <b>it simply isn't there</b></li>
+   <li>Top 8 items checked: damage → NewStack fails with <span class="mono">ErrCorrupt{Index: i}</span>; deeper damage shows when that item is read</li>
+  </ul>
+ </div>
+ <div class="panel" style="flex:1">
+  <div class="pt">Reading <span class="tag">copies by default</span></div>
+  <ul>
+   <li><span class="mono">At(i)</span>, <span class="mono">Peek()</span>, <span class="mono">Pop()</span>, <span class="mono">All()</span> bottom→top, <span class="mono">Reverse()</span> top→bottom: decoded <b>copies</b>, yours to keep</li>
+   <li><span class="mono">View(i, fn)</span>: <b>zero-copy</b> straight from mmap, valid only inside fn</li>
+   <li>Many readers at once; one writer at a time. Readers wait only while a count is published, a file is remapped or redo slots are copied</li>
+   <li>All/Reverse read one item per step (not a frozen snapshot); the loop body may Push/Pop</li>
+   <li>Growth in chunks: unmap, truncate, remap under the exclusive lock (Windows can't resize a mapped file)</li>
+  </ul>
+ </div>
+ <div class="panel" style="flex:1.15">
+  <div class="pt">API</div>
+  <div class="api mono">
+<span class="k">st</span>, err := san_migration.<span class="k">NewStack</span>[Item](<br>&nbsp;&nbsp;"data/seed",<br>&nbsp;&nbsp;san_migration.StackConfig{} <span class="c">// SyncDurable</span><br>)<br>
+st.Push(v) · st.Pop() · st.Peek()<br>
+st.At(i) · st.View(i, fn) · st.Len()<br>
+st.All() · st.Reverse()<br>
+st.Batch(fn) · st.Sync() · st.Compact() · st.Close()<br>
+<span class="c">// files: data/seed.stack</span><br><span class="c">//        data/seed.stack_data</span>
+  </div>
+ </div>
+</div>
+</body></html>

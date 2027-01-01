@@ -1,0 +1,369 @@
+// Command acceptance runs the module's tests and writes their results into
+// the acceptance tables (Justmart style; the shared san_acceptance tool is
+// still beta and not for other projects yet).
+//
+//	go run ./cmd/acceptance              # go test -json -race -count=1 ./...
+//	go run ./cmd/acceptance -race=false
+//
+// Every row of docs/acceptances/<file>.md has an Id like STACK-7; the test
+// for it is any top-level Go test whose name ends in the Id without the
+// dash (TestStack_Reopen_STACK7). The runner rewrites only the Test,
+// Status, Last run and Fail reason columns, then docs/acceptances/index.md
+// with the totals. Statuses: 🟢 verified (every test for the row passed),
+// 🔴 error (one failed, or the package did not build), 🟡 unimplemented
+// (no test carries the Id), ⚪ not_tested (skipped). It exits 1 unless
+// every row is verified.
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+	"time"
+)
+
+const (
+	verified      = "🟢 verified"
+	failed        = "🔴 error"
+	unimplemented = "🟡 unimplemented"
+	notTested     = "⚪ not_tested"
+)
+
+type event struct {
+	Action  string
+	Package string
+	Test    string
+	Output  string
+	Elapsed float64
+}
+
+type result struct {
+	status string // pass, fail, skip
+	output []string
+	secs   float64
+}
+
+var idInName = regexp.MustCompile(`_([A-Z][A-Z0-9]*?)(\d+)$`)
+var idCell = regexp.MustCompile(`^[A-Z][A-Z0-9]*-\d+$`)
+
+func main() {
+	race := flag.Bool("race", true, "run the tests with -race")
+	timeout := flag.String("timeout", "30m", "go test -timeout")
+	flag.Parse()
+	root, err := moduleRoot()
+	if err != nil {
+		fatal(err)
+	}
+	args := []string{"test", "-json", "-count=1", "-timeout", *timeout}
+	if *race {
+		args = append(args, "-race")
+	}
+	args = append(args, "./...")
+	start := time.Now()
+	cmd := exec.Command("go", args...)
+	cmd.Dir = root
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, _ := cmd.Output() // a failing test exits 1: the events say which
+	results, pkgFail := parse(out)
+	if pkgFail == "" && len(results) == 0 {
+		pkgFail = firstLine(stderr.String())
+		if pkgFail == "" {
+			pkgFail = "go test produced no results"
+		}
+	}
+	runAt := start.Format("2006-01-02 15:04 (UTC-07:00)")
+
+	dir := filepath.Join(root, "docs", "acceptances")
+	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	if err != nil {
+		fatal(err)
+	}
+	type totals struct {
+		name                     string
+		ok, bad, missing, nottst int
+	}
+	var all []totals
+	used := map[string]bool{}
+	for _, f := range files {
+		base := filepath.Base(f)
+		if base == "index.md" || base == "README.md" {
+			continue
+		}
+		tt := totals{name: strings.TrimSuffix(base, ".md")}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			fatal(err)
+		}
+		lines := strings.Split(string(src), "\n")
+		for i, line := range lines {
+			cr := strings.HasSuffix(line, "\r")
+			l := strings.TrimSuffix(line, "\r")
+			if !strings.HasPrefix(l, "|") || !strings.HasSuffix(l, "|") {
+				continue
+			}
+			cells := splitCells(l[1 : len(l)-1])
+			if len(cells) != 7 || !idCell.MatchString(strings.TrimSpace(cells[0])) {
+				continue
+			}
+			id := strings.TrimSpace(cells[0])
+			key := strings.ReplaceAll(id, "-", "")
+			var names []string
+			for name := range results {
+				if m := idInName.FindStringSubmatch(name); m != nil && m[1]+m[2] == key {
+					names = append(names, name)
+				}
+			}
+			slices.Sort(names)
+			status, reason := verified, ""
+			switch {
+			case len(names) == 0 && pkgFail != "":
+				status, reason = failed, "build/run failed: "+pkgFail
+			case len(names) == 0:
+				status = unimplemented
+			default:
+				for _, n := range names {
+					used[n] = true
+					r := results[n]
+					switch r.status {
+					case "fail":
+						status, reason = failed, failReason(r.output)
+					case "skip":
+						if status == verified {
+							status = notTested
+						}
+					case "pass":
+					default:
+						status, reason = failed, "no result (the test binary crashed or timed out)"
+					}
+				}
+				cells[3] = strings.Join(names, ", ")
+			}
+			switch status {
+			case verified:
+				tt.ok++
+			case failed:
+				tt.bad++
+			case unimplemented:
+				tt.missing++
+			default:
+				tt.nottst++
+			}
+			cells[4], cells[5], cells[6] = status, runAt, cellText(reason)
+			nl := "|" + strings.Join(cells, "|") + "|"
+			if cr {
+				nl += "\r"
+			}
+			lines[i] = nl
+		}
+		if err := os.WriteFile(f, []byte(strings.Join(lines, "\n")), 0o644); err != nil {
+			fatal(err)
+		}
+		all = append(all, tt)
+	}
+
+	// Tests without an Id (base suite).
+	var basePass, baseFail []string
+	for name, r := range results {
+		if used[name] || idInName.MatchString(name) {
+			continue
+		}
+		if r.status == "fail" {
+			baseFail = append(baseFail, name)
+		} else {
+			basePass = append(basePass, name)
+		}
+	}
+	slices.Sort(baseFail)
+
+	var b strings.Builder
+	b.WriteString("# Acceptance report\n\n")
+	b.WriteString("> Generated by `go run ./cmd/acceptance`; do not edit by hand. The scenarios live in the `*.md` files next to\n> this one.\n\n")
+	mode := "-race"
+	if !*race {
+		mode = "no -race"
+	}
+	fmt.Fprintf(&b, "**Last run:** %s · `go test -json -count=1 ./...` (%s) · %s %s/%s · took %s\n\n",
+		runAt, mode, goVersion(root), runtime.GOOS, runtime.GOARCH, time.Since(start).Round(time.Second))
+	if pkgFail != "" {
+		fmt.Fprintf(&b, "**Package failure:** %s\n\n", cellText(pkgFail))
+	}
+	base := "🟢"
+	if len(baseFail) > 0 {
+		base = "🔴 " + strings.Join(baseFail, ", ")
+	}
+	fmt.Fprintf(&b, "**Base suite** (tests outside the acceptance list): %s %d tests\n\n", base, len(basePass)+len(baseFail))
+	b.WriteString("| File | 🟢 verified | 🔴 error | 🟡 unimplemented | ⚪ not_tested | Total |\n|---|---|---|---|---|---|\n")
+	var sum totals
+	for _, t := range all {
+		fmt.Fprintf(&b, "| [%s](%s.md) | %d | %d | %d | %d | %d |\n", t.name, t.name, t.ok, t.bad, t.missing, t.nottst, t.ok+t.bad+t.missing+t.nottst)
+		sum.ok += t.ok
+		sum.bad += t.bad
+		sum.missing += t.missing
+		sum.nottst += t.nottst
+	}
+	total := sum.ok + sum.bad + sum.missing + sum.nottst
+	fmt.Fprintf(&b, "| **Total** | **%d** | **%d** | **%d** | **%d** | **%d** |\n", sum.ok, sum.bad, sum.missing, sum.nottst, total)
+	if err := os.WriteFile(filepath.Join(dir, "index.md"), []byte(b.String()), 0o644); err != nil {
+		fatal(err)
+	}
+	fmt.Printf("acceptance: %d rows: %d verified, %d error, %d unimplemented, %d not_tested (%s)\n",
+		total, sum.ok, sum.bad, sum.missing, sum.nottst, time.Since(start).Round(time.Second))
+	if sum.ok != total || len(baseFail) > 0 {
+		os.Exit(1)
+	}
+}
+
+// parse reads go test -json output: the result and output of every
+// top-level test, and the first error of a package that failed without a
+// test (a build error).
+func parse(out []byte) (map[string]*result, string) {
+	results := map[string]*result{}
+	pkgFail := ""
+	var pkgOut []string
+	sc := bufio.NewScanner(bytes.NewReader(out))
+	sc.Buffer(make([]byte, 1<<20), 16<<20)
+	for sc.Scan() {
+		var e event
+		if json.Unmarshal(sc.Bytes(), &e) != nil {
+			continue
+		}
+		if e.Test == "" {
+			switch e.Action {
+			case "output":
+				pkgOut = append(pkgOut, e.Output)
+			case "fail":
+				if pkgFail == "" {
+					for _, l := range pkgOut {
+						if s := strings.TrimSpace(l); s != "" && !strings.HasPrefix(s, "FAIL") && !strings.HasPrefix(s, "---") &&
+							!strings.HasPrefix(s, "===") && !strings.HasPrefix(s, "ok") && s != "PASS" {
+							pkgFail = s
+							break
+						}
+					}
+				}
+			}
+			continue
+		}
+		top, _, _ := strings.Cut(e.Test, "/")
+		r := results[top]
+		if r == nil {
+			r = &result{}
+			results[top] = r
+		}
+		switch e.Action {
+		case "output":
+			r.output = append(r.output, e.Output)
+		case "pass", "fail", "skip":
+			if e.Test == top {
+				r.status, r.secs = e.Action, e.Elapsed
+			}
+		}
+	}
+	// A package that failed only because a test failed is not a build error.
+	for _, r := range results {
+		if r.status == "fail" {
+			return results, ""
+		}
+	}
+	return results, pkgFail
+}
+
+// failReason is the first two "file.go:line: message" lines of a test's output.
+func failReason(out []string) string {
+	var got []string
+	for _, l := range out {
+		s := strings.TrimSpace(l)
+		if strings.Contains(s, ".go:") && !strings.HasPrefix(s, "---") {
+			got = append(got, s)
+			if len(got) == 2 {
+				break
+			}
+		}
+	}
+	if len(got) == 0 {
+		for _, l := range out {
+			if s := strings.TrimSpace(l); s != "" && !strings.HasPrefix(s, "===") {
+				return s
+			}
+		}
+		return "failed"
+	}
+	return strings.Join(got, " / ")
+}
+
+func cellText(s string) string {
+	s = strings.NewReplacer("|", `\|`, "\n", " ", "\r", "").Replace(s)
+	if len(s) > 300 {
+		s = s[:300] + "…"
+	}
+	return s
+}
+
+// splitCells splits a table row's inside on the pipes that are not
+// escaped (a fail reason may hold \|).
+func splitCells(s string) []string {
+	var cells []string
+	start := 0
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '\\' && i+1 < len(s) && s[i+1] == '|':
+			i++
+		case s[i] == '|':
+			cells = append(cells, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(cells, s[start:])
+}
+
+func firstLine(s string) string {
+	for _, l := range strings.Split(s, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			return l
+		}
+	}
+	return ""
+}
+
+func goVersion(root string) string {
+	cmd := exec.Command("go", "env", "GOVERSION")
+	cmd.Dir = root
+	out, err := cmd.Output()
+	if err != nil {
+		return runtime.Version()
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// moduleRoot is the folder of the go.mod at or above the working folder.
+func moduleRoot() (string, error) {
+	d, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
+			return d, nil
+		}
+		p := filepath.Dir(d)
+		if p == d {
+			return "", fmt.Errorf("no go.mod at or above the working folder")
+		}
+		d = p
+	}
+}
+
+func fatal(err error) {
+	fmt.Fprintln(os.Stderr, "acceptance:", err)
+	os.Exit(2)
+}
